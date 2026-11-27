@@ -12,8 +12,10 @@ local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
+local ArcadeService = require(script.Parent.ArcadeService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local RankedService = require(script.Parent.RankedService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
 export type WorldData = {
@@ -22,6 +24,7 @@ export type WorldData = {
 	arenas: { [string]: WorldBuilder.ArenaRef },
 	rangeBots: { Model },
 	leaderboardGui: SurfaceGui?,
+	leaderboardGuis: { wins: SurfaceGui?, streak: SurfaceGui?, ranked: SurfaceGui? }?,
 	lightingEffects: { atmosphere: string, colorCorrection: string, bloom: string, sunRays: string }?,
 }
 
@@ -40,7 +43,12 @@ type ActiveMatch = {
 	mode: string,
 	eventId: string,
 	isBotDuel: boolean,
+	isRanked: boolean,
+	isArcade: boolean,
 	isGunGame: boolean,
+	isMirror: boolean,
+	isSpleef: boolean,
+	isFfa: boolean,
 	teamA: { Player },
 	teamB: { Player },
 	duelBot: Model?,
@@ -50,6 +58,7 @@ type ActiveMatch = {
 	phase: string,
 	mapId: string,
 	votes: { [Player]: string },
+	bannedWeapons: { [string]: boolean },
 	aliveA: number,
 	aliveB: number,
 	roundActive: boolean,
@@ -92,7 +101,7 @@ local function buildScoreboardRows(match: ActiveMatch): { MatchStatsRow }
 		local pingMs = math.floor(p:GetNetworkPing() * 1000 + 0.5)
 		table.insert(rows, {
 			name = p.Name,
-			team = if isInTeam(match.teamA, p) then "A" else "B",
+			team = if match.isFfa then "FFA" elseif isInTeam(match.teamA, p) then "A" else "B",
 			kills = st.kills,
 			deaths = st.deaths,
 			assists = st.assists,
@@ -106,6 +115,7 @@ end
 local function broadcastToMatch(match: ActiveMatch, payload: { [string]: unknown })
 	payload.eventId = match.eventId
 	payload.mode = match.mode
+	payload.isRanked = match.isRanked
 	payload.scoreboard = buildScoreboardRows(match)
 	local re = Remotes.Get("MatchStateUpdate")
 	for _, p in allParticipants(match) do
@@ -129,7 +139,7 @@ local function setBarriers(arena: WorldBuilder.ArenaRef, active: boolean)
 	end
 end
 
-local function resetArenaCanisters(arena: WorldBuilder.ArenaRef)
+local function resetArenaProps(arena: WorldBuilder.ArenaRef)
 	for _, desc in arena.folder:GetDescendants() do
 		if desc:IsA("Model") and CollectionService:HasTag(desc, "ExplosiveCanister") then
 			local maxHp = desc:GetAttribute("MaxHealth")
@@ -143,9 +153,10 @@ local function resetArenaCanisters(arena: WorldBuilder.ArenaRef)
 			end
 		end
 	end
+	ArcadeService.ResetBreakableTiles(arena.folder)
 end
 
-local function teleportPlayerAsync(player: Player, cf: CFrame)
+local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	local char = player.Character
 	if char == nil then
 		player:LoadCharacterAsync()
@@ -156,8 +167,8 @@ local function teleportPlayerAsync(player: Player, cf: CFrame)
 	end
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
-		hum.MaxHealth = GameConfig.maxHp
-		hum.Health = GameConfig.maxHp
+		hum.MaxHealth = maxHp
+		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
 	end
 	char:PivotTo(cf)
@@ -202,7 +213,7 @@ local function runDuelBotAI(match: ActiveMatch, bot: Model)
 							(tRoot.Position - root.Position).Unit * 160,
 							rp
 						)
-						if hit ~= nil and hit.Instance ~= nil and hit.Instance:IsDescendantOf(tChar) then
+						if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
 							tHum:TakeDamage(8)
 						end
 					end
@@ -213,14 +224,19 @@ local function runDuelBotAI(match: ActiveMatch, bot: Model)
 	end)
 end
 
-local function updateLobbyLeaderboard()
-	local wd = WorldDataRef
-	if wd == nil or wd.leaderboardGui == nil then
+local function writeMonolith(gui: SurfaceGui?, text: string)
+	if gui == nil then
 		return
 	end
-	local gui = wd.leaderboardGui
 	local body = gui:FindFirstChild("Entries", true) or gui:FindFirstChild("LeaderboardList", true)
-	if body == nil or not body:IsA("TextLabel") then
+	if body ~= nil and body:IsA("TextLabel") then
+		body.Text = text
+	end
+end
+
+local function updateLobbyLeaderboards()
+	local wd = WorldDataRef
+	if wd == nil then
 		return
 	end
 	local entries: { { name: string, wins: number, streak: number } } = {}
@@ -230,18 +246,50 @@ local function updateLobbyLeaderboard()
 			table.insert(entries, { name = p.Name, wins = prof.wins, streak = prof.winStreak })
 		end
 	end
+
+	-- Top Streaks
 	table.sort(entries, function(a, b)
 		if a.streak ~= b.streak then
 			return a.streak > b.streak
 		end
 		return a.wins > b.wins
 	end)
-	local lines: { string } = {}
+	local streakLines: { string } = {}
 	for i = 1, math.min(5, #entries) do
 		local e = entries[i]
-		table.insert(lines, `#{i}  {e.name}  ·  W:{e.wins}  ·  Streak:{e.streak}`)
+		table.insert(streakLines, `#{i} {e.name} · Streak:{e.streak} · W:{e.wins}`)
 	end
-	body.Text = if #lines > 0 then table.concat(lines, "\n") else "Step onto a Duel Pad to claim #1!"
+	local streakTxt = if #streakLines > 0 then table.concat(streakLines, "\n") else "Step onto a Duel Pad to claim #1!"
+	writeMonolith(wd.leaderboardGui, streakTxt)
+
+	if wd.leaderboardGuis ~= nil then
+		writeMonolith(wd.leaderboardGuis.streak, streakTxt)
+
+		-- Top Wins
+		table.sort(entries, function(a, b)
+			return a.wins > b.wins
+		end)
+		local winLines: { string } = {}
+		for i = 1, math.min(5, #entries) do
+			local e = entries[i]
+			table.insert(winLines, `#{i} {e.name} · {e.wins} Wins`)
+		end
+		writeMonolith(wd.leaderboardGuis.wins, if #winLines > 0 then table.concat(winLines, "\n") else "Win duels to climb Top Wins!")
+
+		-- Top Ranked ELO
+		writeMonolith(wd.leaderboardGuis.ranked, RankedService.GetTopRankedLines(5))
+	end
+end
+
+local function pickVoteCandidates(pool: { MapRegistry.MapDef }, count: number): { MapRegistry.MapDef }
+	local copy = table.clone(pool)
+	local chosen: { MapRegistry.MapDef } = {}
+	for _ = 1, math.min(count, #copy) do
+		local idx = math.random(1, #copy)
+		table.insert(chosen, copy[idx])
+		table.remove(copy, idx)
+	end
+	return chosen
 end
 
 local function startMatch(mode: string, eventId: string, teamA: { Player }, teamB: { Player }, isBotDuel: boolean)
@@ -249,8 +297,13 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 	if wd == nil then
 		return
 	end
-	local evDef = EventsTasksConfig.GetEvent(eventId) or EventsTasksConfig.EventsById.standard_duel
+	local evDef = ArcadeService.GetModeSpec(eventId)
+	local isRanked = eventId == "ranked_duel"
 	local isGunGame = eventId == "gun_game"
+	local isMirror = ArcadeService.IsMirrorMode(eventId)
+	local isSpleef = ArcadeService.IsSpleefMode(eventId)
+	local isArcade = evDef.kind == "Arcade"
+	local isFfa = eventId == "arcade_ffa"
 
 	MatchCounter += 1
 	local stats: { [Player]: { kills: number, deaths: number, assists: number } } = {}
@@ -269,7 +322,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		mode = mode,
 		eventId = eventId,
 		isBotDuel = isBotDuel,
+		isRanked = isRanked,
+		isArcade = isArcade,
 		isGunGame = isGunGame,
+		isMirror = isMirror,
+		isSpleef = isSpleef,
+		isFfa = isFfa,
 		teamA = teamA,
 		teamB = teamB,
 		duelBot = nil,
@@ -279,6 +337,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		phase = "MapVote",
 		mapId = MapRegistry.Maps[1].id,
 		votes = {},
+		bannedWeapons = ArcadeService.BuildBannedWeaponSet(eventId),
 		aliveA = #teamA,
 		aliveB = if isBotDuel then 1 else #teamB,
 		roundActive = false,
@@ -291,35 +350,62 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 	end
 
 	task.spawn(function()
-		-- Phase 1: Map Voting across all 5 symmetrical maps
-		local voteDur = if isBotDuel then 4 else GameConfig.mapVoteSec
-		broadcastToMatch(match, {
-			phase = "MapVote",
-			timeLeft = voteDur,
-			maps = MapRegistry.Maps,
-			scoreA = 0,
-			scoreB = 0,
-		})
-		task.wait(voteDur)
+		local mapPool = MapRegistry.Maps
 
-		local counts: { [string]: number } = {}
-		for _, mid in match.votes do
-			counts[mid] = (counts[mid] or 0) + 1
+		-- Phase 0 (Ranked Only): Map Ban (1/team) + Weapon Ban (2/team)
+		if isRanked then
+			match.phase = "RankedBan"
+			local banSession = RankedService.CreateBanSession(teamA, teamB)
+			local banDur = if isBotDuel then 6 else GameConfig.rankedBanSec
+			broadcastToMatch(match, {
+				phase = "RankedBan",
+				timeLeft = banDur,
+				maps = pickVoteCandidates(MapRegistry.Maps, 6),
+				scoreA = 0,
+				scoreB = 0,
+			})
+			task.wait(banDur)
+			RankedService.CloseBanSession(banSession)
+			mapPool = RankedService.GetAllowedMaps(banSession)
+			match.bannedWeapons = banSession.bannedWeapons
 		end
+
+		-- Phase 1: Map Voting (or forced spleef_grid arena for Spleef LTM)
 		local bestMap = MapRegistry.Maps[1].id
-		local bestCount = -1
-		for _, m in MapRegistry.Maps do
-			local c = counts[m.id] or 0
-			if c > bestCount then
-				bestCount = c
-				bestMap = m.id
+		if isSpleef then
+			bestMap = MapRegistry.SpleefArena.id
+		else
+			local candidates = pickVoteCandidates(mapPool, 5)
+			local voteDur = if isBotDuel then 4 else GameConfig.mapVoteSec
+			match.phase = "MapVote"
+			broadcastToMatch(match, {
+				phase = "MapVote",
+				timeLeft = voteDur,
+				maps = candidates,
+				scoreA = 0,
+				scoreB = 0,
+			})
+			task.wait(voteDur)
+
+			local counts: { [string]: number } = {}
+			for _, mid in match.votes do
+				counts[mid] = (counts[mid] or 0) + 1
+			end
+			bestMap = candidates[1].id
+			local bestCount = -1
+			for _, m in candidates do
+				local c = counts[m.id] or 0
+				if c > bestCount then
+					bestCount = c
+					bestMap = m.id
+				end
 			end
 		end
 		match.mapId = bestMap
 		local arena = wd.arenas[bestMap] or wd.arenas[MapRegistry.Maps[1].id]
 
-		-- Phase 2: Loadout Selection (skipped for Gun Game since ladder dictates weapon)
-		if not isGunGame then
+		-- Phase 2: Loadout Selection (skipped for Gun Game, Mirror, Spleef)
+		if not isGunGame and not isMirror and not isSpleef then
 			match.phase = "Loadout"
 			local loadDur = if isBotDuel then 5 else GameConfig.loadoutPhaseSec
 			broadcastToMatch(match, {
@@ -332,10 +418,15 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			task.wait(loadDur)
 		end
 
-		local targetRounds = if isGunGame then 1 else evDef.roundsToWin
+		local isRespawnMode = ArcadeService.IsArcadeRespawnMode(eventId)
+		local targetScore = if isArcade
+			then evDef.scoreLimit
+			elseif isGunGame then 1
+			else evDef.roundsToWin
+		local matchHp = evDef.hp
 
-		-- Phase 3: Rounds Loop (First-to-5 Duel / Shield Surge, or 14-tier Gun Game)
-		while match.scoreA < targetRounds and match.scoreB < targetRounds do
+		-- Phase 3: Match Loop
+		while match.scoreA < targetScore and match.scoreB < targetScore do
 			local anyHuman = false
 			for _, p in allParticipants(match) do
 				if p.Parent ~= nil then
@@ -351,22 +442,29 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			match.aliveA = #match.teamA
 			match.aliveB = if isBotDuel then 1 else #match.teamB
 			setBarriers(arena, true)
-			resetArenaCanisters(arena)
+			resetArenaProps(arena)
+
+			local roundOverride: WeaponConfig.Loadout? = if isSpleef
+				then ArcadeService.GetSpleefLoadout()
+				elseif isMirror then ArcadeService.PickMirrorLoadout(match.round)
+				else nil
 
 			for idx, p in match.teamA do
 				if p.Parent ~= nil then
-					local sp = arena.teamASpawns[((idx - 1) % #arena.teamASpawns) + 1]
-					teleportPlayerAsync(p, sp)
+					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamASpawns
+					local sp = spawns[((idx - 1) % #spawns) + 1]
+					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
-					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult)
+					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
 				end
 			end
 			for idx, p in match.teamB do
 				if p.Parent ~= nil then
-					local sp = arena.teamBSpawns[((idx - 1) % #arena.teamBSpawns) + 1]
-					teleportPlayerAsync(p, sp)
+					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamBSpawns
+					local sp = spawns[((idx + #match.teamA - 1) % #spawns) + 1]
+					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
-					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult)
+					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
 				end
 			end
 
@@ -377,12 +475,17 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			if isBotDuel then
 				local bot = WorldBuilder.BuildPracticeBot(arena.folder, arena.teamBSpawns[1], "RISEVALS_DuelBot")
 				bot:SetAttribute("IsDuelBot", true)
+				local bHum = bot:FindFirstChildOfClass("Humanoid")
+				if bHum ~= nil then
+					bHum.MaxHealth = matchHp
+					bHum.Health = matchHp
+				end
 				match.duelBot = bot
 			end
 
 			match.phase = "Countdown"
-			local isMatchPoint = (not isGunGame)
-				and (match.scoreA == (targetRounds - 1) or match.scoreB == (targetRounds - 1))
+			local isMatchPoint = (not isRespawnMode)
+				and (match.scoreA == (targetScore - 1) or match.scoreB == (targetScore - 1))
 			broadcastToMatch(match, {
 				phase = "Countdown",
 				round = match.round,
@@ -391,6 +494,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				scoreB = match.scoreB,
 				mapId = bestMap,
 				matchPoint = isMatchPoint,
+				overrideLoadout = roundOverride,
 			})
 			task.wait(GameConfig.roundCountdownSec)
 
@@ -401,7 +505,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				runDuelBotAI(match, match.duelBot)
 			end
 
-			local roundDur = if isGunGame then 180 else GameConfig.roundTimeSec
+			local roundDur = if isRespawnMode then math.max(180, evDef.timeLimitSec) else GameConfig.roundTimeSec
 			local roundEndAt = os.clock() + roundDur
 			broadcastToMatch(match, {
 				phase = "Combat",
@@ -411,11 +515,11 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				scoreB = match.scoreB,
 				mapId = bestMap,
 				matchPoint = isMatchPoint,
+				overrideLoadout = roundOverride,
 			})
 
 			while match.roundActive and os.clock() < roundEndAt do
-				if isGunGame then
-					-- Gun Game: respawn eliminated duel bot or players after 1.5s until someone clears ladder
+				if isRespawnMode then
 					if isBotDuel and match.duelBot ~= nil then
 						local bh = match.duelBot:FindFirstChildOfClass("Humanoid")
 						if bh ~= nil and bh.Health <= 0 then
@@ -423,6 +527,11 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 							local sp = arena.teamBSpawns[math.random(1, #arena.teamBSpawns)]
 							local nextBot = WorldBuilder.BuildPracticeBot(arena.folder, sp, "RISEVALS_DuelBot")
 							nextBot:SetAttribute("IsDuelBot", true)
+							local nHum = nextBot:FindFirstChildOfClass("Humanoid")
+							if nHum ~= nil then
+								nHum.MaxHealth = matchHp
+								nHum.Health = matchHp
+							end
 							match.duelBot = nextBot
 							runDuelBotAI(match, nextBot)
 						end
@@ -431,13 +540,16 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						local c = p.Character
 						local h = if c ~= nil then c:FindFirstChildOfClass("Humanoid") else nil
 						if p.Parent ~= nil and (c == nil or h == nil or h.Health <= 0) then
-							local spawns = if isInTeam(match.teamA, p) then arena.teamASpawns else arena.teamBSpawns
-							teleportPlayerAsync(p, spawns[math.random(1, #spawns)])
-							local forced = WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1]
-							CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult)
+							local spawns = if isFfa and #arena.ffaSpawns > 0
+								then arena.ffaSpawns
+								elseif isInTeam(match.teamA, p) then arena.teamASpawns
+								else arena.teamBSpawns
+							teleportPlayerAsync(p, spawns[math.random(1, #spawns)], matchHp)
+							local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
+							CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
 						end
 					end
-					if match.scoreA >= targetRounds or match.scoreB >= targetRounds then
+					if match.scoreA >= targetScore or match.scoreB >= targetScore then
 						match.roundActive = false
 						break
 					end
@@ -474,32 +586,36 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			end
 			match.roundActive = false
 
-			if not isGunGame then
-				local winner = if match.aliveA >= match.aliveB then "A" else "B"
-				if winner == "A" then
-					match.scoreA += 1
-					for _, p in match.teamA do
-						DataService.AddTaskProgress(p, "RoundsWon", 1)
-						DataService.GrantRewards(p, 0, GameConfig.rewards.roundWinCoins, 20, 0)
-					end
-				else
-					match.scoreB += 1
-					for _, p in match.teamB do
-						DataService.AddTaskProgress(p, "RoundsWon", 1)
-						DataService.GrantRewards(p, 0, GameConfig.rewards.roundWinCoins, 20, 0)
-					end
-				end
-
-				match.phase = "RoundEnd"
-				broadcastToMatch(match, {
-					phase = "RoundEnd",
-					winnerTeam = winner,
-					scoreA = match.scoreA,
-					scoreB = match.scoreB,
-					timeLeft = GameConfig.roundEndBannerSec,
-				})
-				task.wait(GameConfig.roundEndBannerSec)
+			if isRespawnMode then
+				break
 			end
+
+			local winner = if match.aliveA >= match.aliveB then "A" else "B"
+			if winner == "A" then
+				match.scoreA += 1
+				for _, p in match.teamA do
+					DataService.AddTaskProgress(p, "RoundsWon", 1)
+					DataService.RecordMapRoundWin(p, bestMap)
+					DataService.GrantRewards(p, 0, GameConfig.rewards.roundWinCoins, 20, 0, 25)
+				end
+			else
+				match.scoreB += 1
+				for _, p in match.teamB do
+					DataService.AddTaskProgress(p, "RoundsWon", 1)
+					DataService.RecordMapRoundWin(p, bestMap)
+					DataService.GrantRewards(p, 0, GameConfig.rewards.roundWinCoins, 20, 0, 25)
+				end
+			end
+
+			match.phase = "RoundEnd"
+			broadcastToMatch(match, {
+				phase = "RoundEnd",
+				winnerTeam = winner,
+				scoreA = match.scoreA,
+				scoreB = match.scoreB,
+				timeLeft = GameConfig.roundEndBannerSec,
+			})
+			task.wait(GameConfig.roundEndBannerSec)
 		end
 
 		if match.duelBot ~= nil then
@@ -508,42 +624,53 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		end
 
 		local matchWinner = if match.scoreA >= match.scoreB then "A" else "B"
-		local isLtm = evDef.kind == "LTM"
-		for _, p in allParticipants(match) do
-			local profile = DataService.Get(p)
-			if profile ~= nil then
-				local won = (matchWinner == "A" and isInTeam(match.teamA, p))
-					or (matchWinner == "B" and isInTeam(match.teamB, p))
-				DataService.AddTaskProgress(p, "MatchesPlayed", 1)
-				if won then
-					profile.wins += 1
-					profile.winStreak += 1
-					if profile.winStreak > profile.bestStreak then
-						profile.bestStreak = profile.winStreak
+		local winTeam = if matchWinner == "A" then match.teamA else match.teamB
+		local loseTeam = if matchWinner == "A" then match.teamB else match.teamA
+
+		if isRanked then
+			RankedService.ApplyMatchOutcome(winTeam, loseTeam)
+		else
+			local isLtm = evDef.kind == "LTM"
+			for _, p in allParticipants(match) do
+				local profile = DataService.Get(p)
+				if profile ~= nil then
+					local won = isInTeam(winTeam, p)
+					profile.careerStats.matchesPlayed += 1
+					DataService.AddTaskProgress(p, "MatchesPlayed", 1)
+					if won then
+						profile.wins += 1
+						profile.careerStats.matchesWon += 1
+						profile.winStreak += 1
+						if profile.winStreak > profile.bestStreak then
+							profile.bestStreak = profile.winStreak
+						end
+						DataService.CheckStreakAndRankUnlocks(p)
+						DataService.AddTaskProgress(p, "MatchesWon", 1)
+						DataService.GrantRewards(
+							p,
+							GameConfig.rewards.matchWinKeys,
+							GameConfig.rewards.matchWinCoins,
+							GameConfig.rewards.matchWinXp,
+							if isLtm then GameConfig.rewards.ltmWinEventTokens else 0,
+							GameConfig.rewards.seasonXpWin
+						)
+					else
+						profile.losses += 1
+						profile.winStreak = 0
+						DataService.GrantRewards(
+							p,
+							GameConfig.rewards.matchLossKeys,
+							GameConfig.rewards.matchLossCoins,
+							GameConfig.rewards.matchLossXp,
+							if isLtm then GameConfig.rewards.ltmLossEventTokens else 0,
+							GameConfig.rewards.seasonXpLoss
+						)
 					end
-					DataService.CheckStreakUnlocks(p)
-					DataService.AddTaskProgress(p, "MatchesWon", 1)
-					DataService.GrantRewards(
-						p,
-						GameConfig.rewards.matchWinKeys,
-						GameConfig.rewards.matchWinCoins,
-						GameConfig.rewards.matchWinXp,
-						if isLtm then GameConfig.rewards.ltmWinEventTokens else 0
-					)
-				else
-					profile.winStreak = 0
-					DataService.GrantRewards(
-						p,
-						GameConfig.rewards.matchLossKeys,
-						GameConfig.rewards.matchLossCoins,
-						GameConfig.rewards.matchLossXp,
-						if isLtm then GameConfig.rewards.ltmLossEventTokens else 0
-					)
 				end
 			end
 		end
 
-		updateLobbyLeaderboard()
+		updateLobbyLeaderboards()
 		match.phase = "MatchEnd"
 		broadcastToMatch(match, {
 			phase = "MatchEnd",
@@ -556,9 +683,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 
 		for _, p in allParticipants(match) do
 			PlayerMatch[p] = nil
-			CombatService.SetMatchModifiers(p, nil, 1.0)
+			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {})
 			if p.Parent ~= nil then
-				teleportPlayerAsync(p, wd.lobbySpawn)
+				teleportPlayerAsync(p, wd.lobbySpawn, GameConfig.maxHp)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",
 					scoreA = 0,
@@ -613,44 +740,58 @@ function MatchService.Start(worldData: WorldData)
 		function(attacker: Player, victim: Player?, _victimName: string, _weaponId: string, isHeadshot: boolean)
 			local xp = GameConfig.rewards.eliminationXp
 				+ (if isHeadshot then GameConfig.rewards.headshotBonusXp else 0)
-			DataService.GrantRewards(attacker, 0, GameConfig.rewards.eliminationCoins, xp, 0)
+			DataService.GrantRewards(attacker, 0, GameConfig.rewards.eliminationCoins, xp, 0, GameConfig.rewards.seasonXpElim)
 
 			local m = PlayerMatch[attacker]
-			if m ~= nil then
-				local aStat = m.stats[attacker]
-				if aStat ~= nil then
-					aStat.kills += 1
+			if m == nil then
+				return
+			end
+			local aStat = m.stats[attacker]
+			if aStat ~= nil then
+				aStat.kills += 1
+			end
+			if victim ~= nil then
+				local vStat = m.stats[victim]
+				if vStat ~= nil then
+					vStat.deaths += 1
 				end
-				if victim ~= nil then
-					local vStat = m.stats[victim]
-					if vStat ~= nil then
-						vStat.deaths += 1
-					end
-				end
+			end
 
-				-- Gun Game ladder progression
-				if m.isGunGame and m.roundActive then
-					local curTier = m.gunGameTier[attacker] or 1
-					local nextTier = curTier + 1
-					if nextTier > #WeaponConfig.GunGameOrder then
-						if isInTeam(m.teamA, attacker) then
-							m.scoreA = 1
-						else
-							m.scoreB = 1
-						end
-						m.roundActive = false
+			-- Arcade TDM/FFA scoring
+			if m.isArcade and m.roundActive then
+				if isInTeam(m.teamA, attacker) then
+					m.scoreA += 1
+				else
+					m.scoreB += 1
+				end
+				broadcastToMatch(m, {
+					phase = "Combat",
+					round = m.round,
+					scoreA = m.scoreA,
+					scoreB = m.scoreB,
+					mapId = m.mapId,
+				})
+			elseif m.isGunGame and m.roundActive then
+				local curTier = m.gunGameTier[attacker] or 1
+				local nextTier = curTier + 1
+				if nextTier > #WeaponConfig.GunGameOrder then
+					if isInTeam(m.teamA, attacker) then
+						m.scoreA = 1
 					else
-						m.gunGameTier[attacker] = nextTier
-						local nextWid = WeaponConfig.GunGameOrder[nextTier]
-						CombatService.SetMatchModifiers(attacker, nextWid, 1.0)
-						broadcastToMatch(m, {
-							phase = "Combat",
-							round = m.round,
-							scoreA = m.scoreA,
-							scoreB = m.scoreB,
-							mapId = m.mapId,
-						})
+						m.scoreB = 1
 					end
+					m.roundActive = false
+				else
+					m.gunGameTier[attacker] = nextTier
+					local nextWid = WeaponConfig.GunGameOrder[nextTier]
+					CombatService.SetMatchModifiers(attacker, nextWid, 1.0, nil, {})
+					broadcastToMatch(m, {
+						phase = "Combat",
+						round = m.round,
+						scoreA = m.scoreA,
+						scoreB = m.scoreB,
+						mapId = m.mapId,
+					})
 				end
 			end
 		end,
@@ -659,6 +800,9 @@ function MatchService.Start(worldData: WorldData)
 			local mB = PlayerMatch[victim]
 			if mA == nil or mA ~= mB or mA.phase ~= "Combat" then
 				return false
+			end
+			if mA.isFfa then
+				return attacker ~= victim
 			end
 			if isInTeam(mA.teamA, attacker) and isInTeam(mA.teamA, victim) then
 				return false
@@ -705,7 +849,7 @@ function MatchService.Start(worldData: WorldData)
 		end
 	end)
 
-	-- Animate patrolling lobby practice bots cleanly
+	-- Patrolling shooting-range practice bots
 	task.spawn(function()
 		local t = 0
 		while true do
@@ -714,12 +858,7 @@ function MatchService.Start(worldData: WorldData)
 				local home = bot:GetAttribute("HomeCFrame")
 				local patrolRange = bot:GetAttribute("PatrolRange")
 				local patrolSpeed = bot:GetAttribute("PatrolSpeed")
-				if
-					bot.Parent ~= nil
-					and typeof(home) == "CFrame"
-					and typeof(patrolRange) == "number"
-					and patrolRange > 0
-				then
+				if bot.Parent ~= nil and typeof(home) == "CFrame" and typeof(patrolRange) == "number" and patrolRange > 0 then
 					local spd = if typeof(patrolSpeed) == "number" then patrolSpeed else 1.5
 					local offsetX = math.sin(t * spd) * patrolRange
 					local root = bot.PrimaryPart
@@ -738,10 +877,13 @@ function MatchService.Start(worldData: WorldData)
 		end
 	end)
 
-	-- Poll physical Lobby Duel Pads every 0.35s (1v1_bot, 1v1, 2v2, 3v3, ltm_event)
+	-- Poll all 9 physical Lobby Duel Pads every 0.35s
 	task.spawn(function()
 		while true do
-			local activeLtm = EventsTasksConfig.GetActiveLtm(os.time())
+			local nowUnix = os.time()
+			local activeLtm = EventsTasksConfig.GetActiveLtm(nowUnix)
+			local activeArcade = EventsTasksConfig.GetActiveArcade(nowUnix)
+
 			for _, pad in worldData.pads do
 				local onPad: { Player } = {}
 				local pPos = pad.part.Position
@@ -750,10 +892,11 @@ function MatchService.Start(worldData: WorldData)
 						local char = player.Character
 						local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
 						if hrp ~= nil and hrp:IsA("BasePart") then
-							local dx = math.abs(hrp.Position.X - pPos.X)
-							local dz = math.abs(hrp.Position.Z - pPos.Z)
-							local dy = math.abs(hrp.Position.Y - pPos.Y)
-							if dx <= 8.5 and dz <= 8.5 and dy <= 8 then
+							if
+								math.abs(hrp.Position.X - pPos.X) <= 8.5
+								and math.abs(hrp.Position.Z - pPos.Z) <= 8.5
+								and math.abs(hrp.Position.Y - pPos.Y) <= 8
+							then
 								table.insert(onPad, player)
 							end
 						end
@@ -761,19 +904,43 @@ function MatchService.Start(worldData: WorldData)
 				end
 
 				local needed = if pad.isBotDuel then 1 else pad.teamSize * 2
-				if pad.isLtm then
-					local ltmTitle = if activeLtm.id == "gun_game" then "LTM: GUN GAME" else "LTM: SHIELD SURGE"
-					pad.label.Text = `{ltmTitle}\n{#onPad} / 1 (Bot) or 2`
+				local isRankedPad = pad.mode == "ranked_1v1"
+				local isArcadePad = pad.mode == "arcade_tdm" or pad.mode == "arcade_ffa"
+
+				if isRankedPad then
+					pad.label.Text = `RANKED 1v1\n{#onPad} / 2 (or Bot)`
+				elseif isArcadePad then
+					local aName = if activeArcade.id == "arcade_tdm" then "ARCADE TDM" else "ARCADE FFA"
+					pad.label.Text = `{aName}\n{#onPad} / 2+`
+				elseif pad.isLtm then
+					pad.label.Text = `LTM: {string.upper(activeLtm.id)}\n{#onPad} / 1 (Bot) or 2`
 				elseif pad.isBotDuel then
 					pad.label.Text = `1v1 BOT PRACTICE\n{if #onPad >= 1 then "Starting..." else "Step to Start"}`
 				else
 					pad.label.Text = `{string.upper(pad.mode)} DUEL\n{#onPad} / {needed}`
 				end
 
-				if pad.isLtm and #onPad >= 2 then
+				if isRankedPad and #onPad >= 2 then
+					startMatch("ranked_1v1", "ranked_duel", { onPad[1] }, { onPad[2] }, false)
+				elseif isRankedPad and #onPad == 1 then
+					startMatch("ranked_1v1", "ranked_duel", { onPad[1] }, {}, true)
+				elseif isArcadePad and #onPad >= 2 then
+					local half = #onPad // 2
+					local tA: { Player } = {}
+					local tB: { Player } = {}
+					for i = 1, #onPad do
+						if i <= half then
+							table.insert(tA, onPad[i])
+						else
+							table.insert(tB, onPad[i])
+						end
+					end
+					startMatch(pad.mode, activeArcade.id, tA, tB, false)
+				elseif isArcadePad and #onPad == 1 then
+					startMatch(pad.mode, activeArcade.id, { onPad[1] }, {}, true)
+				elseif pad.isLtm and #onPad >= 2 then
 					startMatch("ltm_event", activeLtm.id, { onPad[1] }, { onPad[2] }, false)
 				elseif pad.isLtm and #onPad == 1 then
-					-- Allow immediate solo LTM bot showcase after standing on pad
 					startMatch("ltm_event", activeLtm.id, { onPad[1] }, {}, true)
 				elseif pad.isBotDuel and #onPad >= 1 then
 					startMatch(pad.mode, "standard_duel", { onPad[1] }, {}, true)

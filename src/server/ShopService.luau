@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
@@ -30,11 +31,7 @@ local function allowShopRequest(player: Player): boolean
 	return true
 end
 
-local function assignLoadoutSlot(
-	loadout: { Primary: string, Secondary: string, Melee: string, Utility: string },
-	slot: WeaponConfig.WeaponSlot,
-	weaponId: string
-)
+local function assignLoadoutSlot(loadout: WeaponConfig.Loadout, slot: WeaponConfig.WeaponSlot, weaponId: string)
 	if slot == "Primary" then
 		loadout.Primary = weaponId
 	elseif slot == "Secondary" then
@@ -116,6 +113,22 @@ function ShopService.Start()
 				profile.equippedWrap = targetId
 				DataService.Sync(player)
 			end
+		elseif action == "UnlockCharm" then
+			local charm = SkinsWrapsConfig.CharmsById[targetId]
+			if charm == nil or profile.unlockedCharms[targetId] or charm.costCoins <= 0 then
+				return
+			end
+			if profile.coins >= charm.costCoins then
+				profile.coins -= charm.costCoins
+				profile.unlockedCharms[targetId] = true
+				profile.equippedCharm = targetId
+				DataService.Sync(player)
+			end
+		elseif action == "EquipCharm" then
+			if profile.unlockedCharms[targetId] then
+				profile.equippedCharm = targetId
+				DataService.Sync(player)
+			end
 		elseif action == "UnlockFinisher" then
 			local fin = SkinsWrapsConfig.FinishersById[targetId]
 			if fin == nil or profile.unlockedFinishers[targetId] or fin.costCoins <= 0 then
@@ -132,8 +145,24 @@ function ShopService.Start()
 				profile.equippedFinisher = targetId
 				DataService.Sync(player)
 			end
+		elseif action == "UnlockEmote" then
+			local emo = SkinsWrapsConfig.EmotesById[targetId]
+			if emo == nil or profile.unlockedEmotes[targetId] or emo.costCoins <= 0 then
+				return
+			end
+			if profile.coins >= emo.costCoins then
+				profile.coins -= emo.costCoins
+				profile.unlockedEmotes[targetId] = true
+				profile.equippedEmote = targetId
+				DataService.Sync(player)
+			end
+		elseif action == "EquipEmote" then
+			if profile.unlockedEmotes[targetId] then
+				profile.equippedEmote = targetId
+				DataService.Sync(player)
+			end
 		elseif action == "BuyDailyOffer" then
-			-- Transparent direct purchase from today's deterministic UTC shop (ZERO lootboxes)
+			-- Transparent direct purchase from today's deterministic UTC shop (zero random items)
 			local offers = SkinsWrapsConfig.GetDailyShopOffers(os.time())
 			for _, offer in offers do
 				if offer.offerId == targetId then
@@ -150,10 +179,20 @@ function ShopService.Start()
 						profile.unlockedWraps[offer.itemId] = true
 						profile.equippedWrap = offer.itemId
 						DataService.Sync(player)
+					elseif offer.kind == "Charm" and not profile.unlockedCharms[offer.itemId] then
+						profile.coins -= offer.saleCoins
+						profile.unlockedCharms[offer.itemId] = true
+						profile.equippedCharm = offer.itemId
+						DataService.Sync(player)
 					elseif offer.kind == "Finisher" and not profile.unlockedFinishers[offer.itemId] then
 						profile.coins -= offer.saleCoins
 						profile.unlockedFinishers[offer.itemId] = true
 						profile.equippedFinisher = offer.itemId
+						DataService.Sync(player)
+					elseif offer.kind == "Emote" and not profile.unlockedEmotes[offer.itemId] then
+						profile.coins -= offer.saleCoins
+						profile.unlockedEmotes[offer.itemId] = true
+						profile.equippedEmote = offer.itemId
 						DataService.Sync(player)
 					end
 					return
@@ -164,6 +203,67 @@ function ShopService.Start()
 		end
 	end)
 
+	-- 30-Tier Deterministic Season Pass Claim
+	Remotes.Get("PassClaim").OnServerEvent:Connect(function(player: Player, tierRaw: unknown)
+		if not allowShopRequest(player) or not isFiniteNumber(tierRaw) then
+			return
+		end
+		local profile = DataService.Get(player)
+		if profile == nil then
+			return
+		end
+		local tier = math.floor(tierRaw :: number)
+		local key = tostring(tier)
+		if tier < 1 or tier > #SkinsWrapsConfig.SeasonPass or profile.claimedPassTiers[key] then
+			return
+		end
+		local def = SkinsWrapsConfig.SeasonPass[tier]
+		if profile.seasonXp < def.xpRequired then
+			return
+		end
+		profile.claimedPassTiers[key] = true
+		if def.rewardType == "coins" then
+			DataService.GrantRewards(player, 0, def.rewardAmount, 0, 0, 0)
+		elseif def.rewardType == "keys" then
+			DataService.GrantRewards(player, def.rewardAmount, 0, 0, 0, 0)
+		elseif def.rewardType == "skin" and def.rewardItemId ~= nil then
+			profile.unlockedSkins[def.rewardItemId] = true
+			DataService.Sync(player)
+		elseif def.rewardType == "wrap" and def.rewardItemId ~= nil then
+			profile.unlockedWraps[def.rewardItemId] = true
+			DataService.Sync(player)
+		elseif def.rewardType == "charm" and def.rewardItemId ~= nil then
+			profile.unlockedCharms[def.rewardItemId] = true
+			DataService.Sync(player)
+		elseif def.rewardType == "finisher" and def.rewardItemId ~= nil then
+			profile.unlockedFinishers[def.rewardItemId] = true
+			DataService.Sync(player)
+		elseif def.rewardType == "emote" and def.rewardItemId ~= nil then
+			profile.unlockedEmotes[def.rewardItemId] = true
+			DataService.Sync(player)
+		end
+	end)
+
+	-- 7-Day Daily Login Bonus Claim
+	Remotes.Get("LoginClaim").OnServerEvent:Connect(function(player: Player, dayRaw: unknown)
+		if not allowShopRequest(player) or not isFiniteNumber(dayRaw) then
+			return
+		end
+		local profile = DataService.Get(player)
+		if profile == nil then
+			return
+		end
+		local day = math.floor(dayRaw :: number)
+		local key = tostring(day)
+		if day < 1 or day > profile.loginStreak or day > #SkinsWrapsConfig.DailyLogin7 or profile.claimedLoginDays[key] then
+			return
+		end
+		local def = SkinsWrapsConfig.DailyLogin7[day]
+		profile.claimedLoginDays[key] = true
+		DataService.GrantRewards(player, def.keys, def.coins, 40, 0, 50)
+	end)
+
+	-- Beginner / Daily / Weekly Tasks + Weapon Mastery + Map Contracts Claim
 	Remotes.Get("ContractClaim").OnServerEvent:Connect(function(player: Player, claimId: unknown)
 		if not allowShopRequest(player) then
 			return
@@ -173,7 +273,6 @@ function ShopService.Start()
 			return
 		end
 
-		-- Check Weapon Mastery Milestone claim ("mastery:<weaponId>:<tier>")
 		if string.sub(claimId, 1, 8) == "mastery:" then
 			local parts = string.split(claimId, ":")
 			local wid = parts[2]
@@ -191,23 +290,90 @@ function ShopService.Start()
 					if ms.rewardWrap ~= nil then
 						profile.unlockedWraps[ms.rewardWrap] = true
 					end
-					DataService.GrantRewards(player, ms.rewardKeys, ms.rewardCoins, 60, 0)
+					DataService.GrantRewards(player, ms.rewardKeys, ms.rewardCoins, 60, 0, 80)
 					return
 				end
 			end
 			return
 		end
 
-		-- Standard Beginner / Daily / Weekly Task claim
+		if string.sub(claimId, 1, 4) == "map:" then
+			local parts = string.split(claimId, ":")
+			local mid = parts[2]
+			local tierNum = tonumber(parts[3])
+			if mid == nil or tierNum == nil then
+				return
+			end
+			local mc = profile.mapContracts[mid]
+			if mc == nil or mc.claimedTiers[tostring(tierNum)] then
+				return
+			end
+			for _, def in EventsTasksConfig.MapContracts do
+				if def.tier == tierNum and mc.roundsWon >= def.roundsWon then
+					mc.claimedTiers[tostring(tierNum)] = true
+					if def.rewardCharm ~= nil then
+						profile.unlockedCharms[def.rewardCharm] = true
+					end
+					DataService.GrantRewards(player, def.rewardKeys, def.rewardCoins, 60, 0, 80)
+					return
+				end
+			end
+			return
+		end
+
 		local taskDef = EventsTasksConfig.GetTask(claimId)
 		local st = profile.tasks[claimId]
 		if taskDef == nil or st == nil or st.claimed or st.progress < taskDef.goal then
 			return
 		end
 		st.claimed = true
-		DataService.GrantRewards(player, taskDef.rewardKeys, taskDef.rewardCoins, 50, taskDef.rewardEventTokens)
+		DataService.GrantRewards(player, taskDef.rewardKeys, taskDef.rewardCoins, 50, taskDef.rewardEventTokens, 90)
 	end)
 
+	-- Pro Crosshair Code Import
+	Remotes.Get("CrosshairImport").OnServerEvent:Connect(function(player: Player, rawCode: unknown)
+		if not allowShopRequest(player) then
+			return
+		end
+		local profile = DataService.Get(player)
+		if profile == nil then
+			return
+		end
+		local decoded = CrosshairCode.Decode(rawCode)
+		if decoded == nil then
+			return
+		end
+		profile.settings.crosshairStyle = decoded.style
+		profile.settings.crosshairColor = decoded.color
+		profile.settings.crosshairSize = decoded.size
+		profile.settings.crosshairGap = decoded.gap
+		profile.settings.crosshairThickness = decoded.thickness
+		profile.settings.crosshairOutline = decoded.outline
+		DataService.Sync(player)
+	end)
+
+	-- Trigger Victory Emote VFX
+	Remotes.Get("TriggerEmote").OnServerEvent:Connect(function(player: Player)
+		if not allowShopRequest(player) then
+			return
+		end
+		local profile = DataService.Get(player)
+		local char = player.Character
+		local root = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+		if profile == nil or root == nil or not root:IsA("BasePart") then
+			return
+		end
+		local emo = SkinsWrapsConfig.GetEmote(profile.equippedEmote)
+		Remotes.Get("CombatVfx"):FireAllClients({
+			kind = "Emote",
+			pos = root.Position,
+			style = emo.style,
+			playerName = player.Name,
+			color = { 0, 229, 255 },
+		})
+	end)
+
+	-- Hardened Settings Update (rate-limited + NaN/Inf guarded)
 	Remotes.Get("SettingsUpdate").OnServerEvent:Connect(function(player: Player, key: unknown, value: unknown)
 		if not allowShopRequest(player) then
 			return
@@ -233,10 +399,15 @@ function ShopService.Start()
 			profile.settings.deviceQueueMode = value
 		elseif key == "language" and (value == "vi" or value == "en") then
 			profile.settings.language = value
-		elseif key == "crosshairColor" and (value == "Cyan" or value == "Green" or value == "Gold" or value == "White") then
+		elseif
+			key == "crosshairColor"
+			and (value == "Cyan" or value == "Green" or value == "Gold" or value == "White" or value == "Coral")
+		then
 			profile.settings.crosshairColor = value
 		elseif key == "crosshairStyle" and (value == "Hybrid" or value == "Cross" or value == "Dot") then
 			profile.settings.crosshairStyle = value
+		elseif key == "crosshairOutline" and typeof(value) == "boolean" then
+			profile.settings.crosshairOutline = value
 		elseif key == "lowGfx" and typeof(value) == "boolean" then
 			profile.settings.lowGfx = value
 		elseif key == "autoSprint" and typeof(value) == "boolean" then

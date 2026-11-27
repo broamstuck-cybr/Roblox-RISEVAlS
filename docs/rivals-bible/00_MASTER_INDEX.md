@@ -15,7 +15,9 @@
 | [02_SKINS_WRAPS_SHOP_CURRENCIES.md](./02_SKINS_WRAPS_SHOP_CURRENCIES.md) | Official Skins (447), Wraps (372), Finishers, Shop (7 sections + Daily 00:00 GMT rotation), Currencies (Keys, Skin Tickets, Glory, Event) + RISEVALS **Zero-Lootbox Direct-Purchase Economy** | Gameplay Engineering, 3D Art & Environment |
 | [03_MAPS_EVENTS_TASKS.md](./03_MAPS_EVENTS_TASKS.md) | All **43 RIVALS Maps**, **11 Seasonal Events**, **21 Gamemodes**, **Tasks & Contracts** + 4-Layer Architectural Blueprints for **5 Flagship Symmetrical Maps** & Lobby | 3D Art & Environment, Gameplay Engineering |
 | [04_VIDEOS_10_AND_ARTICLES_5.md](./04_VIDEOS_10_AND_ARTICLES_5.md) | Deep synthesis of **10 real YouTube videos** (exact IDs, channels, views, chapters, transcripts) + **5 real guide articles** (canonical URLs) + Community Pain-Points & Pro Settings | Gameplay Engineering, 3D Art & Environment |
-| [wiki_data.json](./wiki_data.json) | Machine-readable JSON schema of the 16 weapons, 5 maps, skins, wraps, finishers, shop, events/LTMs, tasks/contracts, movement techs & pro defaults | Gameplay Engineering, 3D Art & Environment, QA & Verification |
+| [wiki_data.json](./wiki_data.json) | Wave-1 machine-readable schema (16 flagship weapons, 5 core maps, starter cosmetics/tasks) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
+| [05_FULL_EXPANSION_SPEC.md](./05_FULL_EXPANSION_SPEC.md) | **Wave-2 Full Official RIVALS Parity Spec:** all **52 weapons**, **18 symmetrical maps** (+ Spleef LTM arena), **Ranked ELO/Bans**, **Arcade/LTMs**, **24 Skins**, **30 Wraps**, **12 Charms**, **8 Finishers**, **8 Emotes**, **30-Tier Season Pass** | All contributors |
+| [wiki_data_full.json](./wiki_data_full.json) | **Wave-2 Full Machine-Readable Schema** (`schemaVersion = 3`: all 52 weapons, 18 maps + Spleef, Ranked, Modes, Cosmetics & Progression) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
 
 ---
 

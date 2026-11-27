@@ -34,6 +34,10 @@ local CombatMath = {
 	DEFAULT_SHIELD_FRONT_DOT_THRESHOLD = DEFAULT_SHIELD_FRONT_DOT_THRESHOLD,
 }
 
+local function isFinite(n: number): boolean
+	return n == n and math.abs(n) < math.huge
+end
+
 local function horizontalDot(a: Vec3Like, b: Vec3Like): number
 	local magA = math.sqrt(a.X * a.X + a.Z * a.Z)
 	local magB = math.sqrt(b.X * b.X + b.Z * b.Z)
@@ -44,6 +48,9 @@ local function horizontalDot(a: Vec3Like, b: Vec3Like): number
 end
 
 function CombatMath.ComputeFalloffDamage(weapon: CombatWeaponStats, distanceStuds: number, isHeadshot: boolean): number
+	if not isFinite(distanceStuds) or distanceStuds < 0 then
+		return 0
+	end
 	local base = weapon.damage
 	if weapon.dropoffEnd > weapon.dropoffStart and distanceStuds > weapon.dropoffStart then
 		local t = math.clamp(
@@ -60,8 +67,36 @@ function CombatMath.ComputeFalloffDamage(weapon: CombatWeaponStats, distanceStud
 	return math.max(0, math.floor(base + 0.5))
 end
 
+function CombatMath.ComputeChargeDamage(minDmg: number, maxDmg: number, chargeRatio: number, isHeadshot: boolean, hsMult: number): number
+	if not isFinite(chargeRatio) then
+		return math.max(0, math.floor(minDmg + 0.5))
+	end
+	local t = math.clamp(chargeRatio, 0, 1)
+	local raw = minDmg + (maxDmg - minDmg) * t
+	if isHeadshot then
+		raw *= hsMult
+	end
+	return math.max(0, math.floor(raw + 0.5))
+end
+
+function CombatMath.ComputeRicochetDamage(baseDamage: number, bounceCount: number, decayPerBounce: number?): number
+	local bounces = math.clamp(math.floor(bounceCount), 0, 4)
+	local decay = math.clamp(decayPerBounce or 0.85, 0.25, 1.0)
+	local scaled = baseDamage * (decay ^ bounces)
+	return math.max(1, math.floor(scaled + 0.5))
+end
+
+function CombatMath.ComputeFlashIntensity(distanceStuds: number, maxRadius: number, facingDot: number): number
+	if not isFinite(distanceStuds) or not isFinite(facingDot) or distanceStuds > maxRadius then
+		return 0
+	end
+	local distFactor = math.clamp(1 - (distanceStuds / math.max(1, maxRadius)), 0.15, 1)
+	local lookFactor = if facingDot > 0.2 then 1.0 else 0.35
+	return math.clamp(distFactor * lookFactor, 0, 1)
+end
+
 function CombatMath.ComputeAoEDamage(weapon: CombatWeaponStats, distanceStuds: number): number
-	if distanceStuds > weapon.dropoffEnd then
+	if not isFinite(distanceStuds) or distanceStuds < 0 or distanceStuds > weapon.dropoffEnd then
 		return 0
 	end
 	if distanceStuds <= weapon.dropoffStart then
@@ -73,7 +108,6 @@ function CombatMath.ComputeAoEDamage(weapon: CombatWeaponStats, distanceStuds: n
 	return math.max(0, math.floor(raw + 0.5))
 end
 
--- Backstab triggers when attacker's strike direction aligns with the victim's facing direction (striking from behind)
 function CombatMath.ComputeBackstabDamage(
 	weapon: CombatWeaponStats,
 	baseDamage: number,
@@ -93,7 +127,6 @@ function CombatMath.ComputeBackstabDamage(
 	return baseDamage, false
 end
 
--- Riot-Aegis directional front shield blocks incoming projectiles traveling opposite to victim's facing vector
 function CombatMath.ComputeShieldMitigation(
 	incomingDamage: number,
 	incomingShotDir: Vec3Like,
@@ -131,7 +164,7 @@ function CombatMath.ValidateFireTiming(
 end
 
 function CombatMath.ClampLagRewind(clientTimestamp: number, serverNow: number, maxRewindSec: number?): number
-	if clientTimestamp ~= clientTimestamp or math.abs(clientTimestamp) >= math.huge then
+	if not isFinite(clientTimestamp) then
 		return 0
 	end
 	local rawDelay = serverNow - clientTimestamp
@@ -142,14 +175,14 @@ function CombatMath.ClampLagRewind(clientTimestamp: number, serverNow: number, m
 end
 
 function CombatMath.ValidateOriginDistance(originDistFromHead: number, maxOffsetStuds: number?): boolean
-	if originDistFromHead ~= originDistFromHead or math.abs(originDistFromHead) >= math.huge then
+	if not isFinite(originDistFromHead) or originDistFromHead < 0 then
 		return false
 	end
 	return originDistFromHead <= (maxOffsetStuds or DEFAULT_MAX_ORIGIN_OFFSET_STUDS)
 end
 
 function CombatMath.ValidateLookAlignment(dotProduct: number, minDot: number?): boolean
-	if dotProduct ~= dotProduct or math.abs(dotProduct) >= math.huge then
+	if not isFinite(dotProduct) then
 		return false
 	end
 	return dotProduct >= (minDot or DEFAULT_MAX_LOOK_ANGLE_DOT)
@@ -159,9 +192,8 @@ function CombatMath.IsMobileAutoShootAllowed(weapon: CombatWeaponStats): boolean
 	return weapon.allowMobileAutoShoot
 end
 
--- Deterministic UTC day index for Daily Rotating Shop (transparent direct purchase, zero randomness/lootboxes)
 function CombatMath.GetUtcDayIndex(unixTimeSec: number): number
-	return math.floor(math.max(0, unixTimeSec) / 86400)
+	return math.max(0, unixTimeSec) // 86400
 end
 
 return table.freeze(CombatMath)

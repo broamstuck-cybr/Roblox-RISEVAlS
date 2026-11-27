@@ -1172,6 +1172,867 @@ def build_grapple_hook():
 
 
 # ============================================================================
+# WAVE 2 EXPANSION — 12 NEW PRIMARY WEAPONS (16 TOTAL)
+# ============================================================================
+
+def build_arc_bow():
+    """17. Arc-Bow — Compound Recurve Photonic Bow with Cam Pulleys & Nocked Arrow."""
+    pal = create_palette((54, 242, 154))
+    # Swept upper & lower recurve limbs in XZ plane (forward = +X, bow plane = XZ)
+    upper_limb = [
+        (0.06, 0.14, 0.10, 0.014, 0.014),
+        (0.05, 0.28, 0.24, 0.013, 0.013),
+        (-0.02, 0.42, 0.39, 0.011, 0.011),
+        (-0.11, 0.50, 0.48, 0.009, 0.009),
+    ]
+    lower_limb = [
+        (0.06, -0.10, -0.14, 0.014, 0.014),
+        (0.05, -0.24, -0.28, 0.013, 0.013),
+        (-0.02, -0.39, -0.42, 0.011, 0.011),
+        (-0.11, -0.48, -0.50, 0.009, 0.009),
+    ]
+    parts: list[bpy.types.Object] = [
+        # L1: Sculpted Riser + Ergonomic Grip + Sight Window Bridge
+        add_box("RiserCore", (0.046, 0.032, 0.27), (0.048, 0.0, 0.0), mat=pal["slate"], bevel=0.005),
+        add_box("RiserArmor", (0.032, 0.036, 0.19), (0.064, 0.0, 0.01), mat=pal["ivory"], bevel=0.004),
+        add_box("GripWrap", (0.044, 0.038, 0.105), (0.032, 0.0, -0.045), rot=(0.0, 12.0, 0.0), mat=pal["grip"], bevel=0.006),
+        # L2: Upper & Lower Swept Carbon Limbs + Twin Cam Pulleys + Glowing Energy String
+        add_swept_ribbon("UpperLimb", upper_limb, pal["slate"]),
+        add_swept_ribbon("LowerLimb", lower_limb, pal["slate"]),
+        add_cyl("UpperCam", 0.034, 0.016, (-0.115, 0.0, 0.488), rot=(90.0, 0.0, 0.0), segs=14, mat=pal["titanium"]),
+        add_cyl("LowerCam", 0.034, 0.016, (-0.115, 0.0, -0.488), rot=(90.0, 0.0, 0.0), segs=14, mat=pal["titanium"]),
+        add_cyl("UpperCamCore", 0.015, 0.020, (-0.115, 0.0, 0.488), rot=(90.0, 0.0, 0.0), segs=10, mat=pal["accent"]),
+        add_cyl("LowerCamCore", 0.015, 0.020, (-0.115, 0.0, -0.488), rot=(90.0, 0.0, 0.0), segs=10, mat=pal["accent"]),
+        add_cyl("HoloString", 0.0045, 0.96, (-0.132, 0.0, 0.0), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["accent"]),
+        # Nocked Photonic Arrow + Broadhead + Fletching + Forward Stabilizer Rod
+        add_cyl("ArrowShaft", 0.006, 0.56, (0.145, 0.0, 0.036), mat=pal["titanium"], segs=10),
+        add_cyl("Broadhead", 0.016, 0.068, (0.455, 0.0, 0.036), mat=pal["accent"], segs=8, radius2=0.002),
+        add_box("FletchTop", (0.062, 0.004, 0.022), (-0.085, 0.0, 0.048), mat=pal["accent"], bevel=0.0008),
+        add_box("FletchBot", (0.062, 0.004, 0.022), (-0.085, 0.0, 0.024), mat=pal["accent"], bevel=0.0008),
+        add_cyl("StabilizerRod", 0.010, 0.16, (0.145, 0.0, -0.075), mat=pal["gunmetal"], segs=10),
+        add_cyl("StabilizerWeight", 0.018, 0.032, (0.232, 0.0, -0.075), mat=pal["ivory"], segs=12),
+        # L3 & L4: Sight Ring + Limb Pockets
+        add_box("LimbPocketTop", (0.056, 0.038, 0.044), (0.056, 0.0, 0.135), mat=pal["gunmetal"], bevel=0.003),
+        add_box("LimbPocketBot", (0.056, 0.038, 0.044), (0.056, 0.0, -0.135), mat=pal["gunmetal"], bevel=0.003),
+        add_tube_ring("SightRing", 0.022, 0.016, 0.016, (0.102, 0.024, 0.058), segs=12, mat=pal["accent"]),
+    ]
+    return finalize_and_export(parts, "arc_bow")
+
+
+def build_bolt_xbow():
+    """18. Bolt-XBow — Tactical Holo-Sport Crossbow with Horizontal Composite Prod Limbs."""
+    pal = create_palette((56, 189, 248))
+    parts: list[bpy.types.Object] = [
+        # L1: Main Track Chassis + Cheek Stock + Pistol Grip
+        add_box("TrackChassis", (0.52, 0.048, 0.064), (0.08, 0.0, 0.020), mat=pal["slate"], bevel=0.005),
+        add_box("FlightRail", (0.48, 0.042, 0.018), (0.10, 0.0, 0.058), mat=pal["ivory"], bevel=0.003),
+        add_box("StockBody", (0.24, 0.040, 0.082), (-0.27, 0.0, 0.002), mat=pal["slate"], bevel=0.006),
+        add_box("ButtPad", (0.028, 0.044, 0.115), (-0.40, 0.0, -0.006), mat=pal["grip"], bevel=0.004),
+        add_box("PistolGrip", (0.048, 0.036, 0.128), (-0.10, 0.0, -0.066), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("Foregrip", (0.12, 0.040, 0.036), (0.16, 0.0, -0.026), mat=pal["grip"], bevel=0.004),
+        add_box("TriggerGuard", (0.075, 0.020, 0.009), (-0.03, 0.0, -0.052), mat=pal["gunmetal"], bevel=0.0015),
+        # L2: Horizontal Swept Prod Limbs (Left/Right in XY) + Cams + String + Loaded Bolt + Foot Stirrup
+        add_box("LimbMount", (0.065, 0.095, 0.062), (0.34, 0.0, 0.034), mat=pal["gunmetal"], bevel=0.004),
+        add_box("ProdLimbL", (0.032, 0.26, 0.026), (0.285, -0.155, 0.038), rot=(0.0, 0.0, 26.0), mat=pal["ivory"], bevel=0.004),
+        add_box("ProdLimbR", (0.032, 0.26, 0.026), (0.285, 0.155, 0.038), rot=(0.0, 0.0, -26.0), mat=pal["ivory"], bevel=0.004),
+        add_cyl("CamL", 0.026, 0.018, (0.220, -0.275, 0.038), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        add_cyl("CamR", 0.026, 0.018, (0.220, 0.275, 0.038), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        add_cyl("BowStringL", 0.004, 0.30, (0.115, -0.140, 0.052), rot=(62.0, 0.0, 0.0), segs=6, mat=pal["accent"]),
+        add_cyl("BowStringR", 0.004, 0.30, (0.115, 0.140, 0.052), rot=(-62.0, 0.0, 0.0), segs=6, mat=pal["accent"]),
+        add_cyl("BoltShaft", 0.007, 0.42, (0.22, 0.0, 0.070), mat=pal["titanium"], segs=10),
+        add_cyl("BoltHead", 0.016, 0.055, (0.455, 0.0, 0.070), mat=pal["accent"], segs=8, radius2=0.002),
+        add_tube_ring("FootStirrup", 0.058, 0.048, 0.012, (0.405, 0.0, 0.020), rot=(0.0, 0.0, 0.0), segs=14, mat=pal["titanium"]),
+        # L3 & L4: Optic Bridge + Red Dot Scope + Glow Strips
+        add_box("ScopeBridge", (0.16, 0.030, 0.016), (-0.05, 0.0, 0.098), mat=pal["gunmetal"], bevel=0.002),
+        add_cyl("CompactScope", 0.019, 0.13, (-0.04, 0.0, 0.124), mat=pal["slate"], segs=14),
+        add_cyl("ScopeLens", 0.016, 0.008, (0.026, 0.0, 0.124), mat=pal["optic"], segs=12),
+        add_box("RailAccent", (0.34, 0.052, 0.010), (0.09, 0.0, 0.036), mat=pal["accent"], bevel=0.0015),
+    ]
+    return finalize_and_export(parts, "bolt_xbow")
+
+
+def build_hybrid_edge():
+    """19. Hybrid-Edge — Tactical Carbine with Integrated Full-Length Underbarrel Plasma Bayonet."""
+    pal = create_palette((255, 152, 32))
+    bayonet_spine = [
+        (0.10, -0.006, -0.036, 0.010, 0.008),
+        (0.38, -0.008, -0.044, 0.009, 0.007),
+        (0.62, -0.004, -0.038, 0.007, 0.005),
+        (0.76, 0.010, -0.010, 0.003, 0.002),
+    ]
+    bayonet_edge = [
+        (0.11, -0.034, -0.054, 0.006, 0.0015),
+        (0.38, -0.042, -0.064, 0.006, 0.0015),
+        (0.61, -0.036, -0.052, 0.005, 0.0012),
+        (0.768, -0.008, -0.012, 0.002, 0.001),
+    ]
+    parts: list[bpy.types.Object] = [
+        add_box("Receiver", (0.34, 0.056, 0.082), (-0.01, 0.0, 0.036), mat=pal["slate"], bevel=0.006),
+        add_box("TopShroud", (0.44, 0.048, 0.032), (0.08, 0.0, 0.086), mat=pal["ivory"], bevel=0.005),
+        add_cyl("Barrel", 0.015, 0.34, (0.38, 0.0, 0.052), mat=pal["titanium"], segs=14),
+        add_cyl("MuzzleBrake", 0.021, 0.058, (0.565, 0.0, 0.052), mat=pal["gunmetal"], segs=12),
+        # Integrated Full-Length Energy Bayonet Blade beneath barrel
+        add_box("BladeHousing", (0.14, 0.040, 0.054), (0.16, 0.0, -0.010), mat=pal["gunmetal"], bevel=0.004),
+        add_swept_ribbon("BayonetSpine", bayonet_spine, pal["slate"]),
+        add_swept_ribbon("BayonetPlasmaEdge", bayonet_edge, pal["accent"], bevel_edge=True),
+        add_box("BayonetClamp", (0.036, 0.036, 0.088), (0.42, 0.0, 0.018), mat=pal["titanium"], bevel=0.003),
+        # Grip, Knuckle Guard, Stock, Mag, Holo Sight
+        add_box("Grip", (0.052, 0.038, 0.132), (-0.115, 0.0, -0.058), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("KnuckleGuard", (0.12, 0.022, 0.012), (-0.04, 0.0, -0.105), rot=(0.0, -14.0, 0.0), mat=pal["ivory"], bevel=0.002),
+        add_box("Stock", (0.24, 0.042, 0.088), (-0.28, 0.0, 0.012), mat=pal["slate"], bevel=0.006),
+        add_box("ButtPad", (0.028, 0.044, 0.116), (-0.41, 0.0, 0.004), mat=pal["grip"], bevel=0.004),
+        add_box("Mag", (0.064, 0.034, 0.110), (0.025, 0.0, -0.055), mat=pal["gunmetal"], bevel=0.003),
+        add_box("HoloSight", (0.072, 0.038, 0.042), (-0.01, 0.0, 0.128), mat=pal["slate"], bevel=0.004),
+        add_box("HoloLens", (0.008, 0.026, 0.026), (0.018, 0.0, 0.130), mat=pal["optic"], bevel=0.001),
+        add_box("SideGlow", (0.28, 0.060, 0.011), (0.02, 0.0, 0.056), mat=pal["accent"], bevel=0.0015),
+    ]
+    parts.extend(add_picatinny_rail("HybRail", -0.11, 0.14, 0.106, 0.024, pal["titanium"], count=6))
+    return finalize_and_export(parts, "hybrid_edge")
+
+
+def build_nova_rpg():
+    """20. Nova-RPG — Kinetic Shoulder-Fired Plasma Launcher with Faceted Coral Warhead."""
+    pal = create_palette((255, 84, 68))
+    parts: list[bpy.types.Object] = [
+        # L1: Main Cylindrical Launch Tube + Rear Flared Venturi Exhaust + Heat Shield
+        add_cyl("LaunchTube", 0.042, 0.86, (-0.04, 0.0, 0.035), mat=pal["slate"], segs=16),
+        add_cyl("HeatShield", 0.050, 0.34, (-0.06, 0.0, 0.035), mat=pal["ivory"], segs=16),
+        add_cyl("RearVenturi", 0.042, 0.16, (-0.54, 0.0, 0.035), mat=pal["gunmetal"], segs=16, radius2=0.066),
+        add_tube_ring("VenturiRim", 0.070, 0.058, 0.018, (-0.62, 0.0, 0.035), segs=16, mat=pal["titanium"]),
+        add_tube_ring("FrontCollar", 0.054, 0.042, 0.036, (0.375, 0.0, 0.035), segs=16, mat=pal["titanium"]),
+        # L2: Protruding Faceted Glowing Kinetic Plasma Warhead Nosecone
+        add_cyl("WarheadNeck", 0.034, 0.09, (0.43, 0.0, 0.035), mat=pal["gunmetal"], segs=12),
+        add_cyl("WarheadMid", 0.034, 0.10, (0.515, 0.0, 0.035), mat=pal["slate"], segs=12, radius2=0.068),
+        add_cyl("WarheadCoreRing", 0.071, 0.028, (0.575, 0.0, 0.035), mat=pal["accent"], segs=12),
+        add_cyl("WarheadCone", 0.068, 0.145, (0.655, 0.0, 0.035), mat=pal["ivory"], segs=12, radius2=0.014),
+        add_cyl("WarheadTip", 0.015, 0.032, (0.738, 0.0, 0.035), mat=pal["accent"], segs=10, radius2=0.004),
+        # Twin Pistol Grips + Side Optical Rangefinder + Top Carry Bar
+        add_box("GripFront", (0.048, 0.036, 0.125), (0.12, 0.0, -0.058), rot=(0.0, 14.0, 0.0), mat=pal["grip"], bevel=0.005),
+        add_box("GripRear", (0.048, 0.036, 0.125), (-0.10, 0.0, -0.058), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.005),
+        add_box("TriggerRail", (0.28, 0.034, 0.026), (0.01, 0.0, -0.012), mat=pal["gunmetal"], bevel=0.003),
+        add_box("OpticMount", (0.06, 0.056, 0.032), (0.08, -0.052, 0.056), mat=pal["titanium"], bevel=0.002),
+        add_cyl("SideOptic", 0.020, 0.12, (0.08, -0.075, 0.072), mat=pal["slate"], segs=12),
+        add_cyl("SideOpticLens", 0.017, 0.008, (0.142, -0.075, 0.072), mat=pal["optic"], segs=12),
+        add_box("TopHandle", (0.24, 0.024, 0.018), (0.02, 0.0, 0.118), mat=pal["gunmetal"], bevel=0.002),
+        add_box("HandlePostF", (0.024, 0.024, 0.045), (0.12, 0.0, 0.095), mat=pal["gunmetal"], bevel=0.002),
+        add_box("HandlePostR", (0.024, 0.024, 0.045), (-0.08, 0.0, 0.095), mat=pal["gunmetal"], bevel=0.002),
+        add_tube_ring("TubeAccent1", 0.053, 0.048, 0.014, (0.07, 0.0, 0.035), segs=16, mat=pal["accent"]),
+        add_tube_ring("TubeAccent2", 0.053, 0.048, 0.014, (-0.19, 0.0, 0.035), segs=16, mat=pal["accent"]),
+    ]
+    return finalize_and_export(parts, "nova_rpg")
+
+
+def build_lynx_smg():
+    """21. Lynx-SMG — Hyper-Agile CQB PDW/SMG (Wildcat Equivalent) with Angled Mag & Wire Stock."""
+    pal = create_palette((255, 200, 32))
+    parts: list[bpy.types.Object] = [
+        add_box("UpperRec", (0.34, 0.050, 0.068), (0.02, 0.0, 0.042), mat=pal["slate"], bevel=0.006),
+        add_box("TopCap", (0.32, 0.042, 0.024), (0.02, 0.0, 0.084), mat=pal["ivory"], bevel=0.004),
+        add_box("LowerHousing", (0.22, 0.044, 0.044), (0.06, 0.0, -0.008), mat=pal["gunmetal"], bevel=0.004),
+        add_cyl("Barrel", 0.013, 0.14, (0.24, 0.0, 0.042), mat=pal["titanium"], segs=12),
+        add_cyl("SuppressorTip", 0.020, 0.085, (0.32, 0.0, 0.042), mat=pal["slate"], segs=12),
+        add_tube_ring("MuzzleAccent", 0.021, 0.015, 0.012, (0.362, 0.0, 0.042), segs=12, mat=pal["accent"]),
+        add_box("PistolGrip", (0.048, 0.036, 0.125), (-0.085, 0.0, -0.058), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.005),
+        add_box("CantedMag", (0.042, 0.028, 0.175), (0.065, 0.0, -0.102), rot=(0.0, -16.0, 0.0), mat=pal["slate"], bevel=0.003),
+        add_box("MagFloor", (0.048, 0.032, 0.018), (0.088, 0.0, -0.186), rot=(0.0, -16.0, 0.0), mat=pal["accent"], bevel=0.002),
+        add_box("VertForegrip", (0.032, 0.030, 0.095), (0.155, 0.0, -0.065), mat=pal["grip"], bevel=0.004),
+        add_box("TriggerGuard", (0.072, 0.018, 0.009), (-0.015, 0.0, -0.048), mat=pal["slate"], bevel=0.0015),
+        # Telescoping Wire PDW Stock
+        add_cyl("WireTop", 0.006, 0.20, (-0.23, 0.0, 0.056), mat=pal["titanium"], segs=8),
+        add_cyl("WireBot", 0.006, 0.20, (-0.23, 0.0, 0.018), mat=pal["titanium"], segs=8),
+        add_box("WirePad", (0.024, 0.038, 0.095), (-0.335, 0.0, 0.034), mat=pal["grip"], bevel=0.004),
+        # Micro Reflex Dot + Side Accent
+        add_box("MicroSight", (0.056, 0.034, 0.034), (0.02, 0.0, 0.118), mat=pal["slate"], bevel=0.003),
+        add_box("MicroLens", (0.006, 0.024, 0.022), (0.042, 0.0, 0.120), mat=pal["optic"], bevel=0.001),
+        add_box("GlowBand", (0.24, 0.054, 0.010), (0.02, 0.0, 0.050), mat=pal["accent"], bevel=0.0015),
+    ]
+    parts.extend(add_picatinny_rail("LynxRail", -0.10, 0.14, 0.100, 0.022, pal["titanium"], count=6))
+    parts.extend(add_vent_row("LynxVent", 0.06, 0.16, 0.026, 0.028, 3, (0.020, 0.005, 0.010), pal["slate_dark"]))
+    return finalize_and_export(parts, "lynx_smg")
+
+
+def build_prism_rifle():
+    """22. Prism-Rifle — Infinite-Ammo Photonic Ricochet Energy Rifle with Open Crystal Core."""
+    pal = create_palette((0, 229, 255))
+    parts: list[bpy.types.Object] = [
+        add_box("RearReceiver", (0.28, 0.054, 0.088), (-0.09, 0.0, 0.024), mat=pal["slate"], bevel=0.006),
+        add_box("UpperArch", (0.58, 0.042, 0.024), (0.14, 0.0, 0.082), mat=pal["ivory"], bevel=0.004),
+        add_box("LowerSpine", (0.56, 0.044, 0.026), (0.15, 0.0, -0.016), mat=pal["slate"], bevel=0.004),
+        # Open Photonic Chamber with 3 Glowing Suspended Prism Emitter Cores
+        add_cyl("EmitterCore1", 0.022, 0.075, (0.10, 0.0, 0.034), mat=pal["accent"], segs=6),
+        add_cyl("EmitterCore2", 0.022, 0.075, (0.22, 0.0, 0.034), mat=pal["optic"], segs=6),
+        add_cyl("EmitterCore3", 0.022, 0.075, (0.34, 0.0, 0.034), mat=pal["accent"], segs=6),
+        add_cyl("FocusBarrel", 0.018, 0.16, (0.50, 0.0, 0.034), mat=pal["titanium"], segs=12),
+        add_tube_ring("PrismMuzzle", 0.030, 0.020, 0.022, (0.585, 0.0, 0.034), segs=8, mat=pal["accent"]),
+        add_box("ChamberStrut1", (0.024, 0.052, 0.102), (0.16, 0.0, 0.034), mat=pal["titanium"], bevel=0.002),
+        add_box("ChamberStrut2", (0.024, 0.052, 0.102), (0.28, 0.0, 0.034), mat=pal["titanium"], bevel=0.002),
+        add_box("ChamberStrut3", (0.024, 0.052, 0.102), (0.41, 0.0, 0.034), mat=pal["ivory"], bevel=0.003),
+        # Skeletal Energy Stock + Grip + Holo Optic
+        add_box("Grip", (0.048, 0.036, 0.130), (-0.12, 0.0, -0.068), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("StockTop", (0.24, 0.036, 0.028), (-0.31, 0.0, 0.046), mat=pal["ivory"], bevel=0.004),
+        add_box("StockBot", (0.24, 0.026, 0.022), (-0.30, 0.0, -0.018), rot=(0.0, -10.0, 0.0), mat=pal["slate"], bevel=0.003),
+        add_box("ButtPad", (0.030, 0.042, 0.122), (-0.43, 0.0, 0.006), mat=pal["grip"], bevel=0.005),
+        add_box("OpticRail", (0.18, 0.026, 0.014), (-0.04, 0.0, 0.102), mat=pal["titanium"], bevel=0.002),
+        add_box("OpticBody", (0.095, 0.038, 0.038), (-0.04, 0.0, 0.128), mat=pal["slate"], bevel=0.004),
+        add_box("OpticGlass", (0.008, 0.028, 0.024), (0.005, 0.0, 0.128), mat=pal["optic"], bevel=0.001),
+    ]
+    return finalize_and_export(parts, "prism_rifle")
+
+
+def build_solar_stream():
+    """23. Solar-Stream — VNG-Safe Holo-Thermal Plasma Stream Projector with Pressurized Cell Tank."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        add_box("Chassis", (0.42, 0.072, 0.092), (-0.02, 0.0, 0.044), mat=pal["slate"], bevel=0.006),
+        add_box("UpperCowling", (0.38, 0.064, 0.036), (-0.01, 0.0, 0.100), mat=pal["ivory"], bevel=0.005),
+        # Pressurized Glowing Solar-Amber Fuel Cell slung cleanly under chassis
+        add_cyl("ThermalTank", 0.042, 0.28, (0.08, 0.0, -0.042), mat=pal["accent"], segs=16),
+        add_cyl("TankCapF", 0.045, 0.026, (0.225, 0.0, -0.042), mat=pal["gunmetal"], segs=14),
+        add_cyl("TankCapR", 0.045, 0.026, (-0.065, 0.0, -0.042), mat=pal["gunmetal"], segs=14),
+        add_tube_ring("TankClamp1", 0.047, 0.041, 0.016, (0.02, 0.0, -0.042), segs=14, mat=pal["titanium"]),
+        add_tube_ring("TankClamp2", 0.047, 0.041, 0.016, (0.14, 0.0, -0.042), segs=14, mat=pal["titanium"]),
+        # Heat-Exchanger Barrel + Flared Emitter Nozzle + Pilot Igniter Prong
+        add_cyl("HeatBarrel", 0.026, 0.34, (0.34, 0.0, 0.048), mat=pal["titanium"], segs=14),
+        add_cyl("NozzleCone", 0.032, 0.095, (0.535, 0.0, 0.048), mat=pal["slate"], segs=14, radius2=0.044),
+        add_tube_ring("NozzleGlow", 0.046, 0.036, 0.016, (0.585, 0.0, 0.048), segs=14, mat=pal["accent"]),
+        add_box("PilotArm", (0.075, 0.012, 0.012), (0.57, 0.0, -0.002), mat=pal["titanium"], bevel=0.0015),
+        add_sphere("PilotOrb", 0.014, (0.612, 0.0, 0.008), segs=10, rings=8, mat=pal["accent"]),
+        # Rear Grip + Overhead Carry/Control Handle
+        add_box("RearGrip", (0.052, 0.040, 0.132), (-0.16, 0.0, -0.055), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TopLoopBar", (0.22, 0.028, 0.018), (0.04, 0.0, 0.155), mat=pal["gunmetal"], bevel=0.003),
+        add_box("LoopPostF", (0.024, 0.028, 0.044), (0.14, 0.0, 0.132), mat=pal["gunmetal"], bevel=0.002),
+        add_box("LoopPostR", (0.024, 0.028, 0.044), (-0.06, 0.0, 0.132), mat=pal["gunmetal"], bevel=0.002),
+        add_box("StockPad", (0.032, 0.056, 0.128), (-0.25, 0.0, 0.025), mat=pal["grip"], bevel=0.005),
+    ]
+    for i in range(4):
+        parts.append(add_tube_ring(f"CoolFin_{i}", 0.036, 0.026, 0.010, (0.24 + i * 0.055, 0.0, 0.048), segs=12, mat=pal["gunmetal"]))
+    return finalize_and_export(parts, "solar_stream")
+
+
+def build_arc_launcher():
+    """24. Arc-Launcher — 6-Drum Revolving Grenade Launcher with Wide Bore & Ladder Sight."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        # L1: Iconic 6-Chamber Rotating Drum Cylinder + Front/Rear Receiver Bulkheads
+        add_cyl("DrumCore", 0.072, 0.145, (0.02, 0.0, 0.012), mat=pal["slate"], segs=18),
+        add_box("FrontBulkhead", (0.045, 0.074, 0.120), (0.112, 0.0, 0.024), mat=pal["ivory"], bevel=0.005),
+        add_box("RearBulkhead", (0.068, 0.074, 0.124), (-0.085, 0.0, 0.024), mat=pal["slate"], bevel=0.005),
+        add_box("TopBridge", (0.23, 0.044, 0.022), (0.02, 0.0, 0.094), mat=pal["ivory"], bevel=0.003),
+        # L2: Wide-Bore Launcher Barrel + Vertical Foregrip + Stock + Grip + Ladder Sight
+        add_cyl("LauncherBarrel", 0.032, 0.29, (0.275, 0.0, 0.042), mat=pal["titanium"], segs=16),
+        add_tube_ring("BarrelMuzzle", 0.038, 0.026, 0.024, (0.422, 0.0, 0.042), segs=16, mat=pal["accent"]),
+        add_box("UnderRail", (0.22, 0.036, 0.022), (0.24, 0.0, 0.002), mat=pal["gunmetal"], bevel=0.002),
+        add_box("Foregrip", (0.036, 0.034, 0.105), (0.27, 0.0, -0.056), mat=pal["grip"], bevel=0.004),
+        add_box("PistolGrip", (0.050, 0.038, 0.130), (-0.118, 0.0, -0.066), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("StockTube", (0.22, 0.036, 0.036), (-0.23, 0.0, 0.042), mat=pal["gunmetal"], bevel=0.004),
+        add_box("ButtPad", (0.032, 0.046, 0.124), (-0.348, 0.0, 0.015), mat=pal["grip"], bevel=0.005),
+        add_box("LadderSightL", (0.012, 0.006, 0.064), (0.11, -0.016, 0.132), mat=pal["titanium"], bevel=0.001),
+        add_box("LadderSightR", (0.012, 0.006, 0.064), (0.11, 0.016, 0.132), mat=pal["titanium"], bevel=0.001),
+        add_box("LadderRung", (0.010, 0.034, 0.008), (0.11, 0.0, 0.150), mat=pal["accent"], bevel=0.001),
+    ]
+    # 6 Individual Glowing Orb Chambers seated visibly inside the drum!
+    for i in range(6):
+        ang = math.radians(i * 60.0 + 30.0)
+        cy = math.cos(ang) * 0.046
+        cz = 0.012 + math.sin(ang) * 0.046
+        parts.append(add_cyl(f"DrumOrb_{i}", 0.020, 0.152, (0.02, cy, cz), mat=pal["accent"], segs=10))
+    return finalize_and_export(parts, "arc_launcher")
+
+
+def build_titan_gatling():
+    """25. Titan-Gatling — Heavy 6-Barrel Rotary Minigun with Chainsaw Handle & Ammo Drum."""
+    pal = create_palette((255, 84, 68))
+    parts: list[bpy.types.Object] = [
+        # L1: Heavy Motor Housing + Under-Slung Rotary Ammo Drum
+        add_cyl("MotorHousing", 0.072, 0.30, (-0.10, 0.0, 0.025), mat=pal["slate"], segs=16),
+        add_box("HousingArmor", (0.26, 0.118, 0.092), (-0.09, 0.0, 0.068), mat=pal["ivory"], bevel=0.006),
+        add_cyl("AmmoDrum", 0.078, 0.18, (-0.08, 0.0, -0.105), rot=(90.0, 0.0, 0.0), segs=16, mat=pal["gunmetal"]),
+        add_cyl("DrumHub", 0.034, 0.195, (-0.08, 0.0, -0.105), rot=(90.0, 0.0, 0.0), segs=12, mat=pal["accent"]),
+        # L2: Overhead Chainsaw Carry Handle (welded solidly into HousingArmor & ClampDisc1) + Rear Spade Trigger Grip
+        add_box("CarryBar", (0.28, 0.026, 0.022), (0.03, 0.0, 0.182), mat=pal["grip"], bevel=0.004),
+        add_box("CarryPostF", (0.024, 0.026, 0.128), (0.16, 0.0, 0.122), mat=pal["titanium"], bevel=0.002),
+        add_box("CarryPostR", (0.024, 0.026, 0.088), (-0.10, 0.0, 0.142), mat=pal["titanium"], bevel=0.002),
+        add_box("RearHandle", (0.044, 0.040, 0.135), (-0.29, 0.0, 0.025), mat=pal["grip"], bevel=0.005),
+        add_box("HandleBracketTop", (0.075, 0.034, 0.020), (-0.255, 0.0, 0.084), mat=pal["gunmetal"], bevel=0.002),
+        add_box("HandleBracketBot", (0.075, 0.034, 0.020), (-0.255, 0.0, -0.034), mat=pal["gunmetal"], bevel=0.002),
+        # 3 Rotary Barrel Clamp Discs
+        add_cyl("ClampDisc1", 0.058, 0.024, (0.16, 0.0, 0.025), mat=pal["gunmetal"], segs=14),
+        add_cyl("ClampDisc2", 0.058, 0.024, (0.38, 0.0, 0.025), mat=pal["ivory"], segs=14),
+        add_cyl("ClampDisc3", 0.060, 0.028, (0.58, 0.0, 0.025), mat=pal["accent"], segs=14),
+        add_cyl("CenterSpindle", 0.016, 0.62, (0.34, 0.0, 0.025), mat=pal["slate_dark"], segs=10),
+    ]
+    # 6 Individual Circularly Arranged Titanium Rotary Barrels
+    for i in range(6):
+        ang = math.radians(i * 60.0)
+        by = math.cos(ang) * 0.038
+        bz = 0.025 + math.sin(ang) * 0.038
+        parts.append(add_cyl(f"RotaryBarrel_{i}", 0.011, 0.62, (0.35, by, bz), mat=pal["titanium"], segs=8))
+    return finalize_and_export(parts, "titan_gatling")
+
+
+def build_chroma_marker():
+    """26. Chroma-Marker — Competitive Speedball Paintball Marker with Top Loader Hopper & HPA Tank."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = [
+        # L1: Sleek Speedball Marker Tube + Lower Regulator Frame
+        add_cyl("UpperTube", 0.022, 0.28, (0.02, 0.0, 0.048), mat=pal["slate"], segs=14),
+        add_box("MarkerBody", (0.24, 0.038, 0.046), (0.00, 0.0, 0.016), mat=pal["ivory"], bevel=0.005),
+        add_cyl("SpeedBarrel", 0.014, 0.34, (0.32, 0.0, 0.048), mat=pal["titanium"], segs=14),
+        add_tube_ring("BarrelTip", 0.017, 0.012, 0.018, (0.49, 0.0, 0.048), segs=12, mat=pal["accent"]),
+        # L2: Iconic Angled Top-Mounted Spherical Chroma-Gel Hopper Loader + Feedneck
+        add_cyl("Feedneck", 0.018, 0.060, (0.08, 0.0, 0.088), rot=(0.0, -14.0, 0.0), segs=12, mat=pal["accent"]),
+        add_sphere("HopperPod", 0.072, (0.055, 0.0, 0.165), segs=16, rings=10, mat=pal["slate"]),
+        add_box("HopperNose", (0.095, 0.092, 0.078), (0.105, 0.0, 0.158), rot=(0.0, 12.0, 0.0), mat=pal["ivory"], bevel=0.008),
+        add_box("HopperAccent", (0.115, 0.110, 0.014), (0.065, 0.0, 0.168), mat=pal["accent"], bevel=0.002),
+        # Rear HPA Compressed Air Tank Stock + Dual Grips (Regulator Foregrip + Electronic Trigger Frame)
+        add_box("PistolGrip", (0.046, 0.034, 0.125), (-0.075, 0.0, -0.056), rot=(0.0, 16.0, 0.0), mat=pal["grip"], bevel=0.005),
+        add_cyl("ForeRegulator", 0.016, 0.115, (0.105, 0.0, -0.052), rot=(0.0, -12.0, 0.0), segs=12, mat=pal["gunmetal"]),
+        add_box("BottomASA", (0.17, 0.028, 0.018), (0.00, 0.0, -0.114), mat=pal["titanium"], bevel=0.002),
+        add_cyl("HPATank", 0.046, 0.22, (-0.23, 0.0, -0.098), mat=pal["slate"], segs=14),
+        add_sphere("HPAButt", 0.046, (-0.34, 0.0, -0.098), segs=14, rings=10, mat=pal["grip"]),
+        add_cyl("HPANeck", 0.020, 0.055, (-0.10, 0.0, -0.106), mat=pal["titanium"], segs=12),
+    ]
+    return finalize_and_export(parts, "chroma_marker")
+
+
+def build_vortex_pulse():
+    """27. Vortex-Pulse — Gravity Distortion Energy Scattergun with Suspended Singularity Ring."""
+    pal = create_palette((139, 92, 246))
+    parts: list[bpy.types.Object] = [
+        add_box("RearChassis", (0.30, 0.068, 0.102), (-0.08, 0.0, 0.022), mat=pal["slate"], bevel=0.007),
+        add_box("UpperDeck", (0.46, 0.056, 0.032), (0.12, 0.0, 0.086), mat=pal["ivory"], bevel=0.005),
+        add_box("LowerDeck", (0.46, 0.056, 0.032), (0.12, 0.0, -0.034), mat=pal["slate"], bevel=0.005),
+        # Open Gravity Core Chamber + Violet Singularity Ring + Flared Twin-Lip Containment Muzzle
+        add_sphere("SingularityOrb", 0.034, (0.18, 0.0, 0.026), segs=14, rings=10, mat=pal["accent"]),
+        add_tube_ring("OrbitRing", 0.054, 0.044, 0.012, (0.18, 0.0, 0.026), rot=(28.0, 58.0, 0.0), segs=16, mat=pal["titanium"]),
+        add_box("MuzzleLipTop", (0.14, 0.072, 0.028), (0.40, 0.0, 0.076), rot=(0.0, -10.0, 0.0), mat=pal["ivory"], bevel=0.004),
+        add_box("MuzzleLipBot", (0.14, 0.072, 0.028), (0.40, 0.0, -0.024), rot=(0.0, 10.0, 0.0), mat=pal["ivory"], bevel=0.004),
+        add_box("MuzzleGlow", (0.04, 0.068, 0.076), (0.44, 0.0, 0.026), mat=pal["accent"], bevel=0.002),
+        add_box("SidePylonL", (0.032, 0.016, 0.110), (0.31, -0.036, 0.026), mat=pal["gunmetal"], bevel=0.002),
+        add_box("SidePylonR", (0.032, 0.016, 0.110), (0.31, 0.036, 0.026), mat=pal["gunmetal"], bevel=0.002),
+        add_box("Grip", (0.052, 0.040, 0.132), (-0.12, 0.0, -0.068), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("Stock", (0.22, 0.048, 0.104), (-0.31, 0.0, 0.005), mat=pal["slate"], bevel=0.006),
+        add_box("ButtPad", (0.030, 0.050, 0.126), (-0.43, 0.0, 0.002), mat=pal["grip"], bevel=0.004),
+        add_box("BatteryPod", (0.11, 0.046, 0.082), (-0.01, 0.0, -0.072), mat=pal["accent"], bevel=0.004),
+    ]
+    return finalize_and_export(parts, "vortex_pulse")
+
+
+def build_cryo_carbine():
+    """28. Cryo-Carbine — Permafrost Burst Carbine with Dual Frosted Cryo Coolant Tanks & Radiator Fins."""
+    pal = create_palette((56, 189, 248))
+    parts: list[bpy.types.Object] = [
+        add_box("Receiver", (0.34, 0.056, 0.084), (0.0, 0.0, 0.024), mat=pal["ivory"], bevel=0.006),
+        add_box("LowerCore", (0.32, 0.050, 0.042), (0.0, 0.0, -0.014), mat=pal["slate"], bevel=0.004),
+        add_box("Shroud", (0.28, 0.052, 0.062), (0.29, 0.0, 0.030), mat=pal["ivory"], bevel=0.006),
+        add_cyl("CryoBarrel", 0.016, 0.24, (0.49, 0.0, 0.034), mat=pal["titanium"], segs=14),
+        add_cyl("FrostNozzle", 0.026, 0.068, (0.62, 0.0, 0.034), mat=pal["slate"], segs=12, radius2=0.034),
+        add_tube_ring("FrostRing", 0.036, 0.028, 0.014, (0.654, 0.0, 0.034), segs=12, mat=pal["accent"]),
+        # Twin Side-Mounted Glowing Cryo Coolant Canisters
+        add_cyl("CryoTankL", 0.022, 0.22, (0.24, -0.042, 0.030), mat=pal["accent"], segs=12),
+        add_cyl("CryoTankR", 0.022, 0.22, (0.24, 0.042, 0.030), mat=pal["accent"], segs=12),
+        add_box("TankClampF", (0.024, 0.115, 0.046), (0.33, 0.0, 0.030), mat=pal["gunmetal"], bevel=0.002),
+        add_box("TankClampR", (0.024, 0.115, 0.046), (0.15, 0.0, 0.030), mat=pal["gunmetal"], bevel=0.002),
+        # Magazine, Grip, Stock, Prism Scope
+        add_box("CryoMag", (0.064, 0.034, 0.145), (0.09, 0.0, -0.088), rot=(0.0, -8.0, 0.0), mat=pal["slate"], bevel=0.004),
+        add_box("MagFrostGlow", (0.020, 0.038, 0.082), (0.092, 0.0, -0.095), rot=(0.0, -8.0, 0.0), mat=pal["accent"], bevel=0.0015),
+        add_box("Grip", (0.050, 0.038, 0.132), (-0.105, 0.0, -0.068), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("Stock", (0.24, 0.042, 0.088), (-0.28, 0.0, 0.008), mat=pal["ivory"], bevel=0.006),
+        add_box("ButtPad", (0.030, 0.044, 0.118), (-0.41, 0.0, 0.002), mat=pal["grip"], bevel=0.004),
+        add_cyl("CryoOptic", 0.022, 0.135, (0.00, 0.0, 0.106), mat=pal["slate"], segs=14),
+        add_cyl("OpticLens", 0.018, 0.008, (0.068, 0.0, 0.106), mat=pal["optic"], segs=12),
+    ]
+    for i in range(5):
+        parts.append(add_box(f"RadiatorFin_{i}", (0.012, 0.044, 0.018), (0.18 + i * 0.048, 0.0, 0.070), mat=pal["titanium"], bevel=0.001))
+    return finalize_and_export(parts, "cryo_carbine")
+
+
+# ============================================================================
+# WAVE 2 EXPANSION — 8 NEW SECONDARY WEAPONS (12 TOTAL)
+# ============================================================================
+
+def build_twin_darts():
+    """29. Twin-Darts — Paired Aerodynamic Photonic Kunai Throwing Darts."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = []
+    for idx, (ox, oy, oz) in enumerate([(0.02, -0.028, 0.048), (-0.02, 0.028, -0.048)]):
+        parts.extend([
+            add_cyl(f"BladeConeF_{idx}", 0.022, 0.145, (ox + 0.105, oy, oz), mat=pal["accent"], segs=4, radius2=0.002),
+            add_cyl(f"BladeConeR_{idx}", 0.014, 0.065, (ox + 0.005, oy, oz), mat=pal["slate"], segs=4, radius2=0.022),
+            add_box(f"CenterSpine_{idx}", (0.16, 0.012, 0.012), (ox + 0.07, oy, oz), mat=pal["titanium"], bevel=0.0015),
+            add_cyl(f"GripShaft_{idx}", 0.009, 0.115, (ox - 0.082, oy, oz), mat=pal["grip"], segs=10),
+            add_tube_ring(f"Ring_{idx}", 0.022, 0.014, 0.010, (ox - 0.155, oy, oz), rot=(90.0, 0.0, 0.0), segs=12, mat=pal["ivory"]),
+        ])
+    return finalize_and_export(parts, "twin_darts")
+
+
+def build_ember_flare():
+    """30. Ember-Flare — Break-Action Wide-Bore Holo-Thermal Flare Pistol."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        add_cyl("FlareBarrel", 0.028, 0.19, (0.095, 0.0, 0.048), mat=pal["accent"], segs=16),
+        add_cyl("BarrelBore", 0.020, 0.196, (0.095, 0.0, 0.048), mat=pal["slate_dark"], segs=14),
+        add_box("BreakHinge", (0.056, 0.048, 0.042), (0.015, 0.0, 0.006), mat=pal["gunmetal"], bevel=0.004),
+        add_box("BreechFrame", (0.095, 0.044, 0.072), (-0.045, 0.0, 0.028), mat=pal["slate"], bevel=0.005),
+        add_box("TopRib", (0.18, 0.022, 0.016), (0.085, 0.0, 0.078), mat=pal["ivory"], bevel=0.002),
+        add_box("FrontSight", (0.018, 0.010, 0.020), (0.172, 0.0, 0.094), mat=pal["ivory"], bevel=0.0015),
+        add_box("Hammer", (0.028, 0.016, 0.032), (-0.095, 0.0, 0.068), rot=(0.0, 26.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("Grip", (0.058, 0.038, 0.125), (-0.075, 0.0, -0.055), rot=(0.0, 22.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TriggerGuard", (0.064, 0.018, 0.009), (-0.006, 0.0, -0.044), mat=pal["slate"], bevel=0.0015),
+        add_box("Trigger", (0.009, 0.009, 0.026), (-0.018, 0.0, -0.024), rot=(0.0, -18.0, 0.0), mat=pal["accent"], bevel=0.001),
+    ]
+    return finalize_and_export(parts, "ember_flare")
+
+
+def build_stub_12():
+    """31. Stub-12 — Pocket Side-by-Side Double-Barrel Shorty Scattergun."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        # Twin Side-by-Side Heavy Short Barrels
+        add_cyl("BarrelL", 0.020, 0.24, (0.12, -0.021, 0.044), mat=pal["titanium"], segs=14),
+        add_cyl("BarrelR", 0.020, 0.24, (0.12, 0.021, 0.044), mat=pal["titanium"], segs=14),
+        add_box("CenterRib", (0.23, 0.016, 0.018), (0.12, 0.0, 0.062), mat=pal["slate"], bevel=0.002),
+        add_box("ForendWood", (0.145, 0.074, 0.038), (0.085, 0.0, 0.012), mat=pal["ivory"], bevel=0.006),
+        add_box("ForendAccent", (0.095, 0.078, 0.010), (0.085, 0.0, 0.014), mat=pal["accent"], bevel=0.0015),
+        add_box("BreechBlock", (0.115, 0.076, 0.068), (-0.045, 0.0, 0.032), mat=pal["slate"], bevel=0.006),
+        add_box("BreakLever", (0.045, 0.016, 0.014), (-0.075, 0.0, 0.072), mat=pal["titanium"], bevel=0.002),
+        add_box("SawedGrip", (0.066, 0.046, 0.132), (-0.135, 0.0, -0.040), rot=(0.0, 38.0, 0.0), mat=pal["grip"], bevel=0.008),
+        add_box("GripCap", (0.068, 0.048, 0.016), (-0.175, 0.0, -0.092), rot=(0.0, 38.0, 0.0), mat=pal["accent"], bevel=0.003),
+        add_box("TriggerGuard", (0.075, 0.022, 0.009), (-0.042, 0.0, -0.036), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("MuzzleGlow", (0.016, 0.084, 0.044), (0.232, 0.0, 0.044), mat=pal["accent"], bevel=0.002),
+    ]
+    return finalize_and_export(parts, "stub_12")
+
+
+def build_vector_spray():
+    """32. Vector-5 — Compact 5-Burst Shield-Piercing Vector Machine Pistol."""
+    pal = create_palette((0, 229, 255))
+    parts: list[bpy.types.Object] = [
+        add_box("UpperRec", (0.26, 0.048, 0.056), (0.02, 0.0, 0.052), mat=pal["ivory"], bevel=0.005),
+        add_box("VectorHousing", (0.12, 0.046, 0.105), (0.065, 0.0, -0.010), rot=(0.0, -14.0, 0.0), mat=pal["slate"], bevel=0.005),
+        add_box("ExtendedMag", (0.042, 0.028, 0.165), (0.088, 0.0, -0.105), rot=(0.0, -14.0, 0.0), mat=pal["gunmetal"], bevel=0.003),
+        add_box("MagGlow", (0.046, 0.032, 0.018), (0.108, 0.0, -0.184), rot=(0.0, -14.0, 0.0), mat=pal["accent"], bevel=0.002),
+        add_cyl("Barrel", 0.014, 0.085, (0.185, 0.0, 0.048), mat=pal["titanium"], segs=12),
+        add_box("Grip", (0.048, 0.036, 0.125), (-0.075, 0.0, -0.046), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.005),
+        add_box("TriggerGuard", (0.068, 0.018, 0.009), (-0.012, 0.0, -0.034), mat=pal["slate"], bevel=0.0015),
+        add_box("HoloRail", (0.16, 0.026, 0.012), (0.01, 0.0, 0.086), mat=pal["titanium"], bevel=0.0015),
+        add_box("SideGlow", (0.18, 0.052, 0.010), (0.02, 0.0, 0.056), mat=pal["accent"], bevel=0.0015),
+    ]
+    return finalize_and_export(parts, "vector_spray")
+
+
+def build_exo_blaster():
+    """33. Exo-Blaster — Retro-Future Sport Plasma Ray-Blaster with Ribbed Finned Barrel."""
+    pal = create_palette((0, 229, 255))
+    parts: list[bpy.types.Object] = [
+        add_cyl("BlasterBody", 0.034, 0.19, (-0.01, 0.0, 0.042), mat=pal["ivory"], segs=16),
+        add_sphere("PlasmaDome", 0.038, (-0.01, 0.0, 0.068), segs=14, rings=10, mat=pal["accent"]),
+        add_cyl("BarrelCore", 0.016, 0.17, (0.145, 0.0, 0.042), mat=pal["slate"], segs=14),
+        add_cyl("EmitterDish", 0.032, 0.020, (0.228, 0.0, 0.042), mat=pal["titanium"], segs=14, radius2=0.018),
+        add_sphere("EmitterTip", 0.014, (0.244, 0.0, 0.042), segs=10, rings=8, mat=pal["accent"]),
+        add_box("Grip", (0.052, 0.036, 0.128), (-0.075, 0.0, -0.054), rot=(0.0, 22.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TriggerGuard", (0.066, 0.018, 0.009), (-0.010, 0.0, -0.040), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("RearFin", (0.048, 0.012, 0.048), (-0.115, 0.0, 0.056), rot=(0.0, 22.0, 0.0), mat=pal["accent"], bevel=0.002),
+    ]
+    for i, r in enumerate([0.030, 0.026, 0.022]):
+        parts.append(add_tube_ring(f"RayFin_{i}", r, 0.016, 0.009, (0.105 + i * 0.038, 0.0, 0.042), segs=14, mat=pal["accent"]))
+    return finalize_and_export(parts, "exo_blaster")
+
+
+def build_kinetic_sling():
+    """34. Kinetic-Sling — Tactical Holo-Sport Slingshot with Swept Y-Fork & Glowing Elastic Bands."""
+    pal = create_palette((255, 200, 32))
+    parts: list[bpy.types.Object] = [
+        add_box("SlingGrip", (0.044, 0.036, 0.135), (0.0, 0.0, -0.065), rot=(0.0, 14.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("ForkBase", (0.048, 0.044, 0.042), (0.016, 0.0, 0.016), mat=pal["slate"], bevel=0.005),
+        add_box("ForkArmL", (0.028, 0.022, 0.135), (0.036, -0.048, 0.088), rot=(-28.0, -14.0, 0.0), mat=pal["titanium"], bevel=0.004),
+        add_box("ForkArmR", (0.028, 0.022, 0.135), (0.036, 0.048, 0.088), rot=(28.0, -14.0, 0.0), mat=pal["titanium"], bevel=0.004),
+        add_cyl("TipCapL", 0.016, 0.024, (0.054, -0.082, 0.148), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["ivory"]),
+        add_cyl("TipCapR", 0.016, 0.024, (0.054, 0.082, 0.148), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["ivory"]),
+        # Twin Glowing Elastic Kinetic Bands pulled back to energy pouch
+        add_cyl("BandL", 0.006, 0.165, (-0.018, -0.046, 0.144), rot=(0.0, 90.0, -26.0), segs=8, mat=pal["accent"]),
+        add_cyl("BandR", 0.006, 0.165, (-0.018, 0.046, 0.144), rot=(0.0, 90.0, 26.0), segs=8, mat=pal["accent"]),
+        add_sphere("LoadedPellet", 0.020, (-0.088, 0.0, 0.142), segs=12, rings=8, mat=pal["accent"]),
+        add_box("WristBrace", (0.14, 0.048, 0.016), (-0.085, 0.0, -0.105), mat=pal["slate"], bevel=0.003),
+    ]
+    return finalize_and_export(parts, "kinetic_sling")
+
+
+def build_phase_warper():
+    """35. Phase-Warper — Spatial Portal Device with Sculpted Carapace, Singularity Core & 3 Claws."""
+    pal = create_palette((139, 92, 246))
+    parts: list[bpy.types.Object] = [
+        add_cyl("InnerChassis", 0.044, 0.28, (-0.01, 0.0, 0.036), mat=pal["slate"], segs=16),
+        add_box("WhiteCarapace", (0.24, 0.105, 0.082), (-0.03, 0.0, 0.068), mat=pal["ivory"], bevel=0.010),
+        add_cyl("PortalChamber", 0.036, 0.115, (0.12, 0.0, 0.036), mat=pal["accent"], segs=16),
+        add_tube_ring("ApertureRing", 0.048, 0.034, 0.022, (0.195, 0.0, 0.036), segs=16, mat=pal["titanium"]),
+        add_box("Grip", (0.052, 0.038, 0.125), (-0.11, 0.0, -0.052), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TopSensor", (0.065, 0.036, 0.022), (-0.02, 0.0, 0.118), mat=pal["accent"], bevel=0.003),
+    ]
+    # 3 Forward Converging Manipulator Claws welded cleanly to ApertureRing
+    for i in range(3):
+        ang = math.radians(i * 120.0 + 90.0)
+        bm_c = bmesh.new()
+        bmesh.ops.create_cube(bm_c, size=1.0)
+        bmesh.ops.scale(bm_c, vec=Vector((0.105, 0.014, 0.014)), verts=bm_c.verts)
+        bmesh.ops.bevel(bm_c, geom=list(bm_c.edges), offset=0.002, segments=1, affect="EDGES", clamp_overlap=True)
+        m_loc = Matrix.Translation(Vector((0.224, 0.0, 0.042))) @ Euler((0.0, math.radians(12.0), 0.0), "XYZ").to_matrix().to_4x4()
+        m_rot = Matrix.Translation(Vector((0.0, 0.0, 0.036))) @ Euler((ang - math.pi * 0.5, 0.0, 0.0), "XYZ").to_matrix().to_4x4()
+        bmesh.ops.transform(bm_c, matrix=m_rot @ m_loc, verts=bm_c.verts)
+        parts.append(_finish_bmesh_obj(f"PortalClaw_{i}", bm_c, pal["ivory"]))
+    return finalize_and_export(parts, "phase_warper")
+
+
+def build_prism_cannon():
+    """36. Prism-Cannon — 1-Shot Translucent Crystal Rail Pistol (Glass Cannon)."""
+    pal = create_palette((224, 244, 255))
+    parts: list[bpy.types.Object] = [
+        add_cyl("CrystalBarrel", 0.026, 0.28, (0.11, 0.0, 0.048), mat=pal["optic"], segs=6),
+        add_cyl("RadiantCore", 0.013, 0.295, (0.11, 0.0, 0.048), mat=pal["accent"], segs=8),
+        add_box("CrystalFrame", (0.14, 0.044, 0.068), (-0.04, 0.0, 0.032), mat=pal["ivory"], bevel=0.006),
+        add_box("UpperRib", (0.26, 0.018, 0.012), (0.11, 0.0, 0.078), mat=pal["titanium"], bevel=0.002),
+        add_box("LowerRib", (0.26, 0.018, 0.012), (0.11, 0.0, 0.018), mat=pal["titanium"], bevel=0.002),
+        add_tube_ring("CrystalCrown", 0.032, 0.022, 0.016, (0.245, 0.0, 0.048), segs=6, mat=pal["accent"]),
+        add_box("Grip", (0.052, 0.036, 0.128), (-0.082, 0.0, -0.058), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TriggerGuard", (0.066, 0.018, 0.009), (-0.015, 0.0, -0.042), mat=pal["titanium"], bevel=0.0015),
+    ]
+    return finalize_and_export(parts, "prism_cannon")
+
+
+# ============================================================================
+# WAVE 2 EXPANSION — 6 NEW MELEE WEAPONS (10 TOTAL)
+# ============================================================================
+
+def build_pulse_gauntlets():
+    """37. Pulse-Fists — Paired Heavy Cyber-Sport Kinetic Power Gauntlets."""
+    pal = create_palette((0, 229, 255))
+    parts: list[bpy.types.Object] = []
+    for idx, (ox, oy, oz) in enumerate([(0.06, -0.045, 0.035), (-0.06, 0.045, -0.035)]):
+        parts.extend([
+            add_box(f"FistCore_{idx}", (0.14, 0.105, 0.105), (ox + 0.02, oy, oz), mat=pal["slate"], bevel=0.014),
+            add_box(f"ArmorShell_{idx}", (0.11, 0.112, 0.088), (ox + 0.04, oy, oz + 0.012), mat=pal["ivory"], bevel=0.010),
+            add_box(f"KnuckleBar_{idx}", (0.032, 0.116, 0.068), (ox + 0.095, oy, oz + 0.005), mat=pal["accent"], bevel=0.005),
+            add_cyl(f"WristCuff_{idx}", 0.052, 0.095, (ox - 0.085, oy, oz), mat=pal["gunmetal"], segs=12),
+            add_tube_ring(f"CuffGlow_{idx}", 0.056, 0.048, 0.014, (ox - 0.095, oy, oz), segs=12, mat=pal["accent"]),
+        ])
+    return finalize_and_export(parts, "pulse_gauntlets")
+
+
+def build_cleave_axe():
+    """38. Cleave-Axe — Heavy Dual-Blade Holo-Sport Battle Axe."""
+    pal = create_palette((255, 84, 68))
+    parts: list[bpy.types.Object] = [
+        add_cyl("AxeHaft", 0.019, 0.92, (-0.02, 0.0, 0.0), mat=pal["slate"], segs=12),
+        add_cyl("GripRear", 0.023, 0.18, (-0.28, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("GripMid", 0.023, 0.14, (0.04, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("Pommel", 0.026, 0.038, (-0.49, 0.0, 0.0), mat=pal["titanium"], segs=12),
+        add_box("AxeHub", (0.11, 0.050, 0.11), (0.34, 0.0, 0.0), mat=pal["ivory"], bevel=0.008),
+        add_cyl("SpearTip", 0.022, 0.085, (0.44, 0.0, 0.0), mat=pal["titanium"], segs=6, radius2=0.003),
+    ]
+    # Twin Symmetrical Opposing Crescent Axe Blades (+Z and -Z)
+    for side in (-1.0, 1.0):
+        parts.extend([
+            add_tapered_box(
+                f"BladeBody_{int(side)}",
+                (0.11, 0.024),
+                (0.22, 0.010),
+                0.15,
+                (0.34, 0.0, side * 0.125),
+                rot=(0.0 if side > 0 else 180.0, 0.0, 0.0),
+                mat=pal["slate"],
+                bevel=0.003,
+            ),
+            add_box(f"BladeEdge_{int(side)}", (0.24, 0.008, 0.028), (0.34, 0.0, side * 0.205), mat=pal["accent"], bevel=0.002),
+            add_box(f"BladeVent_{int(side)}", (0.08, 0.028, 0.022), (0.34, 0.0, side * 0.115), mat=pal["accent"], bevel=0.002),
+        ])
+    parts.extend(add_bolt_pair("AxeBolt", 0.34, 0.026, 0.0, 0.009, pal["titanium"]))
+    return finalize_and_export(parts, "cleave_axe")
+
+
+def build_rev_saw():
+    """39. Rev-Saw — VNG-Safe Laser-Edge Kinetic Chainsaw with Wrap-Around Handle."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        # L1: Chunky Motor Housing + Wrap-Around Safety Handle + Rear Grip
+        add_box("MotorBody", (0.26, 0.125, 0.145), (-0.18, 0.0, 0.015), mat=pal["slate"], bevel=0.012),
+        add_box("MotorTopCap", (0.22, 0.112, 0.042), (-0.18, 0.0, 0.095), mat=pal["ivory"], bevel=0.008),
+        add_box("SafetyBarTop", (0.024, 0.155, 0.022), (-0.08, 0.0, 0.155), mat=pal["titanium"], bevel=0.003),
+        add_box("SafetyPostL", (0.024, 0.020, 0.110), (-0.08, -0.072, 0.105), mat=pal["titanium"], bevel=0.003),
+        add_box("SafetyPostR", (0.024, 0.020, 0.110), (-0.08, 0.072, 0.105), mat=pal["titanium"], bevel=0.003),
+        add_box("RearHandleTop", (0.14, 0.036, 0.026), (-0.36, 0.0, 0.068), mat=pal["grip"], bevel=0.004),
+        add_box("RearHandleBack", (0.028, 0.036, 0.125), (-0.42, 0.0, 0.012), mat=pal["grip"], bevel=0.004),
+        add_box("RearHandleBot", (0.14, 0.036, 0.024), (-0.36, 0.0, -0.042), mat=pal["slate"], bevel=0.004),
+        # L2: Long Guide Bar + Glowing Amber Energy Saw-Edge + Laser Teeth
+        add_box("GuideBar", (0.56, 0.022, 0.092), (0.21, 0.0, 0.010), mat=pal["titanium"], bevel=0.004),
+        add_box("GuideSlot", (0.44, 0.026, 0.026), (0.21, 0.0, 0.010), mat=pal["slate_dark"], bevel=0.002),
+        add_cyl("BarNose", 0.046, 0.022, (0.49, 0.0, 0.010), rot=(90.0, 0.0, 0.0), segs=14, mat=pal["titanium"]),
+        add_box("EnergyChainTop", (0.54, 0.014, 0.016), (0.21, 0.0, 0.060), mat=pal["accent"], bevel=0.002),
+        add_box("EnergyChainBot", (0.54, 0.014, 0.016), (0.21, 0.0, -0.040), mat=pal["accent"], bevel=0.002),
+        add_cyl("NoseGlow", 0.054, 0.014, (0.49, 0.0, 0.010), rot=(90.0, 0.0, 0.0), segs=14, mat=pal["accent"]),
+    ]
+    for i in range(8):
+        tx = -0.02 + i * 0.065
+        parts.append(add_box(f"SawToothT_{i}", (0.022, 0.016, 0.016), (tx, 0.0, 0.070), rot=(0.0, -25.0, 0.0), mat=pal["accent"], bevel=0.001))
+        parts.append(add_box(f"SawToothB_{i}", (0.022, 0.016, 0.016), (tx, 0.0, -0.050), rot=(0.0, 25.0, 0.0), mat=pal["accent"], bevel=0.001))
+    return finalize_and_export(parts, "rev_saw")
+
+
+def build_holo_trowel():
+    """40. Holo-Trowel — Classic Builder Holo-Wall Projector Spade Trowel."""
+    pal = create_palette((56, 189, 248))
+    parts: list[bpy.types.Object] = [
+        # Turned Ergonomic Grip + Ferrule + Cranked Goose-Neck Tang
+        add_cyl("Handle", 0.022, 0.16, (-0.16, 0.0, 0.045), mat=pal["grip"], segs=14),
+        add_cyl("Ferrule", 0.024, 0.026, (-0.072, 0.0, 0.045), mat=pal["titanium"], segs=14),
+        add_cyl("PommelCap", 0.024, 0.018, (-0.245, 0.0, 0.045), mat=pal["accent"], segs=12),
+        add_cyl("TangHoriz", 0.010, 0.065, (-0.032, 0.0, 0.045), mat=pal["titanium"], segs=10),
+        add_cyl("TangDrop", 0.010, 0.068, (-0.002, 0.0, 0.015), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["titanium"]),
+        # Pointed Diamond Trowel Blade + Central Holo-Blueprint Emitter Core
+        add_tapered_box("BladeBase", (0.14, 0.11), (0.02, 0.02), 0.24, (0.14, 0.0, -0.018), rot=(0.0, 90.0, 0.0), mat=pal["ivory"], bevel=0.002),
+        add_box("BladeHeel", (0.055, 0.135, 0.014), (0.045, 0.0, -0.018), mat=pal["slate"], bevel=0.002),
+        add_cyl("HoloEmitter", 0.022, 0.022, (0.075, 0.0, -0.004), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["accent"]),
+        add_box("BladeEdgeGlow", (0.20, 0.020, 0.018), (0.145, 0.0, -0.018), mat=pal["accent"], bevel=0.0015),
+    ]
+    return finalize_and_export(parts, "holo_trowel")
+
+
+def build_lance_spear():
+    """41. Lance-Spear — Long-Reach Photonic Javelin Polearm with Tri-Fin Plasma Spearhead."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = [
+        add_cyl("SpearShaft", 0.016, 0.96, (-0.10, 0.0, 0.0), mat=pal["slate"], segs=12),
+        add_cyl("GripWrap1", 0.020, 0.18, (-0.28, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("GripWrap2", 0.020, 0.18, (0.12, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("ButtSpike", 0.018, 0.075, (-0.61, 0.0, 0.0), mat=pal["titanium"], segs=8, radius2=0.003),
+        # Aerodynamic Guard Collar + Elongated Diamond Plasma Spearhead
+        add_box("GuardHub", (0.075, 0.040, 0.068), (0.39, 0.0, 0.0), mat=pal["ivory"], bevel=0.005),
+        add_box("GuardWingT", (0.085, 0.016, 0.044), (0.41, 0.0, 0.042), rot=(0.0, -28.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("GuardWingB", (0.085, 0.016, 0.044), (0.41, 0.0, -0.042), rot=(0.0, 28.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_cyl("SpearBlade", 0.036, 0.34, (0.59, 0.0, 0.0), mat=pal["accent"], segs=4, radius2=0.002),
+        add_box("SpearSpine", (0.24, 0.014, 0.024), (0.52, 0.0, 0.0), mat=pal["slate"], bevel=0.002),
+        add_tube_ring("ShaftGlow", 0.021, 0.016, 0.014, (0.26, 0.0, 0.0), segs=12, mat=pal["accent"]),
+    ]
+    return finalize_and_export(parts, "lance_spear")
+
+
+def build_quake_maul():
+    """42. Quake-Maul — Colossal Kinetic Seismic Warhammer with Glowing Impact Plates."""
+    pal = create_palette((255, 152, 32))
+    parts: list[bpy.types.Object] = [
+        add_cyl("MaulShaft", 0.022, 0.90, (-0.06, 0.0, 0.0), mat=pal["slate"], segs=12),
+        add_cyl("GripRear", 0.026, 0.22, (-0.28, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("GripFront", 0.026, 0.16, (0.08, 0.0, 0.0), mat=pal["grip"], segs=12),
+        add_cyl("PommelCap", 0.030, 0.045, (-0.52, 0.0, 0.0), mat=pal["titanium"], segs=12),
+        add_box("ShockCollar", (0.085, 0.068, 0.068), (0.31, 0.0, 0.0), mat=pal["gunmetal"], bevel=0.006),
+        # Massive Octagonal Beveled Sledgehammer Head
+        add_box("HammerCore", (0.165, 0.145, 0.34), (0.41, 0.0, 0.0), mat=pal["slate"], bevel=0.016),
+        add_box("HammerArmor", (0.145, 0.155, 0.22), (0.41, 0.0, 0.0), mat=pal["ivory"], bevel=0.010),
+        add_box("ImpactFaceTop", (0.155, 0.135, 0.036), (0.41, 0.0, 0.175), mat=pal["titanium"], bevel=0.006),
+        add_box("ImpactFaceBot", (0.155, 0.135, 0.036), (0.41, 0.0, -0.175), mat=pal["titanium"], bevel=0.006),
+        add_box("SeismicGlowTop", (0.170, 0.148, 0.022), (0.41, 0.0, 0.138), mat=pal["accent"], bevel=0.003),
+        add_box("SeismicGlowBot", (0.170, 0.148, 0.022), (0.41, 0.0, -0.138), mat=pal["accent"], bevel=0.003),
+        add_box("CenterCoreGlow", (0.055, 0.162, 0.085), (0.41, 0.0, 0.0), mat=pal["accent"], bevel=0.003),
+    ]
+    return finalize_and_export(parts, "quake_maul")
+
+
+# ============================================================================
+# WAVE 2 EXPANSION — 10 NEW UTILITY WEAPONS (14 TOTAL)
+# ============================================================================
+
+def build_prism_flash():
+    """43. Prism-Flash — Perforated Optical Stun Flashbang Canister."""
+    pal = create_palette((244, 249, 255))
+    parts: list[bpy.types.Object] = [
+        add_cyl("FlashCore", 0.034, 0.138, (0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["accent"]),
+        add_cyl("OuterShellTop", 0.044, 0.044, (0.0, 0.0, 0.050), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["ivory"]),
+        add_cyl("OuterShellBot", 0.044, 0.044, (0.0, 0.0, -0.050), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["ivory"]),
+        add_cyl("FuseHead", 0.024, 0.028, (0.0, 0.0, 0.082), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        add_box("SpoonTop", (0.048, 0.014, 0.009), (0.024, 0.0, 0.092), rot=(0.0, 12.0, 0.0), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("SpoonArm", (0.009, 0.014, 0.086), (0.050, 0.0, 0.044), mat=pal["gunmetal"], bevel=0.0015),
+        add_tube_ring("PinRing", 0.017, 0.012, 0.005, (-0.030, 0.0, 0.082), rot=(90.0, 0.0, 0.0), segs=12, mat=pal["slate"]),
+    ]
+    for i in range(6):
+        ang = i * 60.0
+        rad = math.radians(ang)
+        parts.append(add_box(f"PortRib_{i}", (0.010, 0.014, 0.068), (math.cos(rad) * 0.041, math.sin(rad) * 0.041, 0.0), rot=(0.0, 0.0, ang), mat=pal["slate"], bevel=0.0015))
+    return finalize_and_export(parts, "prism_flash")
+
+
+def build_cryo_ray():
+    """44. Cryo-Ray — Handheld Cryogenic Freeze Ray Projector Pistol."""
+    pal = create_palette((56, 189, 248))
+    parts: list[bpy.types.Object] = [
+        add_box("Body", (0.20, 0.050, 0.066), (-0.01, 0.0, 0.032), mat=pal["ivory"], bevel=0.006),
+        add_cyl("CryoTank", 0.024, 0.145, (-0.01, 0.0, 0.084), mat=pal["accent"], segs=14),
+        add_cyl("BarrelTube", 0.018, 0.13, (0.14, 0.0, 0.036), mat=pal["slate"], segs=14),
+        add_cyl("FrostDish", 0.018, 0.062, (0.225, 0.0, 0.036), mat=pal["titanium"], segs=14, radius2=0.044),
+        add_tube_ring("DishGlow", 0.046, 0.036, 0.012, (0.258, 0.0, 0.036), segs=14, mat=pal["accent"]),
+        add_box("Grip", (0.050, 0.036, 0.125), (-0.072, 0.0, -0.052), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
+        add_box("TriggerGuard", (0.064, 0.018, 0.009), (-0.010, 0.0, -0.038), mat=pal["gunmetal"], bevel=0.0015),
+    ]
+    return finalize_and_export(parts, "cryo_ray")
+
+
+def build_holo_dome():
+    """45. Holo-Dome — Deployable Spherical Barrier Disc Emitter."""
+    pal = create_palette((0, 229, 255))
+    parts: list[bpy.types.Object] = [
+        add_cyl("BaseDisc", 0.078, 0.034, (0.0, 0.0, -0.008), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["slate"]),
+        add_cyl("UpperRing", 0.066, 0.022, (0.0, 0.0, 0.016), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["ivory"]),
+        add_sphere("LensDome", 0.040, (0.0, 0.0, 0.022), segs=16, rings=10, mat=pal["accent"]),
+        add_tube_ring("OuterGlow", 0.082, 0.072, 0.010, (0.0, 0.0, -0.006), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["accent"]),
+    ]
+    for i in range(6):
+        ang = i * 60.0
+        rad = math.radians(ang)
+        parts.append(add_box(f"PetalFin_{i}", (0.028, 0.018, 0.026), (math.cos(rad) * 0.068, math.sin(rad) * 0.068, 0.012), rot=(0.0, 0.0, ang), mat=pal["titanium"], bevel=0.002))
+    return finalize_and_export(parts, "holo_dome")
+
+
+def build_bounce_pad():
+    """46. Bounce-Pad — Portable Kinetic Launch Pad Disc with Spring Rings."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = [
+        add_cyl("LowerPlate", 0.084, 0.018, (0.0, 0.0, -0.026), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["slate"]),
+        add_cyl("UpperBouncePlate", 0.076, 0.018, (0.0, 0.0, 0.024), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["ivory"]),
+        add_cyl("BounceGlowSurface", 0.058, 0.008, (0.0, 0.0, 0.036), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["accent"]),
+        add_tube_ring("SpringCoil", 0.056, 0.044, 0.034, (0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), segs=14, mat=pal["accent"]),
+    ]
+    for i in range(4):
+        ang = i * 90.0 + 45.0
+        rad = math.radians(ang)
+        parts.append(add_box(f"ShockLeg_{i}", (0.022, 0.022, 0.050), (math.cos(rad) * 0.066, math.sin(rad) * 0.066, 0.0), rot=(0.0, 0.0, ang), mat=pal["titanium"], bevel=0.002))
+    return finalize_and_export(parts, "bounce_pad")
+
+
+def build_pulse_satchel():
+    """47. Pulse-Satchel — Armored Remote C4 Kinetic Charge Pack with LED Keypad."""
+    pal = create_palette((255, 84, 68))
+    parts: list[bpy.types.Object] = [
+        add_box("ChargeBlock", (0.145, 0.098, 0.056), (0.0, 0.0, 0.0), mat=pal["slate"], bevel=0.006),
+        add_box("UpperPlate", (0.125, 0.082, 0.016), (0.0, 0.0, 0.032), mat=pal["ivory"], bevel=0.003),
+        add_box("StrapL", (0.018, 0.104, 0.064), (-0.046, 0.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("StrapR", (0.018, 0.104, 0.064), (0.046, 0.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("TimerScreen", (0.048, 0.038, 0.012), (-0.004, 0.0, 0.042), mat=pal["accent"], bevel=0.0015),
+        add_cyl("AntennaBase", 0.010, 0.020, (0.060, 0.026, 0.044), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["gunmetal"]),
+        add_cyl("AntennaRod", 0.004, 0.072, (0.060, 0.026, 0.082), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["titanium"]),
+        add_sphere("AntennaLED", 0.008, (0.060, 0.026, 0.118), segs=8, rings=6, mat=pal["accent"]),
+    ]
+    return finalize_and_export(parts, "pulse_satchel")
+
+
+def build_pulse_horn():
+    """48. Pulse-Horn — Sweeping Curved Overdrive Holo War Horn."""
+    pal = create_palette((255, 200, 32))
+    # Continuous curved widening horn tube via swept circular bmesh rings
+    bm = bmesh.new()
+    segs = 14
+    steps = 10
+    rings = []
+    for i in range(steps + 1):
+        t = i / steps
+        ang = math.radians(-55.0 + 110.0 * t)
+        cx = -0.10 + 0.24 * t
+        cz = -0.02 + 0.095 * (t ** 1.7)
+        rad = 0.014 + 0.064 * (t ** 2.1)
+        # Tangent normal approximation in XZ
+        tilt = math.radians(34.0 * t)
+        ring = []
+        for s in range(segs):
+            a = 2.0 * math.pi * s / segs
+            ly = math.cos(a) * rad
+            lz = math.sin(a) * rad
+            vx = cx - math.sin(tilt) * lz
+            vz = cz + math.cos(tilt) * lz
+            ring.append(bm.verts.new((vx, ly, vz)))
+        rings.append(ring)
+    for i in range(steps):
+        a, b = rings[i], rings[i + 1]
+        for s in range(segs):
+            sn = (s + 1) % segs
+            bm.faces.new((a[s], a[sn], b[sn], b[s]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    horn_obj = _finish_bmesh_obj("HornBody", bm, pal["ivory"])
+
+    parts: list[bpy.types.Object] = [
+        horn_obj,
+        add_cyl("Mouthpiece", 0.018, 0.036, (-0.115, 0.0, -0.022), mat=pal["titanium"], segs=12, radius2=0.013),
+        add_tube_ring("HornBand1", 0.028, 0.020, 0.016, (-0.01, 0.0, -0.002), rot=(0.0, 78.0, 0.0), segs=14, mat=pal["slate"]),
+        add_tube_ring("HornBand2", 0.048, 0.038, 0.018, (0.072, 0.0, 0.026), rot=(0.0, 66.0, 0.0), segs=14, mat=pal["accent"]),
+        add_tube_ring("BellGlowRim", 0.082, 0.068, 0.018, (0.145, 0.0, 0.076), rot=(0.0, 56.0, 0.0), segs=16, mat=pal["accent"]),
+    ]
+    return finalize_and_export(parts, "pulse_horn")
+
+
+def build_nano_medkit():
+    """49. Nano-Kit — Sleek Sport-Tech Nano-Repair Medical Case with Mint Cross."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = [
+        add_box("MedCase", (0.155, 0.072, 0.125), (0.0, 0.0, 0.0), mat=pal["ivory"], bevel=0.012),
+        add_box("EdgeBumper", (0.162, 0.026, 0.132), (0.0, 0.0, 0.0), mat=pal["slate"], bevel=0.005),
+        add_box("HandleBar", (0.078, 0.018, 0.016), (0.0, 0.0, 0.088), mat=pal["titanium"], bevel=0.003),
+        add_box("HandlePostL", (0.016, 0.018, 0.028), (-0.034, 0.0, 0.072), mat=pal["titanium"], bevel=0.002),
+        add_box("HandlePostR", (0.016, 0.018, 0.028), (0.034, 0.0, 0.072), mat=pal["titanium"], bevel=0.002),
+        # Luminous Mint Cross Emblem on both front & back faces
+        add_box("CrossV", (0.024, 0.078, 0.072), (0.0, 0.0, 0.0), mat=pal["accent"], bevel=0.002),
+        add_box("CrossH", (0.072, 0.078, 0.024), (0.0, 0.0, 0.0), mat=pal["accent"], bevel=0.002),
+        add_box("ClaspL", (0.016, 0.042, 0.024), (-0.052, 0.0, 0.064), mat=pal["gunmetal"], bevel=0.002),
+        add_box("ClaspR", (0.016, 0.042, 0.024), (0.052, 0.0, 0.064), mat=pal["gunmetal"], bevel=0.002),
+    ]
+    return finalize_and_export(parts, "nano_medkit")
+
+
+def build_phase_mine():
+    """50. Phase-Mine — Iconic Glowing Subspace Tripmine inside Titanium Cage."""
+    pal = create_palette((139, 92, 246))
+    parts: list[bpy.types.Object] = [
+        add_sphere("InnerCore", 0.044, (0.0, 0.0, 0.0), segs=14, rings=10, mat=pal["accent"]),
+        add_box("CrystalCube", (0.105, 0.105, 0.105), (0.0, 0.0, 0.0), mat=pal["glass"], bevel=0.008),
+    ]
+    # 12 Titanium Cage Frame Bars around the cube
+    d = 0.058
+    for sx in (-d, d):
+        for sy in (-d, d):
+            parts.append(add_box(f"EdgeZ_{sx}_{sy}", (0.014, 0.014, 0.130), (sx, sy, 0.0), mat=pal["slate"], bevel=0.002))
+            parts.append(add_box(f"EdgeX_{sx}_{sy}", (0.130, 0.014, 0.014), (0.0, sx, sy), mat=pal["slate"], bevel=0.002))
+            parts.append(add_box(f"EdgeY_{sx}_{sy}", (0.014, 0.130, 0.014), (sx, 0.0, sy), mat=pal["slate"], bevel=0.002))
+    return finalize_and_export(parts, "phase_mine")
+
+
+def build_recall_stone():
+    """51. Recall-Orb — Spatial Warpstone Faceted Crystal cradled in Twin Gyro Rings."""
+    pal = create_palette((139, 92, 246))
+    parts: list[bpy.types.Object] = [
+        add_cyl("GemTop", 0.044, 0.072, (0.0, 0.0, 0.036), rot=(0.0, 0.0, 0.0), segs=6, mat=pal["accent"], radius2=0.003),
+        add_cyl("GemBot", 0.003, 0.072, (0.0, 0.0, -0.036), rot=(0.0, 0.0, 0.0), segs=6, mat=pal["accent"], radius2=0.044),
+        add_tube_ring("GyroRingA", 0.072, 0.062, 0.012, (0.0, 0.0, 0.0), rot=(32.0, 24.0, 0.0), segs=18, mat=pal["titanium"]),
+        add_tube_ring("GyroRingB", 0.084, 0.074, 0.012, (0.0, 0.0, 0.0), rot=(-38.0, -48.0, 0.0), segs=18, mat=pal["ivory"]),
+    ]
+    return finalize_and_export(parts, "recall_stone")
+
+
+def build_chaos_dice():
+    """52. Chaos-Dice — Free In-Match Chamfered Holo-Sport 6-Sided Energy Die."""
+    pal = create_palette((250, 204, 21))
+    parts: list[bpy.types.Object] = [
+        add_box("DieCore", (0.118, 0.118, 0.118), (0.0, 0.0, 0.0), mat=pal["slate"], bevel=0.016),
+        add_box("TrimX", (0.122, 0.084, 0.084), (0.0, 0.0, 0.0), mat=pal["ivory"], bevel=0.008),
+        add_box("TrimY", (0.084, 0.122, 0.084), (0.0, 0.0, 0.0), mat=pal["ivory"], bevel=0.008),
+        add_box("TrimZ", (0.084, 0.084, 0.122), (0.0, 0.0, 0.0), mat=pal["ivory"], bevel=0.008),
+    ]
+    # Recessed Glowing Gold Pips on visible faces (1 on +Z, 5 on -Y/+Y, 4 on +X/-X)
+    parts.append(add_sphere("PipTop", 0.014, (0.0, 0.0, 0.062), segs=10, rings=6, mat=pal["accent"]))
+    for px in (-0.024, 0.024):
+        for pz in (-0.024, 0.024):
+            parts.append(add_sphere(f"PipSideY_{px}_{pz}", 0.010, (px, -0.062, pz), segs=8, rings=6, mat=pal["accent"]))
+            parts.append(add_sphere(f"PipSideX_{px}_{pz}", 0.010, (0.062, px, pz), segs=8, rings=6, mat=pal["accent"]))
+    parts.append(add_sphere("PipSideY_C", 0.010, (0.0, -0.062, 0.0), segs=8, rings=6, mat=pal["accent"]))
+    return finalize_and_export(parts, "chaos_dice")
+
+
+# ============================================================================
 # STUDIO CYCLES LIGHTING & SHOWCASE RENDERER
 # ============================================================================
 
@@ -1291,36 +2152,125 @@ def import_glb_centered(glb_path: Path, rot_z_deg: float, rot_x_deg: float, targ
     return holder
 
 
+def render_grid_sheet(
+    items: list[tuple[str, str, str, object]],
+    out_path: Path,
+    num_cols: int,
+    num_rows: int,
+    res_x: int,
+    res_y: int,
+    samples: int = 24,
+) -> None:
+    clear_scene()
+    scene = setup_cycles_studio(res_x=res_x, res_y=res_y, samples=samples)
+    cell_x = 1.15
+    cell_z = 0.72
+    x0 = -0.5 * (num_cols - 1) * cell_x
+    z0 = 0.5 * (num_rows - 1) * cell_z
+
+    compact_throwables = {
+        "pulse_orb", "prism_smoke", "solar_pool", "prism_flash", "holo_dome",
+        "bounce_pad", "pulse_satchel", "nano_medkit", "phase_mine", "recall_stone", "chaos_dice",
+    }
+    angled_front_34 = {"aegis_shield", "holo_dome", "bounce_pad", "pulse_satchel", "nano_medkit", "phase_mine", "recall_stone", "chaos_dice"}
+    side_34 = {"bolt_xbow", "kinetic_sling", "pulse_gauntlets", "twin_darts", "holo_trowel"}
+
+    for idx, (wid, _label, _slot, _fn) in enumerate(items):
+        row = idx // num_cols
+        col = idx % num_cols
+        px = x0 + col * cell_x
+        pz = z0 - row * cell_z
+
+        if wid == "aegis_shield":
+            rot_z, rot_x, span = 142.0, 0.0, 0.54
+        elif wid in angled_front_34:
+            rot_z, rot_x, span = -52.0, 20.0, 0.44
+        elif wid in side_34:
+            rot_z, rot_x, span = -64.0, 18.0, 0.78
+        elif wid in compact_throwables:
+            rot_z, rot_x, span = -90.0, 10.0, 0.44
+        elif wid == "arc_bow":
+            rot_z, rot_x, span = -90.0, 0.0, 0.58
+        else:
+            rot_z, rot_x, span = -90.0, 0.0, 0.86
+
+        import_glb_centered(OUT_WEAPONS / f"{wid}.glb", rot_z, rot_x, span, (px, 0.0, pz))
+
+    ortho_w = num_cols * cell_x + 0.55
+    render_camera(scene, out_path, (0.0, -5.2, 0.0), (0.0, 0.0, 0.0), ortho_scale=ortho_w)
+
+
 def main() -> None:
-    builders = [
-        # Row 1: Primary (4)
+    primaries = [
         ("akv_pulse", "AK-V Pulse", "Primary", build_akv_pulse),
         ("burst_vx", "Burst-VX", "Primary", build_burst_vx),
         ("breach_12", "Breach-12", "Primary", build_breach_12),
         ("rail_x50", "Rail-X50", "Primary", build_rail_x50),
-        # Row 2: Secondary (4)
+        ("arc_bow", "Arc-Bow", "Primary", build_arc_bow),
+        ("bolt_xbow", "Bolt-XBow", "Primary", build_bolt_xbow),
+        ("hybrid_edge", "Hybrid-Edge", "Primary", build_hybrid_edge),
+        ("nova_rpg", "Nova-RPG", "Primary", build_nova_rpg),
+        ("lynx_smg", "Lynx-SMG", "Primary", build_lynx_smg),
+        ("prism_rifle", "Prism-Rifle", "Primary", build_prism_rifle),
+        ("solar_stream", "Solar-Stream", "Primary", build_solar_stream),
+        ("arc_launcher", "Arc-Launcher", "Primary", build_arc_launcher),
+        ("titan_gatling", "Titan-Gatling", "Primary", build_titan_gatling),
+        ("chroma_marker", "Chroma-Marker", "Primary", build_chroma_marker),
+        ("vortex_pulse", "Vortex-Pulse", "Primary", build_vortex_pulse),
+        ("cryo_carbine", "Cryo-Carbine", "Primary", build_cryo_carbine),
+    ]
+    secondaries = [
         ("volt_19", "Volt-19", "Secondary", build_volt_19),
         ("uzi_flux", "Uzi-Flux", "Secondary", build_uzi_flux),
         ("apex_revolver", "Apex-6", "Secondary", build_apex_revolver),
         ("ion_beam", "Ion-Beam", "Secondary", build_ion_beam),
-        # Row 3: Melee (4)
+        ("twin_darts", "Twin-Darts", "Secondary", build_twin_darts),
+        ("ember_flare", "Ember-Flare", "Secondary", build_ember_flare),
+        ("stub_12", "Stub-12", "Secondary", build_stub_12),
+        ("vector_spray", "Vector-5", "Secondary", build_vector_spray),
+        ("exo_blaster", "Exo-Blaster", "Secondary", build_exo_blaster),
+        ("kinetic_sling", "Kinetic-Sling", "Secondary", build_kinetic_sling),
+        ("phase_warper", "Phase-Warper", "Secondary", build_phase_warper),
+        ("prism_cannon", "Prism-Cannon", "Secondary", build_prism_cannon),
+    ]
+    melees = [
         ("aero_katana", "Aero-Katana", "Melee", build_aero_katana),
         ("vortex_scythe", "Vortex-Scythe", "Melee", build_vortex_scythe),
         ("shade_dagger", "Shade-Blade", "Melee", build_shade_dagger),
         ("aegis_shield", "Aegis-Shield", "Melee", build_aegis_shield),
-        # Row 4: Utility (4)
+        ("pulse_gauntlets", "Pulse-Fists", "Melee", build_pulse_gauntlets),
+        ("cleave_axe", "Cleave-Axe", "Melee", build_cleave_axe),
+        ("rev_saw", "Rev-Saw", "Melee", build_rev_saw),
+        ("holo_trowel", "Holo-Trowel", "Melee", build_holo_trowel),
+        ("lance_spear", "Lance-Spear", "Melee", build_lance_spear),
+        ("quake_maul", "Quake-Maul", "Melee", build_quake_maul),
+    ]
+    utilities = [
         ("pulse_orb", "Pulse-Orb", "Utility", build_pulse_orb),
         ("prism_smoke", "Prism-Smoke", "Utility", build_prism_smoke),
         ("solar_pool", "Solar-Pool", "Utility", build_solar_pool),
         ("grapple_hook", "Grapple-Hook", "Utility", build_grapple_hook),
+        ("prism_flash", "Prism-Flash", "Utility", build_prism_flash),
+        ("cryo_ray", "Cryo-Ray", "Utility", build_cryo_ray),
+        ("holo_dome", "Holo-Dome", "Utility", build_holo_dome),
+        ("bounce_pad", "Bounce-Pad", "Utility", build_bounce_pad),
+        ("pulse_satchel", "Pulse-Satchel", "Utility", build_pulse_satchel),
+        ("pulse_horn", "Pulse-Horn", "Utility", build_pulse_horn),
+        ("nano_medkit", "Nano-Kit", "Utility", build_nano_medkit),
+        ("phase_mine", "Phase-Mine", "Utility", build_phase_mine),
+        ("recall_stone", "Recall-Orb", "Utility", build_recall_stone),
+        ("chaos_dice", "Chaos-Dice", "Utility", build_chaos_dice),
     ]
+
+    builders = primaries + secondaries + melees + utilities
+    core16 = primaries[:4] + secondaries[:4] + melees[:4] + utilities[:4]
 
     manifest_assets = []
     for wid, label, slot, fn in builders:
         clear_scene()
-        obj, glb_path, tris, dims = fn()
+        _obj, glb_path, tris, dims = fn()
         size_kb = round(glb_path.stat().st_size / 1024.0, 2)
-        print(f"EXPORTED {wid:14s} [{slot:9s}]: {tris:4d} tris | {size_kb:6.2f} KB | dims={dims}")
+        print(f"EXPORTED {wid:16s} [{slot:9s}]: {tris:4d} tris | {size_kb:6.2f} KB | dims={dims}")
         manifest_assets.append({
             "id": wid,
             "name": label,
@@ -1331,53 +2281,39 @@ def main() -> None:
             "dimensions_m": {"x": dims[0], "y": dims[1], "z": dims[2]},
             "orientation": "-Z forward, +Y up (glTF 2.0 / Roblox standard)",
             "license": "original-procedural",
-            "generator": "Blender 5.3.0 (RISEVALS 4-Layer Hard-Surface)",
+            "generator": "Blender 5.3.0 (RISEVALS Wave-2 52-Weapon 4-Layer Pack)",
         })
 
-        # Hero AK-V Pulse 2-angle studio renders (full clean side profile + dramatic 3/4 view)
+        # Hero AK-V Pulse 2-angle studio renders
         if wid == "akv_pulse":
-            scene = setup_cycles_studio(res_x=1600, res_y=900, samples=32)
-            # Object forward is +Y in Blender; camera on +X frames entire rifle buttpad-to-muzzle cleanly
+            scene = setup_cycles_studio(res_x=1600, res_y=900, samples=28)
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_side.png", (1.76, 0.12, -0.02), (0.0, 0.12, -0.02), lens=50.0)
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_34.png", (1.22, 0.92, 0.36), (0.0, 0.10, -0.02), lens=48.0)
 
-    # Full 16-Weapon Clean Horizontal 4x4 Showcase Wall (Orthographic for zero perspective distortion!)
-    clear_scene()
-    scene = setup_cycles_studio(res_x=1920, res_y=1200, samples=28)
-    cols = [-1.80, -0.60, 0.60, 1.80]
-    rows = [1.05, 0.35, -0.35, -1.05]
-    for idx, (wid, _label, _slot, _fn) in enumerate(builders):
-        row = idx // 4
-        col = idx % 4
-        # Rotate -90deg Z so +Y forward maps to +X horizontal right across the wall!
-        # Aegis-Shield rotated +142deg Z shows its heroic front armored viewport + side edge depth cleanly!
-        rot_z = 142.0 if wid == "aegis_shield" else -90.0
-        rot_x = 10.0 if wid in ("pulse_orb", "prism_smoke", "solar_pool") else 0.0
-        if wid == "aegis_shield":
-            target_span = 0.56
-        elif wid in ("pulse_orb", "prism_smoke", "solar_pool"):
-            target_span = 0.44
-        else:
-            target_span = 0.88
-        import_glb_centered(OUT_WEAPONS / f"{wid}.glb", rot_z, rot_x, target_span, (cols[col], 0.0, rows[row]))
+    # 1. Core 16 Flagship 4x4 Showcase Wall (weapons_lineup.png)
+    render_grid_sheet(core16, OUT_PREVIEWS / "weapons_lineup.png", 4, 4, 1920, 1200, samples=24)
 
-    render_camera(scene, OUT_PREVIEWS / "weapons_lineup.png", (0.0, -5.0, 0.0), (0.0, 0.0, 0.0), ortho_scale=4.95)
+    # 2. Wave-2 Part 1 Showcase Wall: ALL 28 Primaries (16) + Secondaries (12) in clean 7x4 grid
+    render_grid_sheet(primaries + secondaries, OUT_PREVIEWS / "weapons_lineup_part1.png", 7, 4, 2240, 1180, samples=24)
 
-    # 2x2 Dramatic 3/4 Hero Showcase of Flagship New Weapons (rail_x50, apex_revolver, vortex_scythe, grapple_hook)
+    # 3. Wave-2 Part 2 Showcase Wall: ALL 24 Melees (10) + Utilities (14) in clean 6x4 grid
+    render_grid_sheet(melees + utilities, OUT_PREVIEWS / "weapons_lineup_part2.png", 6, 4, 2040, 1200, samples=24)
+
+    # 4. 2x2 Dramatic 3/4 Hero Showcase of Wave-2 Flagships (titan_gatling, arc_bow, phase_warper, quake_maul)
     clear_scene()
-    scene = setup_cycles_studio(res_x=1600, res_y=1000, samples=32)
+    scene = setup_cycles_studio(res_x=1600, res_y=1000, samples=28)
     hero_picks = [
-        ("rail_x50", (-0.95, 0.0, 0.52), -68.0, 12.0, 1.28),
-        ("apex_revolver", (0.95, 0.0, 0.52), -62.0, 10.0, 0.96),
-        ("vortex_scythe", (-0.95, 0.0, -0.52), -76.0, 10.0, 1.25),
-        ("grapple_hook", (0.95, 0.0, -0.52), -58.0, 12.0, 1.00),
+        ("titan_gatling", (-0.95, 0.0, 0.52), -66.0, 12.0, 1.24),
+        ("arc_bow", (0.95, 0.0, 0.52), -68.0, 8.0, 0.96),
+        ("phase_warper", (-0.95, 0.0, -0.52), -60.0, 12.0, 0.98),
+        ("quake_maul", (0.95, 0.0, -0.52), -70.0, 12.0, 1.22),
     ]
     for wid, pos, rz, rx, span in hero_picks:
         import_glb_centered(OUT_WEAPONS / f"{wid}.glb", rz, rx, span, pos)
     render_camera(scene, OUT_PREVIEWS / "weapons_flagship_sheet.png", (0.0, -4.4, 0.06), (0.0, 0.0, 0.0), ortho_scale=3.45)
 
     manifest = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "project": "RISEVALS",
         "weaponCount": len(manifest_assets),
         "maxTriangleBudget": 4000,

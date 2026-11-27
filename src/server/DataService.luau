@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
@@ -19,6 +21,19 @@ export type TaskProgressState = {
 export type WeaponMasteryState = {
 	elims: number,
 	claimedTiers: { [string]: boolean },
+}
+
+export type MapContractState = {
+	roundsWon: number,
+	claimedTiers: { [string]: boolean },
+}
+
+export type CareerStats = {
+	kills: number,
+	deaths: number,
+	headshots: number,
+	matchesPlayed: number,
+	matchesWon: number,
 }
 
 export type SessionLockInfo = {
@@ -34,19 +49,37 @@ export type PlayerProfile = {
 	eventTokens: number,
 	xp: number,
 	level: number,
+	seasonXp: number,
+	seasonTier: number,
+	claimedPassTiers: { [string]: boolean },
+	loginStreak: number,
+	claimedLoginDays: { [string]: boolean },
 	wins: number,
+	losses: number,
 	winStreak: number,
 	bestStreak: number,
+	rankedElo: number,
+	rankedPeakElo: number,
+	rankedWins: number,
+	rankedLosses: number,
+	rankedPlacements: number,
+	rankedShieldDay: number,
+	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
 	unlockedWraps: { [string]: boolean },
+	unlockedCharms: { [string]: boolean },
 	unlockedFinishers: { [string]: boolean },
-	loadout: { Primary: string, Secondary: string, Melee: string, Utility: string },
+	unlockedEmotes: { [string]: boolean },
+	loadout: WeaponConfig.Loadout,
 	equippedSkin: string,
 	equippedWrap: string,
+	equippedCharm: string,
 	equippedFinisher: string,
+	equippedEmote: string,
 	tasks: { [string]: TaskProgressState },
 	weaponMastery: { [string]: WeaponMasteryState },
+	mapContracts: { [string]: MapContractState },
 	dailyDayIndex: number,
 	weeklyIndex: number,
 	lastLoginDay: number,
@@ -55,7 +88,7 @@ export type PlayerProfile = {
 	_sessionLock: SessionLockInfo?,
 }
 
-local STORE_NAME = "RISEVALS_PROFILE_V2"
+local STORE_NAME = "RISEVALS_PROFILE_V3"
 local SESSION_ID = if game.JobId ~= "" then game.JobId else `Studio_{os.time()}_{math.random(1000, 9999)}`
 
 local LEGACY_SKIN_MAP: { [string]: string } = {
@@ -84,6 +117,27 @@ local function getUtcWeek(nowUnix: number): number
 	return math.max(0, nowUnix) // (86400 * 7)
 end
 
+local function isFiniteNumber(val: unknown): boolean
+	return typeof(val) == "number" and val == val and math.abs(val) < math.huge
+end
+
+local function readNonNegInt(val: unknown, fallback: number, minVal: number): number
+	if isFiniteNumber(val) then
+		return math.max(minVal, math.floor(val :: number))
+	end
+	return fallback
+end
+
+local function computeSeasonTier(seasonXp: number): number
+	local best = 0
+	for _, tierDef in SkinsWrapsConfig.SeasonPass do
+		if seasonXp >= tierDef.xpRequired then
+			best = tierDef.tier
+		end
+	end
+	return best
+end
+
 local function makeDefaultProfile(nowUnix: number): PlayerProfile
 	local tasks: { [string]: TaskProgressState } = {}
 	for _, t in EventsTasksConfig.AllTasks do
@@ -95,19 +149,43 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		mastery[w.id] = { elims = 0, claimedTiers = {} }
 	end
 
+	local mapContracts: { [string]: MapContractState } = {}
+	for _, m in MapRegistry.Maps do
+		mapContracts[m.id] = { roundsWon = 0, claimedTiers = {} }
+	end
+
 	local dayIdx = getUtcDay(nowUnix)
 	local weekIdx = getUtcWeek(nowUnix)
 
 	return {
 		schemaVersion = GameConfig.schemaVersion,
-		keys = 15,
-		coins = 150,
+		keys = 20,
+		coins = 200,
 		eventTokens = 0,
 		xp = 0,
 		level = 1,
+		seasonXp = 0,
+		seasonTier = 0,
+		claimedPassTiers = {},
+		loginStreak = 1,
+		claimedLoginDays = {},
 		wins = 0,
+		losses = 0,
 		winStreak = 0,
 		bestStreak = 0,
+		rankedElo = RankedConfig.startingElo,
+		rankedPeakElo = RankedConfig.startingElo,
+		rankedWins = 0,
+		rankedLosses = 0,
+		rankedPlacements = 0,
+		rankedShieldDay = 0,
+		careerStats = {
+			kills = 0,
+			deaths = 0,
+			headshots = 0,
+			matchesPlayed = 0,
+			matchesWon = 0,
+		},
 		unlockedWeapons = {
 			akv_pulse = true,
 			volt_19 = true,
@@ -120,8 +198,14 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		unlockedWraps = {
 			none = true,
 		},
+		unlockedCharms = {
+			none = true,
+		},
 		unlockedFinishers = {
 			holo_shatter = true,
+		},
+		unlockedEmotes = {
+			shoulder_brush = true,
 		},
 		loadout = {
 			Primary = WeaponConfig.DefaultLoadout.Primary,
@@ -131,9 +215,12 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		},
 		equippedSkin = "default_sport",
 		equippedWrap = "none",
+		equippedCharm = "none",
 		equippedFinisher = "holo_shatter",
+		equippedEmote = "shoulder_brush",
 		tasks = tasks,
 		weaponMastery = mastery,
+		mapContracts = mapContracts,
 		dailyDayIndex = dayIdx,
 		weeklyIndex = weekIdx,
 		lastLoginDay = 0,
@@ -145,17 +232,6 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			heartbeatAt = nowUnix,
 		},
 	}
-end
-
-local function isFiniteNumber(val: unknown): boolean
-	return typeof(val) == "number" and val == val and math.abs(val) < math.huge
-end
-
-local function readNonNegInt(val: unknown, fallback: number, minVal: number): number
-	if isFiniteNumber(val) then
-		return math.max(minVal, math.floor(val :: number))
-	end
-	return fallback
 end
 
 function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
@@ -171,13 +247,48 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.eventTokens = readNonNegInt(src.eventTokens, def.eventTokens, 0)
 	def.xp = readNonNegInt(src.xp, def.xp, 0)
 	def.level = readNonNegInt(src.level, def.level, 1)
-	def.wins = readNonNegInt(src.wins, def.wins, 0)
-	def.winStreak = readNonNegInt(src.winStreak, def.winStreak, 0)
-	def.bestStreak = readNonNegInt(src.bestStreak, def.bestStreak, 0)
+	def.seasonXp = readNonNegInt(src.seasonXp, 0, 0)
+	def.seasonTier = computeSeasonTier(def.seasonXp)
+	def.loginStreak = math.clamp(readNonNegInt(src.loginStreak, 1, 1), 1, 7)
+	def.wins = readNonNegInt(src.wins, 0, 0)
+	def.losses = readNonNegInt(src.losses, 0, 0)
+	def.winStreak = readNonNegInt(src.winStreak, 0, 0)
+	def.bestStreak = readNonNegInt(src.bestStreak, 0, 0)
+	def.rankedElo = readNonNegInt(src.rankedElo, RankedConfig.startingElo, 0)
+	def.rankedPeakElo = math.max(def.rankedElo, readNonNegInt(src.rankedPeakElo, def.rankedElo, 0))
+	def.rankedWins = readNonNegInt(src.rankedWins, 0, 0)
+	def.rankedLosses = readNonNegInt(src.rankedLosses, 0, 0)
+	def.rankedPlacements = readNonNegInt(src.rankedPlacements, 0, 0)
+	def.rankedShieldDay = readNonNegInt(src.rankedShieldDay, 0, 0)
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
 	def.dailyRushTokensEarned = readNonNegInt(src.dailyRushTokensEarned, 0, 0)
+
+	if typeof(src.careerStats) == "table" then
+		local cs = src.careerStats :: { [string]: unknown }
+		def.careerStats.kills = readNonNegInt(cs.kills, 0, 0)
+		def.careerStats.deaths = readNonNegInt(cs.deaths, 0, 0)
+		def.careerStats.headshots = readNonNegInt(cs.headshots, 0, 0)
+		def.careerStats.matchesPlayed = readNonNegInt(cs.matchesPlayed, 0, 0)
+		def.careerStats.matchesWon = readNonNegInt(cs.matchesWon, def.wins, 0)
+	end
+
+	if typeof(src.claimedPassTiers) == "table" then
+		for k, v in src.claimedPassTiers :: { [string]: unknown } do
+			if typeof(k) == "string" and v == true then
+				def.claimedPassTiers[k] = true
+			end
+		end
+	end
+
+	if typeof(src.claimedLoginDays) == "table" then
+		for k, v in src.claimedLoginDays :: { [string]: unknown } do
+			if typeof(k) == "string" and v == true then
+				def.claimedLoginDays[k] = true
+			end
+		end
+	end
 
 	if typeof(src.unlockedWeapons) == "table" then
 		for wid, ok in src.unlockedWeapons :: { [string]: unknown } do
@@ -186,7 +297,6 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
-
 	if typeof(src.unlockedSkins) == "table" then
 		for sid, ok in src.unlockedSkins :: { [string]: unknown } do
 			if ok == true and typeof(sid) == "string" then
@@ -197,7 +307,6 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
-
 	if typeof(src.unlockedWraps) == "table" then
 		for wid, ok in src.unlockedWraps :: { [string]: unknown } do
 			if ok == true and typeof(wid) == "string" and SkinsWrapsConfig.WrapsById[wid] ~= nil then
@@ -205,7 +314,13 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
-
+	if typeof(src.unlockedCharms) == "table" then
+		for cid, ok in src.unlockedCharms :: { [string]: unknown } do
+			if ok == true and typeof(cid) == "string" and SkinsWrapsConfig.CharmsById[cid] ~= nil then
+				def.unlockedCharms[cid] = true
+			end
+		end
+	end
 	if typeof(src.unlockedFinishers) == "table" then
 		for fid, ok in src.unlockedFinishers :: { [string]: unknown } do
 			if ok == true and typeof(fid) == "string" and SkinsWrapsConfig.FinishersById[fid] ~= nil then
@@ -213,35 +328,38 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
+	if typeof(src.unlockedEmotes) == "table" then
+		for eid, ok in src.unlockedEmotes :: { [string]: unknown } do
+			if ok == true and typeof(eid) == "string" and SkinsWrapsConfig.EmotesById[eid] ~= nil then
+				def.unlockedEmotes[eid] = true
+			end
+		end
+	end
 
 	if typeof(src.loadout) == "table" then
-		local srcLoadout = src.loadout :: { [string]: unknown }
-		local p = srcLoadout.Primary
-		if typeof(p) == "string" then
-			local w = WeaponConfig.Get(p)
-			if w ~= nil and w.slot == "Primary" and def.unlockedWeapons[p] then
-				def.loadout.Primary = p
+		local sl = src.loadout :: { [string]: unknown }
+		if typeof(sl.Primary) == "string" then
+			local w = WeaponConfig.Get(sl.Primary)
+			if w ~= nil and w.slot == "Primary" and def.unlockedWeapons[sl.Primary] then
+				def.loadout.Primary = sl.Primary
 			end
 		end
-		local s = srcLoadout.Secondary
-		if typeof(s) == "string" then
-			local w = WeaponConfig.Get(s)
-			if w ~= nil and w.slot == "Secondary" and def.unlockedWeapons[s] then
-				def.loadout.Secondary = s
+		if typeof(sl.Secondary) == "string" then
+			local w = WeaponConfig.Get(sl.Secondary)
+			if w ~= nil and w.slot == "Secondary" and def.unlockedWeapons[sl.Secondary] then
+				def.loadout.Secondary = sl.Secondary
 			end
 		end
-		local m = srcLoadout.Melee
-		if typeof(m) == "string" then
-			local w = WeaponConfig.Get(m)
-			if w ~= nil and w.slot == "Melee" and def.unlockedWeapons[m] then
-				def.loadout.Melee = m
+		if typeof(sl.Melee) == "string" then
+			local w = WeaponConfig.Get(sl.Melee)
+			if w ~= nil and w.slot == "Melee" and def.unlockedWeapons[sl.Melee] then
+				def.loadout.Melee = sl.Melee
 			end
 		end
-		local u = srcLoadout.Utility
-		if typeof(u) == "string" then
-			local w = WeaponConfig.Get(u)
-			if w ~= nil and w.slot == "Utility" and def.unlockedWeapons[u] then
-				def.loadout.Utility = u
+		if typeof(sl.Utility) == "string" then
+			local w = WeaponConfig.Get(sl.Utility)
+			if w ~= nil and w.slot == "Utility" and def.unlockedWeapons[sl.Utility] then
+				def.loadout.Utility = sl.Utility
 			end
 		end
 	end
@@ -255,11 +373,16 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	if typeof(src.equippedWrap) == "string" and def.unlockedWraps[src.equippedWrap] then
 		def.equippedWrap = src.equippedWrap
 	end
+	if typeof(src.equippedCharm) == "string" and def.unlockedCharms[src.equippedCharm] then
+		def.equippedCharm = src.equippedCharm
+	end
 	if typeof(src.equippedFinisher) == "string" and def.unlockedFinishers[src.equippedFinisher] then
 		def.equippedFinisher = src.equippedFinisher
 	end
+	if typeof(src.equippedEmote) == "string" and def.unlockedEmotes[src.equippedEmote] then
+		def.equippedEmote = src.equippedEmote
+	end
 
-	-- Reconcile tasks (and rotate Daily / Weekly on UTC calendar rollover)
 	local curDay = getUtcDay(now)
 	local curWeek = getUtcWeek(now)
 	local resetDaily = def.dailyDayIndex ~= curDay
@@ -306,6 +429,24 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
+	if typeof(src.mapContracts) == "table" then
+		local srcMc = src.mapContracts :: { [string]: unknown }
+		for mid, state in def.mapContracts do
+			local saved = srcMc[mid]
+			if typeof(saved) == "table" then
+				local sm = saved :: { [string]: unknown }
+				state.roundsWon = readNonNegInt(sm.roundsWon, 0, 0)
+				if typeof(sm.claimedTiers) == "table" then
+					for tk, cl in sm.claimedTiers :: { [string]: unknown } do
+						if typeof(tk) == "string" and cl == true then
+							state.claimedTiers[tk] = true
+						end
+					end
+				end
+			end
+		end
+	end
+
 	if typeof(src.settings) == "table" then
 		local ss = src.settings :: { [string]: unknown }
 		if isFiniteNumber(ss.fov) then
@@ -326,11 +467,20 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		if isFiniteNumber(ss.crosshairThickness) then
 			def.settings.crosshairThickness = math.clamp(math.floor(ss.crosshairThickness :: number), 1, 6)
 		end
-		if ss.crosshairColor == "Cyan" or ss.crosshairColor == "Green" or ss.crosshairColor == "Gold" or ss.crosshairColor == "White" then
+		if
+			ss.crosshairColor == "Cyan"
+			or ss.crosshairColor == "Green"
+			or ss.crosshairColor == "Gold"
+			or ss.crosshairColor == "White"
+			or ss.crosshairColor == "Coral"
+		then
 			def.settings.crosshairColor = ss.crosshairColor
 		end
 		if ss.crosshairStyle == "Hybrid" or ss.crosshairStyle == "Cross" or ss.crosshairStyle == "Dot" then
 			def.settings.crosshairStyle = ss.crosshairStyle
+		end
+		if typeof(ss.crosshairOutline) == "boolean" then
+			def.settings.crosshairOutline = ss.crosshairOutline
 		end
 		if ss.deviceQueueMode == "Crossplay" or ss.deviceQueueMode == "PC" or ss.deviceQueueMode == "Mobile" then
 			def.settings.deviceQueueMode = ss.deviceQueueMode
@@ -352,11 +502,18 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
-	-- Daily login reward (once per UTC day)
+	-- Advance 7-day login streak cleanly on new UTC day
 	if def.lastLoginDay ~= curDay then
+		if def.lastLoginDay == curDay - 1 then
+			def.loginStreak = (def.loginStreak % 7) + 1
+			if def.loginStreak == 1 then
+				def.claimedLoginDays = {}
+			end
+		elseif def.lastLoginDay ~= 0 then
+			def.loginStreak = 1
+			def.claimedLoginDays = {}
+		end
 		def.lastLoginDay = curDay
-		def.keys += GameConfig.rewards.dailyLoginKeys
-		def.coins += GameConfig.rewards.dailyLoginCoins
 	end
 
 	def.schemaVersion = GameConfig.schemaVersion
@@ -385,9 +542,9 @@ local function updateLeaderstats(player: Player, profile: PlayerProfile)
 		winsVal.Name = "Wins"
 		winsVal.Parent = folder
 
-		local lvlVal = Instance.new("IntValue")
-		lvlVal.Name = "Level"
-		lvlVal.Parent = folder
+		local eloVal = Instance.new("IntValue")
+		eloVal.Name = "ELO"
+		eloVal.Parent = folder
 
 		folder.Parent = player
 	end
@@ -400,9 +557,9 @@ local function updateLeaderstats(player: Player, profile: PlayerProfile)
 	if w ~= nil and w:IsA("IntValue") then
 		w.Value = profile.wins
 	end
-	local l = folder:FindFirstChild("Level")
-	if l ~= nil and l:IsA("IntValue") then
-		l.Value = profile.level
+	local e = folder:FindFirstChild("ELO")
+	if e ~= nil and e:IsA("IntValue") then
+		e.Value = profile.rankedElo
 	end
 end
 
@@ -529,10 +686,14 @@ function DataService.AddTaskProgress(player: Player, statType: EventsTasksConfig
 	end
 end
 
-function DataService.RecordWeaponElim(player: Player, weaponId: string)
+function DataService.RecordWeaponElim(player: Player, weaponId: string, isHeadshot: boolean?)
 	local profile = Profiles[player]
 	if profile == nil then
 		return
+	end
+	profile.careerStats.kills += 1
+	if isHeadshot == true then
+		profile.careerStats.headshots += 1
 	end
 	local m = profile.weaponMastery[weaponId]
 	if m == nil then
@@ -540,8 +701,6 @@ function DataService.RecordWeaponElim(player: Player, weaponId: string)
 		profile.weaponMastery[weaponId] = m
 	end
 	m.elims += 1
-
-	-- Automatically unlock Mastery Wraps once elim milestone is achieved
 	for _, ms in EventsTasksConfig.MasteryMilestones do
 		if m.elims >= ms.elims and ms.rewardWrap ~= nil then
 			profile.unlockedWraps[ms.rewardWrap] = true
@@ -549,13 +708,37 @@ function DataService.RecordWeaponElim(player: Player, weaponId: string)
 	end
 end
 
-function DataService.CheckStreakUnlocks(player: Player)
+function DataService.RecordDeath(player: Player)
+	local profile = Profiles[player]
+	if profile ~= nil then
+		profile.careerStats.deaths += 1
+	end
+end
+
+function DataService.RecordMapRoundWin(player: Player, mapId: string)
 	local profile = Profiles[player]
 	if profile == nil then
 		return
 	end
+	local mc = profile.mapContracts[mapId]
+	if mc == nil then
+		mc = { roundsWon = 0, claimedTiers = {} }
+		profile.mapContracts[mapId] = mc
+	end
+	mc.roundsWon += 1
+end
+
+function DataService.CheckStreakAndRankUnlocks(player: Player)
+	local profile = Profiles[player]
+	if profile == nil then
+		return
+	end
+	local tier = RankedConfig.GetTierForElo(profile.rankedPeakElo)
 	for _, wrap in SkinsWrapsConfig.Wraps do
 		if wrap.streakUnlock > 0 and profile.bestStreak >= wrap.streakUnlock then
+			profile.unlockedWraps[wrap.id] = true
+		end
+		if wrap.rankedUnlock ~= nil and string.sub(tier.id, 1, #wrap.rankedUnlock) == wrap.rankedUnlock then
 			profile.unlockedWraps[wrap.id] = true
 		end
 	end
@@ -566,7 +749,8 @@ function DataService.GrantRewards(
 	keysDelta: number,
 	coinsDelta: number,
 	xpDelta: number,
-	eventTokensDelta: number?
+	eventTokensDelta: number?,
+	seasonXpDelta: number?
 )
 	local profile = Profiles[player]
 	if profile == nil then
@@ -595,6 +779,12 @@ function DataService.GrantRewards(
 	profile.eventTokens = math.max(0, profile.eventTokens + finalTokens)
 	profile.xp = math.max(0, profile.xp + xpDelta)
 
+	local sXp = seasonXpDelta or math.floor(xpDelta * 0.8)
+	if sXp > 0 then
+		profile.seasonXp += sXp
+		profile.seasonTier = computeSeasonTier(profile.seasonXp)
+	end
+
 	while profile.xp >= GameConfig.rewards.xpPerLevel do
 		profile.xp -= GameConfig.rewards.xpPerLevel
 		profile.level += 1
@@ -620,7 +810,6 @@ function DataService.Start()
 	end
 	Started = true
 
-	-- Periodic background autosave + session lock heartbeat
 	task.spawn(function()
 		while true do
 			task.wait(GameConfig.autosaveIntervalSec)
@@ -634,7 +823,6 @@ function DataService.Start()
 		end
 	end)
 
-	-- Parallel BindToClose within Roblox's 30s shutdown window
 	game:BindToClose(function()
 		local active = Players:GetPlayers()
 		local remaining = #active

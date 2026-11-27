@@ -13,12 +13,18 @@ local EVENT_NAMES: { string } = {
 	"HitFeedback",
 	"EliminationEffect",
 	"CombatVfx",
+	"StatusEffect",
 	"MatchStateUpdate",
 	"VoteMap",
+	"RankedBan",
 	"SelectLoadout",
 	"ShopAction",
 	"SettingsUpdate",
+	"CrosshairImport",
 	"ContractClaim",
+	"PassClaim",
+	"LoginClaim",
+	"TriggerEmote",
 	"ProfileSync",
 	"DeviceReport",
 	"GrappleImpulse",
@@ -30,7 +36,7 @@ Remotes.EventNames = EVENT_NAMES
 function Remotes.EnsureServer(): Folder
 	local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
 	local folder: Folder
-	if existing and existing:IsA("Folder") then
+	if existing ~= nil and existing:IsA("Folder") then
 		folder = existing
 	else
 		folder = Instance.new("Folder")
@@ -38,8 +44,8 @@ function Remotes.EnsureServer(): Folder
 		folder.Parent = ReplicatedStorage
 	end
 
-	for _, name in ipairs(EVENT_NAMES) do
-		if not folder:FindFirstChild(name) then
+	for _, name in EVENT_NAMES do
+		if folder:FindFirstChild(name) == nil then
 			local re = Instance.new("RemoteEvent")
 			re.Name = name
 			re.Parent = folder

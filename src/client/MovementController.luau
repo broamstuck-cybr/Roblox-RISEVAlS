@@ -27,12 +27,21 @@ local IsSliding = false
 local SlideEndsAt = 0
 local SlideCooldownAt = 0
 local SlideDir = Vector3.zero
+local IceVel = Vector3.zero
 local CameraDipOffset = 0
 local TargetFovOffset = 0
 local CurrentFov = BaseFov
 local IsAds = false
 local AdsFov = 72
 local TouchPadBoostCooldown = 0
+local PortalBoostCooldown = 0
+
+-- Status effect timers
+local FrozenUntil = 0
+local SlowUntil = 0
+local SlowPct = 0
+local SpeedBuffUntil = 0
+local SpeedBuffPct = 0
 
 -- Damped spring camera shake state
 local ShakeIntensity = 0
@@ -73,7 +82,6 @@ function MovementController.SetAds(active: boolean, targetAdsFov: number?)
 	end
 end
 
--- Clean Low-GFX toggle for mobile/low-end performance (toggles Shadows, Bloom, SunRays, Atmosphere density)
 function MovementController.ApplyLowGfx(enabled: boolean)
 	Lighting.GlobalShadows = not enabled
 	for _, child in Lighting:GetChildren() do
@@ -119,7 +127,7 @@ end
 
 function MovementController.TrySlide()
 	local now = os.clock()
-	if IsSliding or now < SlideCooldownAt then
+	if IsSliding or now < SlideCooldownAt or now < FrozenUntil then
 		return
 	end
 	local char = LocalPlayer.Character
@@ -145,16 +153,17 @@ function MovementController.TrySlide()
 		moveDir = moveDir.Unit
 	end
 
-	-- Detect tagged SlideRamp or sloped surface for Ramp-Slide super momentum
 	local mult = 1.0
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	rp.FilterDescendantsInstances = { char }
 	local floorHit = Workspace:Raycast(hrp.Position, Vector3.new(0, -6, 0), rp)
 	if floorHit ~= nil then
-		if floorHit.Instance ~= nil and CollectionService:HasTag(floorHit.Instance, "SlideRamp") then
+		if CollectionService:HasTag(floorHit.Instance, "SlideRamp") then
 			local boostAttr = floorHit.Instance:GetAttribute("RampBoostMultiplier")
 			mult = if typeof(boostAttr) == "number" then boostAttr else GameConfig.rampSlideMultiplier
+		elseif CollectionService:HasTag(floorHit.Instance, "IceSurface") then
+			mult = 1.25
 		elseif floorHit.Normal.Y < 0.94 then
 			mult = GameConfig.rampSlideMultiplier
 		end
@@ -197,6 +206,28 @@ function MovementController.Start()
 		end
 	end)
 
+	Remotes.Get("StatusEffect").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local ev = raw :: { [string]: unknown }
+		local dur = if typeof(ev.duration) == "number" then ev.duration else 1.5
+		local amt = if typeof(ev.amount) == "number" then ev.amount else 0.25
+		local now = os.clock()
+		if ev.kind == "Freeze" then
+			FrozenUntil = math.max(FrozenUntil, now + dur)
+			AudioFX.Play("Freeze")
+		elseif ev.kind == "Slow" then
+			SlowUntil = math.max(SlowUntil, now + dur)
+			SlowPct = math.clamp(if amt > 1 then amt / 100 else amt, 0.1, 0.55)
+		elseif ev.kind == "SpeedBuff" then
+			SpeedBuffUntil = math.max(SpeedBuffUntil, now + dur)
+			SpeedBuffPct = math.clamp(if amt > 1 then amt / 100 else amt, 0.1, 0.5)
+			TargetFovOffset = 10
+			AudioFX.Play("WarHorn", nil, 0.7)
+		end
+	end)
+
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
 		if gp then
 			return
@@ -204,6 +235,9 @@ function MovementController.Start()
 		if input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
 			MovementController.TrySlide()
 		elseif input.KeyCode == Enum.KeyCode.Space then
+			if os.clock() < FrozenUntil then
+				return
+			end
 			local char = LocalPlayer.Character
 			local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 			local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
@@ -211,7 +245,6 @@ function MovementController.Start()
 				return
 			end
 			if IsSliding then
-				-- Slide-Jump momentum preservation
 				IsSliding = false
 				hrp.AssemblyLinearVelocity = Vector3.new(
 					SlideDir.X * GameConfig.slideBoostSpeed * GameConfig.slideJumpBoost,
@@ -220,7 +253,6 @@ function MovementController.Start()
 				)
 				TargetFovOffset = 12
 			elseif hum.FloorMaterial == Enum.Material.Air and ExtraJumpsUsed < ExtraJumpsAllowed then
-				-- Passive double-jump granted by Grapple-Hook
 				ExtraJumpsUsed += 1
 				hrp.AssemblyLinearVelocity = Vector3.new(
 					hrp.AssemblyLinearVelocity.X,
@@ -247,7 +279,17 @@ function MovementController.Start()
 		end
 
 		local now = os.clock()
-		if IsSliding then
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { char }
+		local under = Workspace:Raycast(hrp.Position, Vector3.new(0, -4.8, 0), rp)
+		local onIce = under ~= nil and CollectionService:HasTag(under.Instance, "IceSurface")
+
+		if now < FrozenUntil then
+			IsSliding = false
+			hum.WalkSpeed = 0
+			hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0)
+		elseif IsSliding then
 			if now >= SlideEndsAt or hum.FloorMaterial == Enum.Material.Air then
 				IsSliding = false
 			else
@@ -259,16 +301,28 @@ function MovementController.Start()
 		else
 			local isMoving = hum.MoveDirection.Magnitude > 0.1
 			local sprintBonus = if AutoSprintEnabled and isMoving and not IsAds then GameConfig.sprintBonusSpeed else 0
-			hum.WalkSpeed = math.max(8, GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus)
+			local buffMult = 1.0
+			if now < SpeedBuffUntil then
+				buffMult += SpeedBuffPct
+			end
+			if now < SlowUntil then
+				buffMult -= SlowPct
+			end
+			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult)
+			hum.WalkSpeed = targetSpd
+
+			if onIce then
+				local desired = hum.MoveDirection * (targetSpd * 1.12)
+				IceVel = IceVel:Lerp(desired, math.min(1, dt * 2.4))
+				hrp.AssemblyLinearVelocity = Vector3.new(IceVel.X, hrp.AssemblyLinearVelocity.Y, IceVel.Z)
+			else
+				IceVel = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z)
+			end
 		end
 
-		-- CollectionService JumpPad bounce detection
-		if now > TouchPadBoostCooldown then
-			local rp = RaycastParams.new()
-			rp.FilterType = Enum.RaycastFilterType.Exclude
-			rp.FilterDescendantsInstances = { char }
-			local under = Workspace:Raycast(hrp.Position, Vector3.new(0, -4.8, 0), rp)
-			if under ~= nil and under.Instance ~= nil then
+		-- CollectionService JumpPad & UpPortal bounce detection
+		if under ~= nil then
+			if now > TouchPadBoostCooldown then
 				local isTaggedPad = CollectionService:HasTag(under.Instance, "JumpPad")
 				local boostAttr = under.Instance:GetAttribute("JumpBoost")
 				if isTaggedPad or typeof(boostAttr) == "number" then
@@ -280,9 +334,15 @@ function MovementController.Start()
 					AudioFX.Play("JumpPad")
 				end
 			end
+			if now > PortalBoostCooldown and CollectionService:HasTag(under.Instance, "UpPortal") then
+				PortalBoostCooldown = now + 0.65
+				hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, GameConfig.upPortalVelocity, hrp.AssemblyLinearVelocity.Z)
+				TargetFovOffset = 16
+				MovementController.AddCameraShake(0.35)
+				AudioFX.Play("Portal")
+			end
 		end
 
-		-- Camera dip during slide + damped shake spring
 		local desiredDip = if IsSliding then -1.75 else 0
 		CameraDipOffset += (desiredDip - CameraDipOffset) * math.min(1, dt * 14)
 

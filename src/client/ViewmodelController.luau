@@ -20,6 +20,7 @@ local CurrentModel: Model? = nil
 local CurrentWeaponId = "akv_pulse"
 local CurrentSkinId = "default_sport"
 local CurrentWrapId = "none"
+local CurrentCharmId = "none"
 local RecoilZ = 0
 local RecoilPitch = 0
 local SwayX = 0
@@ -31,13 +32,16 @@ local IsAds = false
 local SwingAnim = 0
 local Started = false
 
-function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: string?)
+function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: string?, charmId: string?)
 	CurrentWeaponId = weaponId
 	if skinId ~= nil then
 		CurrentSkinId = skinId
 	end
 	if wrapId ~= nil then
 		CurrentWrapId = wrapId
+	end
+	if charmId ~= nil then
+		CurrentCharmId = charmId
 	end
 	if CurrentModel ~= nil then
 		CurrentModel:Destroy()
@@ -47,18 +51,21 @@ function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: st
 	if cam == nil then
 		return
 	end
-	local model = WeaponModels.Build(weaponId, CurrentSkinId, CurrentWrapId)
+	local model = WeaponModels.Build(weaponId, CurrentSkinId, CurrentWrapId, CurrentCharmId)
 	model.Parent = cam
 	CurrentModel = model
 	EquipAnim = 0.0
 	AudioFX.Play("Equip", nil, 0.75)
 end
 
-function ViewmodelController.ApplyCosmetics(skinId: string, wrapId: string)
+function ViewmodelController.ApplyCosmetics(skinId: string, wrapId: string, charmId: string?)
 	CurrentSkinId = skinId
 	CurrentWrapId = wrapId
+	if charmId ~= nil then
+		CurrentCharmId = charmId
+	end
 	if CurrentModel ~= nil then
-		WeaponModels.ApplyCosmetics(CurrentModel, CurrentWeaponId, CurrentSkinId, CurrentWrapId)
+		WeaponModels.ApplyCosmetics(CurrentModel, CurrentWeaponId, CurrentSkinId, CurrentWrapId, CurrentCharmId)
 	end
 end
 
@@ -170,7 +177,6 @@ function ViewmodelController.Start()
 	end
 	Started = true
 
-	-- World-space VFX synced from server (Ion-Beam, Grapple tether, Deflect halo, Explosions)
 	Remotes.Get("CombatVfx").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
@@ -220,6 +226,23 @@ function ViewmodelController.Start()
 			wave.Parent = Workspace
 			Debris:AddItem(wave, 0.28)
 			AudioFX.PlayAtPosition("Explosion", ev.pos)
+		elseif kind == "TileBreak" and typeof(ev.pos) == "Vector3" then
+			AudioFX.PlayAtPosition("TileBreak", ev.pos)
+		elseif kind == "Emote" and typeof(ev.pos) == "Vector3" then
+			local ring = Instance.new("Part")
+			ring.Name = "VictoryEmoteAura"
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Size = Vector3.new(0.35, 7.5, 7.5)
+			ring.CFrame = CFrame.new(ev.pos - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			ring.Color = Color3.fromRGB(255, 196, 36)
+			ring.Material = Enum.Material.Neon
+			ring.Transparency = 0.22
+			ring.Anchored = true
+			ring.CanCollide = false
+			ring.CanQuery = false
+			ring.Parent = Workspace
+			Debris:AddItem(ring, 1.8)
+			AudioFX.PlayAtPosition("Emote", ev.pos)
 		end
 	end)
 

@@ -9,6 +9,7 @@ export type PlayerSettings = {
 	crosshairThickness: number,
 	crosshairColor: string,
 	crosshairStyle: string,
+	crosshairOutline: boolean,
 	deviceQueueMode: string,
 	language: string,
 	lowGfx: boolean,
@@ -18,7 +19,7 @@ export type PlayerSettings = {
 }
 
 local GameConfig = {
-	schemaVersion = 2,
+	schemaVersion = 3,
 	gameTitle = "RISEVALS",
 
 	-- Compliance guarantees (VNG Vietnam + Roblox Global)
@@ -28,17 +29,19 @@ local GameConfig = {
 	bloodlessHoloSport = true,
 	zeroPayToWinWeapons = true,
 
-	-- Exact RIVALS arena duel numbers
+	-- Exact RIVALS arena duel & arcade numbers
 	maxHp = 150,
+	arcadeMaxHp = 100,
 	roundsToWin = 5,
 	roundTimeSec = 90,
+	rankedBanSec = 14,
 	mapVoteSec = 10,
 	loadoutPhaseSec = 10,
 	roundCountdownSec = 3,
 	roundEndBannerSec = 2.5,
 	matchEndReturnSec = 4.0,
 
-	-- Movement & momentum tuning
+	-- Movement, momentum & environmental hazard tuning
 	baseWalkSpeed = 19,
 	sprintBonusSpeed = 3.0,
 	jumpPower = 52,
@@ -53,6 +56,10 @@ local GameConfig = {
 	grappleEnemyPullSpeed = 100,
 	grappleStunSec = 0.80,
 	doubleJumpPower = 54,
+	upPortalVelocity = 96,
+	bounceLavaVelocity = 68,
+	bounceLavaMinDmg = 10,
+	bounceLavaMaxDmg = 70,
 
 	-- Server-authoritative lag compensation & anti-cheat caps
 	maxLagRewindSec = 0.25,
@@ -61,7 +68,7 @@ local GameConfig = {
 	fireRateToleranceSec = 0.025,
 	maxLookAngleDot = 0.65,
 	maxOriginOffsetStuds = 14,
-	remoteRateLimitPerSec = 28,
+	remoteRateLimitPerSec = 36,
 	backstabDotThreshold = 0.35,
 	shieldFrontDotThreshold = -0.45,
 	shieldRearDotThreshold = 0.45,
@@ -83,6 +90,9 @@ local GameConfig = {
 		headshotBonusXp = 15,
 		matchWinXp = 120,
 		matchLossXp = 40,
+		seasonXpElim = 35,
+		seasonXpWin = 180,
+		seasonXpLoss = 75,
 		xpPerLevel = 250,
 		levelUpKeys = 3,
 		dailyLoginKeys = 2,
@@ -102,6 +112,7 @@ local GameConfig = {
 		crosshairThickness = 2,
 		crosshairColor = "Cyan",
 		crosshairStyle = "Hybrid",
+		crosshairOutline = true,
 		deviceQueueMode = "Crossplay",
 		language = "vi",
 		lowGfx = false,

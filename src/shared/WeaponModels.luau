@@ -2,28 +2,11 @@
 
 local SkinsWrapsConfig = require(script.Parent.SkinsWrapsConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
+local WeaponModelSpecs = require(script.Parent.WeaponModelSpecs)
 
-export type ColorRole = "Primary" | "Secondary" | "Accent" | "Metal" | "Gunmetal" | "Grip" | "Optic" | "Brass"
-
-type LayerSet = {
-	primary: Folder,
-	sub: Folder,
-	joinery: Folder,
-	micro: Folder,
-}
-
-type Palette = {
-	primary: Color3,
-	primaryMat: Enum.Material,
-	secondary: Color3,
-	secondaryMat: Enum.Material,
-	accent: Color3,
-	metal: Color3,
-	gunmetal: Color3,
-	grip: Color3,
-	optic: Color3,
-	brass: Color3,
-}
+export type ColorRole = WeaponModelSpecs.ColorRole
+type LayerSet = WeaponModelSpecs.LayerSet
+type Palette = WeaponModelSpecs.Palette
 
 type CachedPart = {
 	part: BasePart,
@@ -42,6 +25,11 @@ local MATERIAL_MAP: { [string]: Enum.Material } = {
 	ForceField = Enum.Material.ForceField,
 	Neon = Enum.Material.Neon,
 	Plastic = Enum.Material.Plastic,
+	Sand = Enum.Material.Sand,
+	Wood = Enum.Material.Wood,
+	Marble = Enum.Material.Marble,
+	Ice = Enum.Material.Ice,
+	CrackedLava = Enum.Material.CrackedLava,
 }
 
 local OFFSET_CACHE: { [Model]: { CachedPart } } = setmetatable({}, { __mode = "k" }) :: any
@@ -713,11 +701,46 @@ local BUILDERS: { [string]: (LayerSet, Palette) -> Vector3 } = {
 	grapple_hook = buildGrappleHook,
 }
 
+local CORE_CHARM_POS: { [string]: Vector3 } = {
+	akv_pulse = Vector3.new(0.12, 0.08, 0.16),
+	burst_vx = Vector3.new(0.12, 0.08, 0.24),
+	breach_12 = Vector3.new(0.14, 0.08, 0.16),
+	rail_x50 = Vector3.new(0.13, 0.08, 0.18),
+	volt_19 = Vector3.new(0.09, 0.10, 0.14),
+	uzi_flux = Vector3.new(0.11, 0.12, 0.18),
+	apex_revolver = Vector3.new(0.09, 0.10, 0.24),
+	ion_beam = Vector3.new(0.10, 0.12, 0.16),
+	aero_katana = Vector3.new(0.08, 0.0, 0.24),
+	vortex_scythe = Vector3.new(0.09, 0.0, -0.35),
+	shade_dagger = Vector3.new(0.06, 0.0, 0.24),
+	aegis_shield = Vector3.new(0.55, 0.30, -0.58),
+	pulse_orb = Vector3.new(0.22, 0.08, -0.45),
+	prism_smoke = Vector3.new(0.16, 0.10, -0.45),
+	solar_pool = Vector3.new(0.18, 0.10, -0.45),
+	grapple_hook = Vector3.new(0.12, 0.12, 0.16),
+}
+
+local function rebuildOffsetCache(model: Model): ()
+	local root = model.PrimaryPart
+	if root == nil then
+		return
+	end
+	local cached: { CachedPart } = {}
+	for _, desc in model:GetDescendants() do
+		if desc:IsA("BasePart") and desc ~= root then
+			local rel = root.CFrame:ToObjectSpace(desc.CFrame)
+			desc:SetAttribute("LocalOffset", rel)
+			table.insert(cached, { part = desc, offset = rel })
+		end
+	end
+	OFFSET_CACHE[model] = cached
+end
+
 -- ============================================================================
--- PUBLIC API
+-- PUBLIC API (ALL 52 WEAPONS + 24 SKINS + 30 WRAPS + 12 3D CHARMS)
 -- ============================================================================
 
-function WeaponModels.ApplyCosmetics(model: Model, weaponId: string, skinId: string?, wrapId: string?): ()
+function WeaponModels.ApplyCosmetics(model: Model, weaponId: string, skinId: string?, wrapId: string?, charmId: string?): ()
 	local pal = buildPalette(weaponId, skinId, wrapId)
 	for _, desc in model:GetDescendants() do
 		if desc:IsA("BasePart") then
@@ -727,9 +750,20 @@ function WeaponModels.ApplyCosmetics(model: Model, weaponId: string, skinId: str
 			end
 		end
 	end
+
+	-- Live 3D Charm swap onto CharmAnchor
+	if charmId ~= nil then
+		local charmFolder = model:FindFirstChild("CharmAssembly")
+		local anchor = model:FindFirstChild("CharmAnchor")
+		if charmFolder ~= nil and charmFolder:IsA("Folder") and anchor ~= nil and anchor:IsA("BasePart") then
+			charmFolder:ClearAllChildren()
+			WeaponModelSpecs.BuildCharm(charmFolder, anchor.CFrame, charmId)
+			rebuildOffsetCache(model)
+		end
+	end
 end
 
-function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?): Model
+function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?, charmId: string?): Model
 	local def = WeaponConfig.Get(weaponId)
 	local pal = buildPalette(weaponId, skinId, wrapId)
 
@@ -766,6 +800,7 @@ function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?):
 	layers.micro.Parent = model
 
 	local muzzlePos = Vector3.new(0, 0.10, -2.0)
+	local charmPos = CORE_CHARM_POS[weaponId] or Vector3.new(0.12, 0.08, 0.16)
 
 	if def ~= nil and def.meshAssetId ~= "" then
 		local mp = Instance.new("MeshPart")
@@ -782,8 +817,15 @@ function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?):
 		applyRoleToPart(mp, "Primary", pal)
 		mp.Parent = layers.primary
 	else
-		local builder: (LayerSet, Palette) -> Vector3 = BUILDERS[weaponId] or buildAkvPulse
-		muzzlePos = builder(layers, pal)
+		local expBuilder = WeaponModelSpecs.ExpansionBuilders[weaponId]
+		if expBuilder ~= nil then
+			local spec = expBuilder(layers, pal, addPart)
+			muzzlePos = spec.muzzlePos
+			charmPos = spec.charmPos
+		else
+			local builder: (LayerSet, Palette) -> Vector3 = BUILDERS[weaponId] or buildAkvPulse
+			muzzlePos = builder(layers, pal)
+		end
 	end
 
 	-- Direct-child Muzzle + Attachment for tracers, muzzle flash Light & VFX
@@ -805,17 +847,29 @@ function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?):
 	muzzleAtt.Name = "MuzzleAttachment"
 	muzzleAtt.Parent = muzzle
 
-	-- Pre-cache local offsets across all 4-layer descendants for zero-GC 120fps RenderStepped motion
-	local cached: { CachedPart } = {}
-	for _, desc in model:GetDescendants() do
-		if desc:IsA("BasePart") and desc ~= root then
-			local rel = root.CFrame:ToObjectSpace(desc.CFrame)
-			desc:SetAttribute("LocalOffset", rel)
-			table.insert(cached, { part = desc, offset = rel })
-		end
-	end
-	OFFSET_CACHE[model] = cached
+	-- Direct-child CharmAnchor + CharmAssembly folder mounting physical 3D Charms!
+	local charmAnchor = Instance.new("Part")
+	charmAnchor.Name = "CharmAnchor"
+	charmAnchor.Size = Vector3.new(0.05, 0.05, 0.05)
+	charmAnchor.CFrame = CFrame.new(charmPos)
+	charmAnchor.Transparency = 1
+	charmAnchor.CanCollide = false
+	charmAnchor.CanQuery = false
+	charmAnchor.CanTouch = false
+	charmAnchor.Massless = true
+	charmAnchor.Anchored = true
+	charmAnchor.Parent = model
 
+	local charmAtt = Instance.new("Attachment")
+	charmAtt.Name = "CharmAttachment"
+	charmAtt.Parent = charmAnchor
+
+	local charmFolder = Instance.new("Folder")
+	charmFolder.Name = "CharmAssembly"
+	charmFolder.Parent = model
+	WeaponModelSpecs.BuildCharm(charmFolder, charmAnchor.CFrame, charmId)
+
+	rebuildOffsetCache(model)
 	return model
 end
 
