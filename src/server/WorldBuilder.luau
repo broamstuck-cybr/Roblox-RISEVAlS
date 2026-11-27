@@ -202,10 +202,294 @@ local function buildLeaderboardMonolith(
 end
 
 -- ============================================================================
--- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, RANGE, RAMP)
+-- PRIVATE SERVER PRO CONSOLE PLINTH (4-LAYER HOLO TERMINAL NEAR SPAWN)
 -- ============================================================================
 
-local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis)
+local function buildPrivateServerConsole(L: ArchKit.ArchLayers): BasePart
+	local origin = CFrame.lookAt(Vector3.new(-26, 0, 32), Vector3.new(0, 0, 34))
+
+	-- PrimaryFrame: Stepped plinth, structural column & angled display chassis
+	local plinth = ArchKit.MakePart(L.primary, "PrivateServerTerminal", Vector3.new(6.4, 0.70, 5.2), origin * CFrame.new(0, 0.35, 0), C.SLATE, Enum.Material.Metal)
+	plinth:SetAttribute("TerminalType", "PrivateServerPro")
+	CollectionService:AddTag(plinth, "PrivateServerTerminal")
+
+	ArchKit.MakePart(L.primary, "PSConsolePedestal", Vector3.new(4.4, 0.45, 3.6), origin * CFrame.new(0, 0.925, 0), C.SLATE_MID, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.primary, "PSConsoleColumn", Vector3.new(1.9, 2.8, 1.6), origin * CFrame.new(0, 2.55, 0.20), C.SLATE_DARK, Enum.Material.Metal)
+
+	local screenCf = origin * CFrame.new(0, 4.75, -0.15) * CFrame.Angles(math.rad(-22), 0, 0)
+	local screenBody = ArchKit.MakePart(L.primary, "PSConsoleScreen", Vector3.new(5.4, 3.1, 0.45), screenCf, C.SLATE_DARK, Enum.Material.SmoothPlastic)
+
+	-- StructuralSubAssemblies: Tactile angled control deck, smoked glass wings & cooling fins
+	local deckCf = origin * CFrame.new(0, 3.35, -1.05) * CFrame.Angles(math.rad(-14), 0, 0)
+	ArchKit.MakePart(L.sub, "PSConsoleDeck", Vector3.new(4.2, 0.28, 1.55), deckCf, C.SLATE_MID, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "PSConsoleWingL", Vector3.new(0.18, 2.6, 1.15), origin * CFrame.new(-2.95, 4.65, -0.35), C.GLASS, Enum.Material.Glass, 0.45, false)
+	ArchKit.MakePart(L.sub, "PSConsoleWingR", Vector3.new(0.18, 2.6, 1.15), origin * CFrame.new(2.95, 4.65, -0.35), C.GLASS, Enum.Material.Glass, 0.45, false)
+	ArchKit.MakePart(L.sub, "PSConsoleRadiator", Vector3.new(2.8, 2.1, 0.35), screenCf * CFrame.new(0, 0, 0.36), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- MechanicalJoinery: Anchor bolts, yoke brackets & screen perimeter bezel rails
+	for _, bx in { -2.7, 2.7 } do
+		for _, bz in { -2.1, 2.1 } do
+			ArchKit.MakePart(L.joinery, `PSConsoleBolt_{bx}_{bz}`, Vector3.new(0.32, 0.22, 0.32), origin * CFrame.new(bx, 0.78, bz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	for _, yx in { -1.35, 1.35 } do
+		ArchKit.MakePart(L.joinery, `PSConsoleYoke_{yx}`, Vector3.new(0.34, 1.5, 0.85), origin * CFrame.new(yx, 3.75, 0.20), C.TITANIUM, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.joinery, "PSBezelTop", Vector3.new(5.7, 0.20, 0.56), screenCf * CFrame.new(0, 1.62, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelBot", Vector3.new(5.7, 0.20, 0.56), screenCf * CFrame.new(0, -1.62, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelL", Vector3.new(0.20, 3.1, 0.56), screenCf * CFrame.new(-2.75, 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelR", Vector3.new(0.20, 3.1, 0.56), screenCf * CFrame.new(2.75, 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- SurfaceMicroDetails: Floor halo trim, neon LED strips, keypad glows & crisp UI readout
+	ArchKit.MakePart(L.micro, "PSFloorHalo", Vector3.new(6.8, 0.12, 5.6), origin * CFrame.new(0, 0.06, 0), C.CYAN, Enum.Material.Neon, nil, false)
+	local ledTop = ArchKit.MakePart(L.micro, "PSLedTop", Vector3.new(5.1, 0.10, 0.14), screenCf * CFrame.new(0, 1.76, -0.18), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "PSLedBot", Vector3.new(5.1, 0.08, 0.14), screenCf * CFrame.new(0, -1.76, -0.18), C.SKY, Enum.Material.Neon, nil, false)
+	for idx, kx in { -1.2, 0, 1.2 } do
+		ArchKit.MakePart(L.micro, `PSKeyTile_{idx}`, Vector3.new(0.85, 0.06, 0.52), deckCf * CFrame.new(kx, 0.16, -0.10), if idx == 2 then C.CYAN else C.SKY, Enum.Material.Neon, nil, false)
+	end
+	ArchKit.AttachPointLight(ledTop, C.CYAN, 0.9, 18)
+	ArchKit.AddSign(plinth, "PRIVATE SERVER PRO · Press P", C.CYAN, 7.6)
+
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "PrivateServerScreenGui"
+	sg.Face = Enum.NormalId.Front
+	sg.CanvasSize = Vector2.new(640, 360)
+	sg.LightInfluence = 0.12
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = C.SLATE_DARK
+	bg.BorderSizePixel = 0
+	bg.Parent = sg
+
+	local accentBar = Instance.new("Frame")
+	accentBar.Size = UDim2.new(1, 0, 0, 10)
+	accentBar.BackgroundColor3 = C.CYAN
+	accentBar.BorderSizePixel = 0
+	accentBar.Parent = bg
+
+	local heading = Instance.new("TextLabel")
+	heading.Size = UDim2.new(1, -32, 0, 90)
+	heading.Position = UDim2.fromOffset(16, 26)
+	heading.BackgroundTransparency = 1
+	heading.Font = Enum.Font.GothamBlack
+	heading.Text = "PRIVATE SERVER PRO"
+	heading.TextColor3 = C.CYAN
+	heading.TextScaled = true
+	heading.Parent = bg
+
+	local body = Instance.new("TextLabel")
+	body.Size = UDim2.new(1, -40, 1, -138)
+	body.Position = UDim2.fromOffset(20, 122)
+	body.BackgroundTransparency = 1
+	body.Font = Enum.Font.GothamBold
+	body.Text = "CUSTOM HP · GRAVITY · SPEED\nINFINITE AMMO · BIG HEAD MODE\nPRESS [P] TO CONFIGURE"
+	body.TextColor3 = Color3.fromRGB(232, 240, 252)
+	body.TextSize = 26
+	body.TextWrapped = true
+	body.Parent = bg
+
+	sg.Parent = screenBody
+	return plinth :: BasePart
+end
+
+-- ============================================================================
+-- VIP HOLO ARCHWAY & SOLAR GOLD AURA PODIUM (EAST PROMENADE BY LEADERBOARDS)
+-- ============================================================================
+
+local function buildVipLoungeArch(L: ArchKit.ArchLayers): ()
+	local center = Vector3.new(66, 0, 32)
+
+	-- PrimaryFrame: 2-tier VIP Aura Podium, twin grand archway piers & spanning lintel
+	ArchKit.MakePart(L.primary, "VipPodiumBase", Vector3.new(16.4, 0.65, 18.4), CFrame.new(center + Vector3.new(0, 0.325, 0)), C.SLATE, Enum.Material.Metal)
+	local podiumCrown = ArchKit.MakePart(L.primary, "VipAuraPodium", Vector3.new(12.8, 0.45, 13.6), CFrame.new(center + Vector3.new(0, 0.875, 0)), C.MARBLE, Enum.Material.Marble)
+	CollectionService:AddTag(podiumCrown, "VipLoungePodium")
+
+	for _, side in { -1, 1 } do
+		local pz = center.Z + side * 8.2
+		ArchKit.MakePart(L.primary, `VipArchPier_{side}`, Vector3.new(3.2, 16.5, 3.2), CFrame.new(center.X, 8.8, pz), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `VipPierPlinth_{side}`, Vector3.new(4.2, 1.8, 4.2), CFrame.new(center.X, 1.55, pz), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(L.sub, `VipPierCapital_{side}`, Vector3.new(4.4, 1.4, 4.4), CFrame.new(center.X, 16.0, pz), C.CONCRETE, Enum.Material.SmoothPlastic)
+		-- MechanicalJoinery: Collar straps & diagonal soffit knee-braces
+		ArchKit.MakePart(L.joinery, `VipCollarLow_{side}`, Vector3.new(3.5, 0.32, 3.5), CFrame.new(center.X, 6.5, pz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.joinery, `VipCollarHigh_{side}`, Vector3.new(3.5, 0.32, 3.5), CFrame.new(center.X, 11.8, pz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(
+			L.joinery,
+			`VipSoffitBrace_{side}`,
+			Vector3.new(1.2, 0.55, 4.0),
+			CFrame.new(center.X, 14.9, center.Z + side * 5.8) * CFrame.Angles(math.rad(side * 42), 0, 0),
+			C.TITANIUM,
+			Enum.Material.Metal,
+			nil,
+			false
+		)
+		-- SurfaceMicroDetails: Vertical Solar Gold light inlays on inner & west pier faces
+		ArchKit.MakePart(L.micro, `VipPierGlowW_{side}`, Vector3.new(0.20, 12.8, 0.24), CFrame.new(center.X - 1.62, 8.8, pz), C.GOLD, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `VipPierGlowIn_{side}`, Vector3.new(0.24, 12.8, 0.20), CFrame.new(center.X, 8.8, pz - side * 1.62), C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	ArchKit.MakePart(L.primary, "VipArchLintel", Vector3.new(4.2, 2.4, 20.6), CFrame.new(center.X, 17.6, center.Z), C.CONCRETE, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.sub, "VipArchCrownFrieze", Vector3.new(4.8, 1.0, 21.8), CFrame.new(center.X, 19.25, center.Z), C.TITANIUM, Enum.Material.Metal)
+	local keystone = ArchKit.MakePart(L.sub, "VipArchKeystone", Vector3.new(3.6, 2.1, 5.4), CFrame.new(center.X, 20.2, center.Z), C.SLATE_DARK, Enum.Material.Metal)
+
+	-- Approach steps & flanking smoked glass privacy rails
+	for _, sx in { -8.6, 8.6 } do
+		ArchKit.MakePart(L.sub, `VipStep_{sx}`, Vector3.new(1.6, 0.34, 10.6), CFrame.new(center.X + sx, 0.17, center.Z), C.SLATE_MID, Enum.Material.Concrete)
+	end
+	for _, gx in { -5.4, 5.4 } do
+		for _, gz in { -6.0, 6.0 } do
+			ArchKit.MakePart(L.sub, `VipGlassFin_{gx}_{gz}`, Vector3.new(2.8, 2.4, 0.20), CFrame.new(center.X + gx, 2.3, center.Z + gz), C.GLASS, Enum.Material.Glass, 0.45, false)
+			ArchKit.MakePart(L.joinery, `VipAnchorCap_{gx}_{gz}`, Vector3.new(0.65, 0.22, 0.65), CFrame.new(center.X + gx * 1.38, 0.72, center.Z + gz * 1.42), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+
+	-- SurfaceMicroDetails: Solar Gold floor halo collar, central diamond crest, overhead soffit bar & warm aura light
+	ArchKit.MakePart(L.micro, "VipFloorHalo", Vector3.new(13.5, 0.14, 14.3), CFrame.new(center + Vector3.new(0, 0.72, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "VipCenterCrest", Vector3.new(5.4, 0.08, 5.4), CFrame.new(center + Vector3.new(0, 1.14, 0)) * CFrame.Angles(0, math.rad(45), 0), C.GOLD, Enum.Material.Neon, 0.15, false)
+	ArchKit.MakePart(L.micro, "VipKeystoneGlow", Vector3.new(3.8, 0.22, 4.8), CFrame.new(center.X, 21.32, center.Z), C.GOLD, Enum.Material.Neon, nil, false)
+	local soffitGlow = ArchKit.MakePart(L.micro, "VipSoffitBar", Vector3.new(1.2, 0.22, 13.4), CFrame.new(center.X, 16.32, center.Z), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(soffitGlow, C.GOLD, 1.35, 30)
+	ArchKit.AddSign(keystone, "VIP HOLO LOUNGE · 149 R$ · +20% COINS & XP", C.GOLD, 3.0)
+end
+
+-- ============================================================================
+-- INTERACTIVE HOLO AIM-TRAINER ARENA + FREE 52-WEAPON TRIAL ZONE
+-- ============================================================================
+
+local function buildAimTrainerArena(
+	L: ArchKit.ArchLayers,
+	rangeFolder: Folder
+): (BasePart, BasePart, TextLabel)
+	-- Invisible non-colliding TrainingZone covering entrance lane + full Shooting Range (Z in [-112, -45])
+	local trainingZone = Instance.new("Part")
+	trainingZone.Name = "TrainingZone"
+	trainingZone.Size = Vector3.new(104, 26, 67)
+	trainingZone.CFrame = CFrame.new(0, 13, -78.5)
+	trainingZone.Transparency = 1
+	trainingZone.CanCollide = false
+	trainingZone.CanQuery = false
+	trainingZone.CanTouch = false
+	trainingZone.Anchored = true
+	trainingZone.CastShadow = false
+	CollectionService:AddTag(trainingZone, "TrainingZone")
+	trainingZone.Parent = rangeFolder
+
+	-- Visual floor threshold & flanking entry pylons marking Free 52-Weapon Trial boundary
+	ArchKit.MakePart(L.micro, "TrainingZoneThreshold", Vector3.new(96, 0.10, 0.55), CFrame.new(0, 0.05, -45), C.MINT, Enum.Material.Neon, nil, false)
+	for _, px in { -48, 48 } do
+		ArchKit.MakePart(L.sub, `TrainingEntryPylon_{px}`, Vector3.new(2.0, 6.4, 2.0), CFrame.new(px, 3.2, -45), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `TrainingEntryCap_{px}`, Vector3.new(2.4, 0.45, 2.4), CFrame.new(px, 6.6, -45), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `TrainingEntryGlow_{px}`, Vector3.new(2.15, 4.6, 0.24), CFrame.new(px, 3.4, -44.0), C.MINT, Enum.Material.Neon, nil, false)
+	end
+
+	-- 3 Physical 4-Layer Aim-Trainer Mode Pads at Shooting Range Entrance (Gridshot / Tracking / Headshot)
+	local aimPadSpecs = {
+		{ name = "AimPad_Gridshot", drillMode = "Gridshot", pos = Vector3.new(-18, 0.35, -51.5), color = C.CYAN, title = "GRIDSHOT 30s\nStep to Start" },
+		{ name = "AimPad_Tracking", drillMode = "Tracking", pos = Vector3.new(0, 0.35, -51.5), color = C.MINT, title = "TRACKING 30s\nStep to Start" },
+		{ name = "AimPad_Headshot", drillMode = "Headshot", pos = Vector3.new(18, 0.35, -51.5), color = C.AMBER, title = "HEADSHOT 30s\nStep to Start" },
+	}
+	for _, spec in aimPadSpecs do
+		local padBase = ArchKit.MakePart(L.sub, spec.name, Vector3.new(9.6, 0.70, 7.6), CFrame.new(spec.pos), C.SLATE, Enum.Material.Metal)
+		padBase:SetAttribute("DrillMode", spec.drillMode)
+		CollectionService:AddTag(padBase, "AimTrainerPad")
+
+		ArchKit.MakePart(L.sub, `{spec.name}_Deck`, Vector3.new(8.6, 0.16, 6.6), CFrame.new(spec.pos + Vector3.new(0, 0.36, 0)), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+		for _, bx in { -4.4, 4.4 } do
+			for _, bz in { -3.4, 3.4 } do
+				ArchKit.MakePart(L.joinery, `{spec.name}_Pin_{bx}_{bz}`, Vector3.new(0.65, 0.95, 0.65), CFrame.new(spec.pos + Vector3.new(bx, 0.20, bz)), C.TITANIUM, Enum.Material.Metal, nil, false)
+			end
+		end
+		local padGlow = ArchKit.MakePart(L.micro, `{spec.name}_Glow`, Vector3.new(7.8, 0.14, 5.8), CFrame.new(spec.pos + Vector3.new(0, 0.45, 0)), spec.color, Enum.Material.Neon, 0.22, false)
+		ArchKit.AttachPointLight(padGlow, spec.color, 0.85, 14)
+		ArchKit.AddSign(padBase, spec.title, spec.color, 4.6)
+	end
+
+	-- 4-Layer Architectural Aim-Trainer Backwall Frame (flush against North Wall at Z = -112.2)
+	ArchKit.MakePart(L.primary, "AimBackwallPanel", Vector3.new(56, 20.4, 1.4), CFrame.new(0, 12.6, -112.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	for _, wx in { -29.6, 29.6 } do
+		ArchKit.MakePart(L.primary, `AimBackwallPier_{wx}`, Vector3.new(3.2, 22.8, 3.4), CFrame.new(wx, 12.6, -111.5), C.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.joinery, `AimBackwallTrim_{wx}`, Vector3.new(0.35, 22.2, 3.7), CFrame.new(wx, 12.6, -111.5), C.TITANIUM, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.sub, "AimBackwallRailTop", Vector3.new(58, 1.2, 2.4), CFrame.new(0, 22.8, -111.4), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "AimBackwallRailBot", Vector3.new(58, 1.2, 2.4), CFrame.new(0, 2.4, -111.4), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "AimBackwallHood", Vector3.new(58, 0.85, 4.4), CFrame.new(0, 23.6, -109.7), C.SLATE_MID, Enum.Material.Metal)
+	for _, mx in { -16, 0, 16 } do
+		ArchKit.MakePart(L.sub, `AimGridMullion_{mx}`, Vector3.new(0.42, 19.2, 0.42), CFrame.new(mx, 12.6, -111.35), C.SLATE_MID, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.joinery, "AimGridHorizBar", Vector3.new(54.8, 0.36, 0.36), CFrame.new(0, 12.6, -111.35), C.TITANIUM, Enum.Material.Metal, nil, false)
+	for _, gx in { -27.2, 27.2 } do
+		for _, gy in { 3.5, 21.7 } do
+			ArchKit.MakePart(L.joinery, `AimGusset_{gx}_{gy}`, Vector3.new(1.8, 1.8, 1.6), CFrame.new(gx, gy, -111.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	-- SurfaceMicroDetails: Calibrated 48x18 Holo-Cyan target-zone perimeter & overhead wash light
+	ArchKit.MakePart(L.micro, "AimFrameTop", Vector3.new(48.6, 0.22, 0.22), CFrame.new(0, 21.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameBot", Vector3.new(48.6, 0.22, 0.22), CFrame.new(0, 3.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameL", Vector3.new(0.22, 18.2, 0.22), CFrame.new(-24.2, 12.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameR", Vector3.new(0.22, 18.2, 0.22), CFrame.new(24.2, 12.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	local hoodWash = ArchKit.MakePart(L.micro, "AimHoodLight", Vector3.new(42, 0.20, 0.45), CFrame.new(0, 23.1, -108.4), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(hoodWash, C.CYAN, 0.95, 36)
+
+	-- Invisible non-colliding AimTrainerBounds volume (48 x 18 x 14 studs facing player lane)
+	local aimTrainerBounds = Instance.new("Part")
+	aimTrainerBounds.Name = "AimTrainerBounds"
+	aimTrainerBounds.Size = Vector3.new(48, 18, 14)
+	aimTrainerBounds.CFrame = CFrame.new(0, 13.0, -96.0)
+	aimTrainerBounds.Transparency = 1
+	aimTrainerBounds.CanCollide = false
+	aimTrainerBounds.CanQuery = false
+	aimTrainerBounds.CanTouch = false
+	aimTrainerBounds.Anchored = true
+	aimTrainerBounds.CastShadow = false
+	CollectionService:AddTag(aimTrainerBounds, "AimTrainerBounds")
+	aimTrainerBounds.Parent = rangeFolder
+
+	-- 4-Layer Overhead Live Aim-Trainer Scoreboard Display facing player lane (+Z = NormalId.Back)
+	local boardChassis = ArchKit.MakePart(L.primary, "AimScoreboardBody", Vector3.new(36, 5.4, 1.5), CFrame.new(0, 26.8, -110.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.joinery, "AimScoreClampL", Vector3.new(1.2, 6.0, 2.1), CFrame.new(-18.6, 26.8, -110.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "AimScoreClampR", Vector3.new(1.2, 6.0, 2.1), CFrame.new(18.6, 26.8, -110.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.sub, "AimScoreCrown", Vector3.new(38.4, 0.75, 2.2), CFrame.new(0, 29.85, -110.2), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+	local boardGlow = ArchKit.MakePart(L.micro, "AimScoreGlow", Vector3.new(36.4, 0.24, 0.32), CFrame.new(0, 30.35, -109.5), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(boardGlow, C.CYAN, 0.85, 22)
+
+	local scoreGui = Instance.new("SurfaceGui")
+	scoreGui.Name = "AimTrainerScoreGui"
+	scoreGui.Face = Enum.NormalId.Back
+	scoreGui.CanvasSize = Vector2.new(1280, 220)
+	scoreGui.LightInfluence = 0.12
+
+	local scoreBg = Instance.new("Frame")
+	scoreBg.Size = UDim2.fromScale(1, 1)
+	scoreBg.BackgroundColor3 = C.SLATE_DARK
+	scoreBg.BorderSizePixel = 0
+	scoreBg.Parent = scoreGui
+
+	local scoreStripe = Instance.new("Frame")
+	scoreStripe.Size = UDim2.new(1, 0, 0, 8)
+	scoreStripe.BackgroundColor3 = C.CYAN
+	scoreStripe.BorderSizePixel = 0
+	scoreStripe.Parent = scoreBg
+
+	local scoreLabel = Instance.new("TextLabel")
+	scoreLabel.Name = "ScoreReadout"
+	scoreLabel.Size = UDim2.new(1, -48, 1, -28)
+	scoreLabel.Position = UDim2.fromOffset(24, 18)
+	scoreLabel.BackgroundTransparency = 1
+	scoreLabel.Font = Enum.Font.GothamBlack
+	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 52-WEAPON TRIAL ACTIVE INSIDE RANGE"
+	scoreLabel.TextColor3 = Color3.fromRGB(236, 244, 255)
+	scoreLabel.TextScaled = true
+	scoreLabel.Parent = scoreBg
+
+	scoreGui.Parent = boardChassis
+	return trainingZone :: BasePart, aimTrainerBounds :: BasePart, scoreLabel
+end
+
+-- ============================================================================
+-- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, AIM-TRAINER, VIP)
+-- ============================================================================
+
+local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel)
 	local lobby = Instance.new("Folder")
 	lobby.Name = "Lobby"
 	lobby.Parent = world
@@ -306,31 +590,38 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		})
 	end
 
-	-- Upgraded Multi-Tier Shooting Range (4 live 150 HP Static & Patrolling Practice Bots)
+	-- Private Server Pro Console Plinth near Spawn + VIP Holo Archway & Aura Podium
+	buildPrivateServerConsole(L)
+	buildVipLoungeArch(L)
+
+	-- Upgraded Interactive Holo Aim-Trainer Zone + Multi-Tier Shooting Range (4 live 150 HP Bots)
 	local rangeFolder = Instance.new("Folder")
 	rangeFolder.Name = "ShootingRange"
 	rangeFolder.Parent = lobby
 	ArchKit.AddCoverBarricade(L, "RangeCounter", CFrame.new(0, 1.8, -58), Vector3.new(82, 3.6, 2.2), C.CYAN)
-	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(28, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
-	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE · TEST ALL 52 WEAPONS · 150 HP", C.CYAN, 2.8)
+	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(34, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 52-WEAPON TRIAL", C.CYAN, 2.8)
+
+	local trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildAimTrainerArena(L, rangeFolder)
 
 	for idx, dz in { -74, -88, -102 } do
 		ArchKit.MakePart(L.micro, `RangeMarker_{idx}`, Vector3.new(74, 0.10, 0.55), CFrame.new(0, 0.05, dz), C.AMBER, Enum.Material.Neon, nil, false)
 	end
 	ArchKit.MakePart(L.sub, "RangeFarTier", Vector3.new(76, 3.2, 14), CFrame.new(0, 1.6, -104), C.SLATE_MID, Enum.Material.Concrete)
 
-	local botNear = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-26, 3.5, -74), "RangeBot_NearStatic")
-	local botMidL = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-10, 3.5, -88), "RangeBot_MidStrafe")
-	botMidL:SetAttribute("PatrolRange", 14)
+	-- Flank lanes host 4 armored 150 HP bots while center 48x18 gallery stays unobstructed for Aim-Trainer drills
+	local botNear = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-34, 3.5, -74), "RangeBot_NearStatic")
+	local botMidL = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-32, 3.5, -88), "RangeBot_MidStrafe")
+	botMidL:SetAttribute("PatrolRange", 8)
 	botMidL:SetAttribute("PatrolSpeed", 9)
 
-	local botMidR = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(24, 3.5, -78), "RangeBot_NearStrafe")
-	botMidR:SetAttribute("PatrolRange", 12)
+	local botMidR = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(32, 3.5, -78), "RangeBot_NearStrafe")
+	botMidR:SetAttribute("PatrolRange", 8)
 	botMidR:SetAttribute("PatrolSpeed", 11)
 
-	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(0, 6.7, -104), "RangeBot_FarSniper")
+	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(34, 6.7, -104), "RangeBot_FarSniper")
 
-	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis
+	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel
 end
 
 -- ============================================================================
@@ -349,7 +640,7 @@ function WorldBuilder.BuildAll(): WorldData
 	world.Name = "RisevalsWorld"
 	world.Parent = Workspace
 
-	local lobbySpawn, pads, rangeBots, leaderboardGuis = buildLobby(world)
+	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildLobby(world)
 
 	local arenas: { [string]: ArenaRef } = {}
 	for _, mapDef in MapRegistry.AllArenas do
@@ -370,6 +661,9 @@ function WorldBuilder.BuildAll(): WorldData
 		leaderboardGui = leaderboardGuis.wins,
 		leaderboardGuis = leaderboardGuis,
 		lightingEffects = lightingEffects,
+		trainingZone = trainingZone,
+		aimTrainerBounds = aimTrainerBounds,
+		aimTrainerScoreLabel = aimTrainerScoreLabel,
 	}
 end
 

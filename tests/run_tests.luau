@@ -9,6 +9,7 @@ local EventsTasksConfig = require("../src/shared/EventsTasksConfig")
 local GameConfig = require("../src/shared/GameConfig")
 local Localization = require("../src/shared/Localization")
 local MapRegistry = require("../src/shared/MapRegistry")
+local MonetizationConfig = require("../src/shared/MonetizationConfig")
 local RankedConfig = require("../src/shared/RankedConfig")
 local SkinsWrapsConfig = require("../src/shared/SkinsWrapsConfig")
 local WeaponConfig = require("../src/shared/WeaponConfig")
@@ -76,13 +77,17 @@ for _, w in allWeapons do
 	assert(fs.isFile(w.glbPath), `Missing Blender GLB file: {w.glbPath}`)
 end
 
--- 2. Verify Compliance & Schema v3
-assertEq(GameConfig.schemaVersion, 3, "Profile schemaVersion must be 3")
+-- 2. Verify Compliance & Schema v4
+assertEq(GameConfig.schemaVersion, 4, "Profile schemaVersion must be 4")
 assertEq(GameConfig.hasPaidRandomItems, false, "ZERO paid random boxes in GameConfig")
 assertEq(SkinsWrapsConfig.hasPaidRandomItems, false, "ZERO paid random boxes in SkinsWrapsConfig")
+assertEq(MonetizationConfig.hasPaidRandomItems, false, "ZERO paid random boxes in MonetizationConfig")
 assertEq(GameConfig.bloodlessHoloSport, true, "Bloodless Holo-Sport flag enabled")
 assertEq(GameConfig.maxHp, 150, "Duel HP = 150")
 assertEq(GameConfig.arcadeMaxHp, 100, "Arcade HP = 100")
+assertEq(GameConfig.aimTrainerDurationSec, 30, "Aim-Trainer drill duration = 30s")
+assertEq(GameConfig.freePresetSlots, 3, "Free Loadout Presets = 3")
+assertEq(GameConfig.vipPresetSlots, 5, "VIP Loadout Presets = 5")
 
 -- 3. Verify ALL 18 Competitive Maps + Spleef LTM Arena (0 AABB Overlaps!)
 assertEq(#MapRegistry.Maps, 18, "Must define all 18 competitive maps")
@@ -194,10 +199,96 @@ for _, r in RankedConfig.Tiers do
 	assert(vi[r.nameKey] ~= nil and en[r.nameKey] ~= nil, `Missing localization for rank {r.id}`)
 end
 
+-- 9b. Verify Wave-3 Monetization, Receipt Idempotency, Private Server Bounds, Presets & Aim-Trainer Math
+assertEq(#MonetizationConfig.GamePassOrder, 2, "2 transparent GamePasses configured")
+assertEq(#MonetizationConfig.DevProductOrder, 5, "5 transparent Developer Products configured")
+assertEq(MonetizationConfig.GetGamePassByProductId(0), nil, "ProductId 0 must never resolve a GamePass")
+assertEq(MonetizationConfig.GetDevProductByProductId(0), nil, "ProductId 0 must never resolve a DevProduct")
+assertEq(MonetizationConfig.GetGamePassByProductId(0 / 0), nil, "NaN ProductId rejected")
+assertEq(MonetizationConfig.GetDevProductByProductId(-5), nil, "Negative ProductId rejected")
+
+for _, gpKey in MonetizationConfig.GamePassOrder do
+	local gp = MonetizationConfig.GamePasses[gpKey]
+	assert(gp.robuxPrice >= 19 and gp.robuxPrice <= 199, `GamePass {gpKey} price out of 19-199 R$ range`)
+	assert(vi[gp.nameKey] ~= nil and en[gp.nameKey] ~= nil, `Missing VI/EN nameKey for GamePass {gpKey}`)
+	assert(vi[gp.descKey] ~= nil and en[gp.descKey] ~= nil, `Missing VI/EN descKey for GamePass {gpKey}`)
+end
+for _, dpKey in MonetizationConfig.DevProductOrder do
+	local dp = MonetizationConfig.DevProducts[dpKey]
+	assert(dp.robuxPrice >= 19 and dp.robuxPrice <= 199, `DevProduct {dpKey} price out of 19-199 R$ range`)
+	assert(vi[dp.nameKey] ~= nil and en[dp.nameKey] ~= nil, `Missing VI/EN nameKey for DevProduct {dpKey}`)
+	assert(vi[dp.descKey] ~= nil and en[dp.descKey] ~= nil, `Missing VI/EN descKey for DevProduct {dpKey}`)
+	for _, sid in dp.bundleSkins do
+		assert(SkinsWrapsConfig.SkinsById[sid] ~= nil, `Invalid starter bundle skin: {sid}`)
+	end
+	for _, wid in dp.bundleWraps do
+		assert(SkinsWrapsConfig.WrapsById[wid] ~= nil, `Invalid starter bundle wrap: {wid}`)
+	end
+	for _, cid in dp.bundleCharms do
+		assert(SkinsWrapsConfig.CharmsById[cid] ~= nil, `Invalid starter bundle charm: {cid}`)
+	end
+end
+
+-- Receipt deduplication & bounded ring buffer
+local hist: { string } = {}
+assertEq(MonetizationConfig.IsReceiptAlreadyProcessed(hist, "tx_001"), false, "Fresh receipt not processed")
+hist = MonetizationConfig.RecordReceiptId(hist, "tx_001", 3)
+assertEq(MonetizationConfig.IsReceiptAlreadyProcessed(hist, "tx_001"), true, "Recorded receipt detected as processed")
+hist = MonetizationConfig.RecordReceiptId(hist, "tx_001", 3)
+assertEq(#hist, 1, "Duplicate receipt insert stays idempotent")
+hist = MonetizationConfig.RecordReceiptId(hist, "tx_002", 3)
+hist = MonetizationConfig.RecordReceiptId(hist, "tx_003", 3)
+hist = MonetizationConfig.RecordReceiptId(hist, "tx_004", 3)
+assertEq(#hist, 3, "Receipt history ring buffer enforces cap")
+assertEq(MonetizationConfig.IsReceiptAlreadyProcessed(hist, "tx_001"), false, "Oldest receipt evicted when ring exceeds cap")
+assertEq(MonetizationConfig.IsReceiptAlreadyProcessed(hist, "tx_004"), true, "Newest receipt retained")
+
+-- Private Server Pro clamping & NaN/Inf sanitization
+local clampedHi = MonetizationConfig.ClampPrivateServerRules({
+	maxHp = 99999,
+	gravity = 9999,
+	speedMult = 50,
+	infiniteAmmo = true,
+	instantCooldowns = true,
+	bigHeadMode = true,
+	forcedMapId = "arena",
+})
+assertEq(clampedHi.maxHp, 300, "PrivateServer maxHp clamped <= 300")
+assertEq(clampedHi.gravity, 196.2, "PrivateServer gravity clamped <= 196.2")
+assertEq(clampedHi.speedMult, 2.0, "PrivateServer speedMult clamped <= 2.0")
+assertEq(clampedHi.infiniteAmmo, true, "PrivateServer infiniteAmmo preserved")
+assertEq(clampedHi.bigHeadMode, true, "PrivateServer bigHeadMode preserved")
+assertEq(clampedHi.forcedMapId, "arena", "PrivateServer forcedMapId preserved")
+
+local clampedBad = MonetizationConfig.ClampPrivateServerRules({
+	maxHp = 0 / 0,
+	gravity = -math.huge,
+	speedMult = 0.01,
+	forcedMapId = "",
+})
+assertEq(clampedBad.maxHp, 150, "PrivateServer NaN maxHp falls back to default 150")
+assertEq(clampedBad.gravity, 196.2, "PrivateServer -Inf gravity falls back to default 196.2")
+assertEq(clampedBad.speedMult, 0.7, "PrivateServer low speedMult clamped >= 0.7")
+assertEq(clampedBad.forcedMapId, nil, "PrivateServer empty forcedMapId resets to nil")
+
+-- 5 Loadout Presets (3 Free + 2 VIP)
+assertEq(MonetizationConfig.MaxPresetSlots(false), 3, "Non-VIP gets 3 presets")
+assertEq(MonetizationConfig.MaxPresetSlots(true), 5, "VIP gets 5 presets")
+assertEq(MonetizationConfig.IsPresetSlotAllowed(3, false), true, "Slot 3 allowed for free")
+assertEq(MonetizationConfig.IsPresetSlotAllowed(4, false), false, "Slot 4 locked for non-VIP")
+assertEq(MonetizationConfig.IsPresetSlotAllowed(5, true), true, "Slot 5 allowed for VIP")
+assertEq(MonetizationConfig.IsPresetSlotAllowed(0 / 0, true), false, "NaN slot rejected")
+
+-- Aim-Trainer accuracy math
+assertEq(MonetizationConfig.ComputeAimAccuracyPct(0, 0), 0, "0/0 aim accuracy = 0%")
+assertEq(MonetizationConfig.ComputeAimAccuracyPct(18, 20), 90, "18/20 aim accuracy = 90%")
+assertEq(MonetizationConfig.ComputeAimAccuracyPct(25, 20), 100, "Aim accuracy clamped <= 100%")
+assertEq(MonetizationConfig.ComputeAimAccuracyPct(0 / 0, 10), 0, "NaN aim accuracy safely returns 0%")
+
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 24, `Expected >= 24 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 36, `Expected >= 36 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -225,6 +316,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-2 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.Maps}+1 maps, {#SkinsWrapsConfig.Skins} skins, {#SkinsWrapsConfig.Wraps} wraps, {#SkinsWrapsConfig.Charms} charms, {#SkinsWrapsConfig.Finishers} finishers, {#SkinsWrapsConfig.Emotes} emotes, {#RankedConfig.Tiers} ranks, {#luauFiles} strict modules verified.`
+	`RISEVALS Wave-3 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.Maps}+1 maps, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#SkinsWrapsConfig.Skins} skins, {#SkinsWrapsConfig.Wraps} wraps, {#SkinsWrapsConfig.Charms} charms, {#SkinsWrapsConfig.Finishers} finishers, {#SkinsWrapsConfig.Emotes} emotes, {#RankedConfig.Tiers} ranks, {#luauFiles} strict modules verified.`
 )
 process.exit(0)

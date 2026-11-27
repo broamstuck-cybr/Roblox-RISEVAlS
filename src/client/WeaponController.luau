@@ -30,8 +30,11 @@ local Profile: ProfileLike? = nil
 local ActiveSlot: WeaponConfig.WeaponSlot = "Primary"
 local ForcedWeaponId: string? = nil
 local OverrideLoadout: WeaponConfig.Loadout? = nil
+local TrialLoadout: WeaponConfig.Loadout? = nil
 local IsRankedMatch = false
 local CooldownMult = 1.0
+local PrivateInfiniteAmmo = false
+local PrivateInstantCooldowns = false
 local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
@@ -60,9 +63,23 @@ function WeaponController.GetActiveSlot(): WeaponConfig.WeaponSlot
 	return ActiveSlot
 end
 
+function WeaponController.IsInfiniteAmmoMode(): boolean
+	return PrivateInfiniteAmmo
+end
+
+local function getEffectiveCooldownMult(): number
+	if PrivateInstantCooldowns then
+		return 0.05
+	end
+	return CooldownMult
+end
+
 function WeaponController.GetEffectiveLoadout(): WeaponConfig.Loadout
 	if OverrideLoadout ~= nil then
 		return OverrideLoadout
+	end
+	if TrialLoadout ~= nil then
+		return TrialLoadout
 	end
 	if Profile ~= nil then
 		return Profile.loadout
@@ -172,6 +189,7 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.ApplyLowGfx(newProfile.settings.lowGfx)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
+	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
 
 	if
 		prevSkin ~= newProfile.equippedSkin
@@ -240,7 +258,7 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 	if cam == nil then
 		return
 	end
-	local isInfinite = def.magSize <= 0
+	local isInfinite = def.magSize <= 0 or PrivateInfiniteAmmo
 	local box = LocalAmmo[def.id]
 	if not isInfinite then
 		if box == nil or box.mag <= 0 then
@@ -312,7 +330,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.ability == "Airblast" then
-		AbilityReadyAt[def.id] = now + def.abilityCooldown * CooldownMult
+		AbilityReadyAt[def.id] = now + def.abilityCooldown * getEffectiveCooldownMult()
 		Remotes.Get("FireWeapon"):FireServer({
 			origin = cam.CFrame.Position,
 			direction = cam.CFrame.LookVector,
@@ -353,7 +371,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Melee" then
-		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * CooldownMult
+		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
 		Remotes.Get("MeleeAction"):FireServer({ mode = "Ability", direction = cam.CFrame.LookVector })
 		if def.ability == "Dash" then
 			MovementController.TriggerScytheDash()
@@ -372,7 +390,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Utility" then
-		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * CooldownMult
+		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
 		Remotes.Get("ThrowUtility"):FireServer({ direction = cam.CFrame.LookVector })
 		ViewmodelController.PlayWeaponSound(def.soundCategory)
 		notifyChanged()
@@ -404,7 +422,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 			return
 		end
 		local box = LocalAmmo[def.id]
-		if def.magSize > 0 then
+		if def.magSize > 0 and not PrivateInfiniteAmmo then
 			if box == nil or box.mag <= 0 then
 				return
 			end
@@ -423,7 +441,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 
 	if def.fireMode == "Burst" then
 		local box = LocalAmmo[def.id]
-		if box == nil or box.mag <= 0 then
+		if not PrivateInfiniteAmmo and (box == nil or box.mag <= 0) then
 			WeaponController.Reload()
 			return
 		end
@@ -435,7 +453,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 					break
 				end
 				local b = LocalAmmo[def.id]
-				if b == nil or b.mag <= 0 then
+				if not PrivateInfiniteAmmo and (b == nil or b.mag <= 0) then
 					break
 				end
 				emitSingleShot(def, false, 1.0)
@@ -514,6 +532,67 @@ function WeaponController.Start()
 
 	WeaponController.ResetAmmo()
 	Remotes.Get("DeviceReport"):FireServer(if IsMobile then "Mobile" else "PC")
+
+	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local tl = payload.trialLoadout
+		local nextTrial: WeaponConfig.Loadout? = nil
+		if typeof(tl) == "table" then
+			local t = tl :: { [string]: unknown }
+			if
+				typeof(t.Primary) == "string"
+				and typeof(t.Secondary) == "string"
+				and typeof(t.Melee) == "string"
+				and typeof(t.Utility) == "string"
+			then
+				nextTrial = {
+					Primary = t.Primary,
+					Secondary = t.Secondary,
+					Melee = t.Melee,
+					Utility = t.Utility,
+				}
+			end
+		end
+
+		local changed = (TrialLoadout == nil) ~= (nextTrial == nil)
+		if not changed and TrialLoadout ~= nil and nextTrial ~= nil then
+			changed = TrialLoadout.Primary ~= nextTrial.Primary
+				or TrialLoadout.Secondary ~= nextTrial.Secondary
+				or TrialLoadout.Melee ~= nextTrial.Melee
+				or TrialLoadout.Utility ~= nextTrial.Utility
+		end
+		if changed then
+			TrialLoadout = nextTrial
+			if nextTrial ~= nil then
+				local ids = { nextTrial.Primary, nextTrial.Secondary, nextTrial.Melee, nextTrial.Utility }
+				for _, wid in ids do
+					local d = WeaponConfig.Get(wid)
+					if d ~= nil then
+						LocalAmmo[d.id] = { mag = d.magSize, reserve = d.reserveAmmo }
+					end
+				end
+			end
+			refreshEquippedVisuals()
+			notifyChanged()
+		end
+	end)
+
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local rules = payload.rules
+		if typeof(rules) == "table" then
+			local r = rules :: { [string]: unknown }
+			PrivateInfiniteAmmo = r.infiniteAmmo == true
+			PrivateInstantCooldowns = r.instantCooldowns == true
+			notifyChanged()
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
 		if gp then

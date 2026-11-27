@@ -4,6 +4,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -23,6 +24,9 @@ local CurrentWrapId = "none"
 local CurrentCharmId = "none"
 local RecoilZ = 0
 local RecoilPitch = 0
+local CamRecoilEnabled = true
+local CamRecoilTarget = 0
+local CamRecoilCurrent = 0
 local SwayX = 0
 local SwayY = 0
 local BobTime = 0
@@ -73,9 +77,71 @@ function ViewmodelController.SetAds(active: boolean)
 	IsAds = active
 end
 
+function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
+	CamRecoilEnabled = enabled
+end
+
 function ViewmodelController.KickRecoil(amount: number)
 	RecoilZ = math.min(0.65, RecoilZ + amount * 0.14)
 	RecoilPitch = math.min(14, RecoilPitch + amount * 2.8)
+	if CamRecoilEnabled then
+		CamRecoilTarget = math.min(0.06, CamRecoilTarget + amount * 0.0085)
+	end
+end
+
+function ViewmodelController.SpawnDamageNumber(
+	worldPos: Vector3,
+	damage: number,
+	isHeadshot: boolean,
+	isBackstab: boolean,
+	isSpecial: boolean
+)
+	local rounded = math.floor(damage + 0.5)
+	local anchor = Instance.new("Part")
+	anchor.Name = "HoloDmgPop"
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = worldPos + Vector3.new((math.random() - 0.5) * 0.9, 0.9, (math.random() - 0.5) * 0.9)
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = Workspace
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(78, 30)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.MaxDistance = 240
+	bb.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.Text = if isSpecial and rounded <= 0
+		then "BLK"
+		elseif isHeadshot or isBackstab then `-{rounded}!`
+		else `-{rounded}`
+	lbl.TextColor3 = if isBackstab
+		then Color3.fromRGB(255, 84, 68)
+		elseif isHeadshot then Color3.fromRGB(255, 196, 36)
+		elseif isSpecial then Color3.fromRGB(0, 229, 255)
+		else Color3.fromRGB(244, 247, 252)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(10, 14, 22)
+	stroke.Thickness = 2
+	stroke.Parent = lbl
+	lbl.Parent = bb
+
+	local rise = TweenService:Create(
+		anchor,
+		TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
+	)
+	rise:Play()
+	Debris:AddItem(anchor, 0.62)
 end
 
 function ViewmodelController.PlayReloadAnim(duration: number)
@@ -258,6 +324,16 @@ function ViewmodelController.Start()
 
 		RecoilZ += (0 - RecoilZ) * math.min(1, dt * 16)
 		RecoilPitch += (0 - RecoilPitch) * math.min(1, dt * 14)
+
+		-- Smooth differential camera recoil kick & spring return without locking player aim
+		local prevCamPitch = CamRecoilCurrent
+		CamRecoilTarget += (0 - CamRecoilTarget) * math.min(1, dt * 11)
+		CamRecoilCurrent += (CamRecoilTarget - CamRecoilCurrent) * math.min(1, dt * 24)
+		local deltaPitch = CamRecoilCurrent - prevCamPitch
+		if math.abs(deltaPitch) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, 0)
+		end
+
 		EquipAnim = math.min(1, EquipAnim + dt * 6)
 		SwingAnim = math.max(0, SwingAnim - dt * 5)
 

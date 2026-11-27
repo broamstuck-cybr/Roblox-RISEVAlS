@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
@@ -203,8 +204,8 @@ function ShopService.Start()
 		end
 	end)
 
-	-- 30-Tier Deterministic Season Pass Claim
-	Remotes.Get("PassClaim").OnServerEvent:Connect(function(player: Player, tierRaw: unknown)
+	-- 30-Tier Deterministic Season Pass Claim (Free + Premium Track)
+	Remotes.Get("PassClaim").OnServerEvent:Connect(function(player: Player, tierRaw: unknown, trackRaw: unknown)
 		if not allowShopRequest(player) or not isFiniteNumber(tierRaw) then
 			return
 		end
@@ -214,11 +215,26 @@ function ShopService.Start()
 		end
 		local tier = math.floor(tierRaw :: number)
 		local key = tostring(tier)
-		if tier < 1 or tier > #SkinsWrapsConfig.SeasonPass or profile.claimedPassTiers[key] then
+		if tier < 1 or tier > #SkinsWrapsConfig.SeasonPass then
 			return
 		end
 		local def = SkinsWrapsConfig.SeasonPass[tier]
 		if profile.seasonXp < def.xpRequired then
+			return
+		end
+
+		if trackRaw == "Premium" then
+			if not profile.hasSeasonPassPremium or profile.claimedPremiumPassTiers[key] then
+				return
+			end
+			profile.claimedPremiumPassTiers[key] = true
+			local bonusCoins = if tier % 10 == 0 then 300 else 150
+			local bonusKeys = if tier % 5 == 0 then 5 else 3
+			DataService.GrantRewards(player, bonusKeys, bonusCoins, 0, 0, 0)
+			return
+		end
+
+		if profile.claimedPassTiers[key] then
 			return
 		end
 		profile.claimedPassTiers[key] = true
@@ -240,6 +256,61 @@ function ShopService.Start()
 			DataService.Sync(player)
 		elseif def.rewardType == "emote" and def.rewardItemId ~= nil then
 			profile.unlockedEmotes[def.rewardItemId] = true
+			DataService.Sync(player)
+		end
+	end)
+
+	-- 5 Loadout Presets (3 Free + 2 VIP) Save / 1-Click Load
+	Remotes.Get("PresetAction").OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
+		if not allowShopRequest(player) or typeof(rawPayload) ~= "table" then
+			return
+		end
+		local profile = DataService.Get(player)
+		if profile == nil then
+			return
+		end
+		local payload = rawPayload :: { [string]: unknown }
+		local action = payload.action
+		local slotRaw = payload.slotIndex
+		if typeof(action) ~= "string" or not isFiniteNumber(slotRaw) then
+			return
+		end
+		local slotIdx = math.floor(slotRaw :: number)
+		if not MonetizationConfig.IsPresetSlotAllowed(slotIdx, profile.hasVip) then
+			Remotes.Get("MonetizationNotice"):FireClient(player, { code = "preset_vip_locked" })
+			return
+		end
+
+		if action == "Save" then
+			profile.presets[slotIdx] = {
+				Primary = profile.loadout.Primary,
+				Secondary = profile.loadout.Secondary,
+				Melee = profile.loadout.Melee,
+				Utility = profile.loadout.Utility,
+			}
+			DataService.Sync(player)
+		elseif action == "Load" then
+			local preset = profile.presets[slotIdx]
+			if preset == nil then
+				return
+			end
+			local pDef = WeaponConfig.Get(preset.Primary)
+			local sDef = WeaponConfig.Get(preset.Secondary)
+			local mDef = WeaponConfig.Get(preset.Melee)
+			local uDef = WeaponConfig.Get(preset.Utility)
+			profile.loadout.Primary = if pDef ~= nil and pDef.slot == "Primary" and profile.unlockedWeapons[preset.Primary]
+				then preset.Primary
+				else WeaponConfig.DefaultLoadout.Primary
+			profile.loadout.Secondary = if sDef ~= nil and sDef.slot == "Secondary" and profile.unlockedWeapons[preset.Secondary]
+				then preset.Secondary
+				else WeaponConfig.DefaultLoadout.Secondary
+			profile.loadout.Melee = if mDef ~= nil and mDef.slot == "Melee" and profile.unlockedWeapons[preset.Melee]
+				then preset.Melee
+				else WeaponConfig.DefaultLoadout.Melee
+			profile.loadout.Utility = if uDef ~= nil and uDef.slot == "Utility" and profile.unlockedWeapons[preset.Utility]
+				then preset.Utility
+				else WeaponConfig.DefaultLoadout.Utility
+			CombatService.ResetLoadoutAmmo(player)
 			DataService.Sync(player)
 		end
 	end)

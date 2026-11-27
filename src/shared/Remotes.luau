@@ -28,6 +28,14 @@ local EVENT_NAMES: { string } = {
 	"ProfileSync",
 	"DeviceReport",
 	"GrappleImpulse",
+	"RequestPurchase",
+	"MonetizationNotice",
+	"PrivateServerUpdate",
+	"TrainingUpdate",
+	"TrainingAction",
+	"DamageBreakdown",
+	"DamageTaken",
+	"PresetAction",
 }
 
 local Remotes = {}

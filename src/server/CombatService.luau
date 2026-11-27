@@ -14,12 +14,15 @@ local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local DataService = require(script.Parent.DataService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
 local RollbackService = require(script.Parent.RollbackService)
+local TrainingService = require(script.Parent.TrainingService)
 
 export type PlayerCombatState = {
 	equippedSlot: WeaponConfig.WeaponSlot,
 	forcedWeaponId: string?,
 	overrideLoadout: WeaponConfig.Loadout?,
+	trialLoadout: WeaponConfig.Loadout?,
 	bannedWeapons: { [string]: boolean },
 	cooldownMultiplier: number,
 	ammo: { [string]: { mag: number, reserve: number } },
@@ -57,13 +60,33 @@ type TripmineRecord = {
 	expiresAt: number,
 }
 
+type IncomingDamageEntry = {
+	attackerName: string,
+	weaponId: string,
+	bodyHits: number,
+	headHits: number,
+	totalDamage: number,
+}
+
 local CombatService = {}
 local States: { [Player]: PlayerCombatState } = {}
+local IncomingDamageLog: { [Player]: { [string]: IncomingDamageEntry } } = {}
 local ActiveSolarZones: { SolarZoneRecord } = {}
 local ActiveTripmines: { TripmineRecord } = {}
 local OnEliminationCallback: ((attacker: Player, victim: Player?, victimName: string, weaponId: string, isHeadshot: boolean) -> ())? = nil
 local CanDamagePlayersCallback: ((attacker: Player, victim: Player) -> boolean)? = nil
 local Started = false
+
+local function getEffectiveCooldownMult(st: PlayerCombatState): number
+	if PrivateServerService.GetRules().instantCooldowns then
+		return 0.05
+	end
+	return st.cooldownMultiplier
+end
+
+local function hasInfiniteAmmo(weapon: WeaponConfig.WeaponDef): boolean
+	return weapon.magSize <= 0 or PrivateServerService.GetRules().infiniteAmmo
+end
 
 local function isFiniteNumber(v: unknown): boolean
 	return typeof(v) == "number" and v == v and math.abs(v) < math.huge
@@ -128,6 +151,28 @@ function CombatService.SetMatchModifiers(
 	end
 end
 
+function CombatService.SetTrainingTrialLoadout(player: Player, trialLoadout: WeaponConfig.Loadout?)
+	local st = States[player]
+	if st == nil then
+		return
+	end
+	st.trialLoadout = trialLoadout
+	st.reloadingUntil = 0
+	if trialLoadout ~= nil then
+		local ids = { trialLoadout.Primary, trialLoadout.Secondary, trialLoadout.Melee, trialLoadout.Utility }
+		for _, wid in ids do
+			local def = WeaponConfig.Get(wid)
+			if def ~= nil then
+				st.ammo[def.id] = { mag = def.magSize, reserve = def.reserveAmmo }
+			end
+		end
+	end
+end
+
+function CombatService.ResetDamageLog(player: Player)
+	IncomingDamageLog[player] = {}
+end
+
 function CombatService.ResetLoadoutAmmo(player: Player)
 	local profile = DataService.Get(player)
 	if profile == nil then
@@ -148,6 +193,7 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 		equippedSlot = "Primary",
 		forcedWeaponId = if existing ~= nil then existing.forcedWeaponId else nil,
 		overrideLoadout = if existing ~= nil then existing.overrideLoadout else nil,
+		trialLoadout = if existing ~= nil then existing.trialLoadout else nil,
 		bannedWeapons = if existing ~= nil then existing.bannedWeapons else {},
 		cooldownMultiplier = if existing ~= nil then existing.cooldownMultiplier else 1.0,
 		ammo = ammo,
@@ -172,6 +218,9 @@ end
 local function getActiveLoadout(player: Player, st: PlayerCombatState): WeaponConfig.Loadout
 	if st.overrideLoadout ~= nil then
 		return st.overrideLoadout
+	end
+	if st.trialLoadout ~= nil then
+		return st.trialLoadout
 	end
 	local profile = DataService.Get(player)
 	if profile ~= nil then
@@ -387,6 +436,58 @@ local function applyDamageToModel(
 	local prevHp = hum.Health
 	hum:TakeDamage(finalDamage)
 	local eliminated = prevHp > 0 and hum.Health <= 0
+
+	if victimPlayer ~= nil then
+		local roundedDmg = math.max(1, math.floor(finalDamage + 0.5))
+		local aChar = attacker.Character
+		local aHead = if aChar ~= nil then aChar:FindFirstChild("Head") else nil
+		local attackerPos = if aHead ~= nil and aHead:IsA("BasePart") then aHead.Position else hitPos
+		Remotes.Get("DamageTaken"):FireClient(victimPlayer, {
+			attackerPos = attackerPos,
+			damage = roundedDmg,
+			weaponId = weapon.id,
+		})
+
+		local log = IncomingDamageLog[victimPlayer]
+		if log == nil then
+			log = {}
+			IncomingDamageLog[victimPlayer] = log
+		end
+		local entryKey = `{attacker.UserId}_{weapon.id}`
+		local entry = log[entryKey]
+		if entry == nil then
+			entry = {
+				attackerName = attacker.Name,
+				weaponId = weapon.id,
+				bodyHits = 0,
+				headHits = 0,
+				totalDamage = 0,
+			}
+			log[entryKey] = entry
+		end
+		if isHeadshot then
+			entry.headHits += 1
+		else
+			entry.bodyHits += 1
+		end
+		entry.totalDamage += roundedDmg
+
+		if eliminated then
+			local rows: { IncomingDamageEntry } = {}
+			for _, rec in log do
+				table.insert(rows, rec)
+			end
+			table.sort(rows, function(a, b)
+				return a.totalDamage > b.totalDamage
+			end)
+			Remotes.Get("DamageBreakdown"):FireClient(victimPlayer, {
+				killer = attacker.Name,
+				weaponId = weapon.id,
+				entries = rows,
+			})
+			IncomingDamageLog[victimPlayer] = {}
+		end
+	end
 
 	Remotes.Get("HitFeedback"):FireClient(attacker, {
 		damage = finalDamage,
@@ -636,7 +737,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[weapon.id] = now + weapon.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[weapon.id] = now + weapon.abilityCooldown * getEffectiveCooldownMult(st)
 		local char = player.Character
 		local head = if char ~= nil then char:FindFirstChild("Head") else nil
 		if char ~= nil and head ~= nil and head:IsA("BasePart") then
@@ -667,7 +768,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 		return
 	end
 
-	local isInfinite = weapon.magSize <= 0
+	local isInfinite = hasInfiniteAmmo(weapon)
 	local ammoBox = st.ammo[weapon.id]
 	-- Gunblade transitions cleanly to blade slash when ammo is empty
 	if weapon.fireMode == "Gunblade" and ammoBox ~= nil and ammoBox.mag <= 0 then
@@ -729,6 +830,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 	end
 
 	st.lastFireTime = now
+	TrainingService.OnShotFired(player)
 	if weapon.fireMode == "Burst" then
 		st.burstRemaining = if st.burstRemaining <= 0 then math.max(0, weapon.burstCount - 1) else (st.burstRemaining - 1)
 	else
@@ -774,6 +876,17 @@ local function handleFire(player: Player, rawPayload: unknown)
 			end
 			Remotes.Get("CombatVfx"):FireAllClients({ kind = "Beam", startPos = curOrigin, endPos = res.Position, color = weapon.accentColor })
 			local hitPart = res.Instance
+			if hitPart:IsA("BasePart") and TrainingService.OnTargetHit(player, hitPart) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = weapon.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = weapon.id,
+				})
+				break
+			end
 			if hitPart:IsA("BasePart") and (breakTileIfTagged(hitPart) or damageCanisterOrConstruct(player, hitPart, weapon.damage, weapon)) then
 				break
 			end
@@ -836,6 +949,17 @@ local function handleFire(player: Player, rawPayload: unknown)
 			local hitPart = res.Instance
 			local dist = (res.Position - origin).Magnitude
 
+			if hitPart:IsA("BasePart") and TrainingService.OnTargetHit(player, hitPart) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = weapon.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = weapon.id,
+				})
+				continue
+			end
 			if weapon.ability == "SpleefBreak" and hitPart:IsA("BasePart") and breakTileIfTagged(hitPart) then
 				continue
 			end
@@ -951,7 +1075,7 @@ local function handleMelee(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[meleeDef.id] = now + meleeDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[meleeDef.id] = now + meleeDef.abilityCooldown * getEffectiveCooldownMult(st)
 
 		if meleeDef.ability == "Deflect" then
 			st.deflectUntil = now + meleeDef.abilityDuration
@@ -1036,6 +1160,17 @@ local function handleMelee(player: Player, rawPayload: unknown)
 	local res = Workspace:Raycast(head.Position, dir * meleeDef.rangeStuds, params)
 	if res ~= nil then
 		if res.Instance:IsA("BasePart") then
+			if TrainingService.OnTargetHit(player, res.Instance) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = meleeDef.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = meleeDef.id,
+				})
+				return
+			end
 			if breakTileIfTagged(res.Instance) or damageCanisterOrConstruct(player, res.Instance, meleeDef.damage, meleeDef) then
 				return
 			end
@@ -1127,10 +1262,10 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		rp.FilterDescendantsInstances = { char }
 		local res = Workspace:Raycast(head.Position, dir * utilDef.rangeStuds, rp)
 		if res == nil then
-			st.abilityReadyAt[utilDef.id] = now + utilDef.missCooldown * st.cooldownMultiplier
+			st.abilityReadyAt[utilDef.id] = now + utilDef.missCooldown * getEffectiveCooldownMult(st)
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * getEffectiveCooldownMult(st)
 		Remotes.Get("CombatVfx"):FireAllClients({ kind = "Grapple", startPos = head.Position, endPos = res.Position, color = utilDef.accentColor })
 
 		local targetModel = res.Instance:FindFirstAncestorOfClass("Model")
@@ -1166,7 +1301,7 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * getEffectiveCooldownMult(st)
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = { char }
@@ -1204,17 +1339,20 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 
 	-- 5. Charge-based Utilities (Medkit, War Horn, HoloDome, BouncePad, ChaosDice, Tripmine, Flashbang, Smoke, Solar, PulseOrb)
 	local ammoBox = st.ammo[utilDef.id]
+	local psRules = PrivateServerService.GetRules()
 	if utilDef.magSize > 0 then
-		if ammoBox == nil or ammoBox.mag <= 0 then
-			return
+		if not psRules.infiniteAmmo then
+			if ammoBox == nil or ammoBox.mag <= 0 then
+				return
+			end
+			ammoBox.mag -= 1
 		end
-		ammoBox.mag -= 1
 	else
 		local readyAt = st.abilityReadyAt[utilDef.id] or 0
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + math.max(1.5, utilDef.abilityCooldown) * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + math.max(1.5, utilDef.abilityCooldown) * getEffectiveCooldownMult(st)
 	end
 
 	if utilDef.ability == "NanoHeal" then
@@ -1526,6 +1664,7 @@ function CombatService.Start()
 			st.satchelPart:Destroy()
 		end
 		States[player] = nil
+		IncomingDamageLog[player] = nil
 	end)
 end
 

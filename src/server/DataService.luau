@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
@@ -36,6 +37,17 @@ export type CareerStats = {
 	matchesWon: number,
 }
 
+export type AimTrainerPB = {
+	Gridshot: number,
+	Tracking: number,
+	Headshot: number,
+}
+
+export type PendingGiftCredits = {
+	vip_pass: number,
+	season_pass_premium: number,
+}
+
 export type SessionLockInfo = {
 	sessionId: string,
 	acquiredAt: number,
@@ -52,6 +64,7 @@ export type PlayerProfile = {
 	seasonXp: number,
 	seasonTier: number,
 	claimedPassTiers: { [string]: boolean },
+	claimedPremiumPassTiers: { [string]: boolean },
 	loginStreak: number,
 	claimedLoginDays: { [string]: boolean },
 	wins: number,
@@ -64,6 +77,13 @@ export type PlayerProfile = {
 	rankedLosses: number,
 	rankedPlacements: number,
 	rankedShieldDay: number,
+	hasVip: boolean,
+	hasSeasonPassPremium: boolean,
+	streakShields: number,
+	pendingGiftCredits: PendingGiftCredits,
+	processedReceipts: { string },
+	presets: { WeaponConfig.Loadout },
+	aimTrainerPB: AimTrainerPB,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -88,7 +108,7 @@ export type PlayerProfile = {
 	_sessionLock: SessionLockInfo?,
 }
 
-local STORE_NAME = "RISEVALS_PROFILE_V3"
+local STORE_NAME = "RISEVALS_PROFILE_V4"
 local SESSION_ID = if game.JobId ~= "" then game.JobId else `Studio_{os.time()}_{math.random(1000, 9999)}`
 
 local LEGACY_SKIN_MAP: { [string]: string } = {
@@ -103,6 +123,7 @@ local DataService = {}
 local Profiles: { [Player]: PlayerProfile } = {}
 local ActiveLocks: { [Player]: boolean } = {}
 local Store: DataStore? = nil
+local ServerBoostMultiplier = 1.0
 local Started = false
 
 pcall(function()
@@ -138,6 +159,48 @@ local function computeSeasonTier(seasonXp: number): number
 	return best
 end
 
+local function cloneDefaultLoadout(): WeaponConfig.Loadout
+	return {
+		Primary = WeaponConfig.DefaultLoadout.Primary,
+		Secondary = WeaponConfig.DefaultLoadout.Secondary,
+		Melee = WeaponConfig.DefaultLoadout.Melee,
+		Utility = WeaponConfig.DefaultLoadout.Utility,
+	}
+end
+
+local function sanitizeLoadout(raw: unknown, unlocked: { [string]: boolean }): WeaponConfig.Loadout
+	local out = cloneDefaultLoadout()
+	if typeof(raw) ~= "table" then
+		return out
+	end
+	local sl = raw :: { [string]: unknown }
+	if typeof(sl.Primary) == "string" then
+		local w = WeaponConfig.Get(sl.Primary)
+		if w ~= nil and w.slot == "Primary" and unlocked[sl.Primary] then
+			out.Primary = sl.Primary
+		end
+	end
+	if typeof(sl.Secondary) == "string" then
+		local w = WeaponConfig.Get(sl.Secondary)
+		if w ~= nil and w.slot == "Secondary" and unlocked[sl.Secondary] then
+			out.Secondary = sl.Secondary
+		end
+	end
+	if typeof(sl.Melee) == "string" then
+		local w = WeaponConfig.Get(sl.Melee)
+		if w ~= nil and w.slot == "Melee" and unlocked[sl.Melee] then
+			out.Melee = sl.Melee
+		end
+	end
+	if typeof(sl.Utility) == "string" then
+		local w = WeaponConfig.Get(sl.Utility)
+		if w ~= nil and w.slot == "Utility" and unlocked[sl.Utility] then
+			out.Utility = sl.Utility
+		end
+	end
+	return out
+end
+
 local function makeDefaultProfile(nowUnix: number): PlayerProfile
 	local tasks: { [string]: TaskProgressState } = {}
 	for _, t in EventsTasksConfig.AllTasks do
@@ -154,6 +217,11 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		mapContracts[m.id] = { roundsWon = 0, claimedTiers = {} }
 	end
 
+	local presets: { WeaponConfig.Loadout } = {}
+	for _ = 1, GameConfig.vipPresetSlots do
+		table.insert(presets, cloneDefaultLoadout())
+	end
+
 	local dayIdx = getUtcDay(nowUnix)
 	local weekIdx = getUtcWeek(nowUnix)
 
@@ -167,6 +235,7 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		seasonXp = 0,
 		seasonTier = 0,
 		claimedPassTiers = {},
+		claimedPremiumPassTiers = {},
 		loginStreak = 1,
 		claimedLoginDays = {},
 		wins = 0,
@@ -179,6 +248,20 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		rankedLosses = 0,
 		rankedPlacements = 0,
 		rankedShieldDay = 0,
+		hasVip = false,
+		hasSeasonPassPremium = false,
+		streakShields = 0,
+		pendingGiftCredits = {
+			vip_pass = 0,
+			season_pass_premium = 0,
+		},
+		processedReceipts = {},
+		presets = presets,
+		aimTrainerPB = {
+			Gridshot = 0,
+			Tracking = 0,
+			Headshot = 0,
+		},
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -192,27 +275,12 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			aero_katana = true,
 			pulse_orb = true,
 		},
-		unlockedSkins = {
-			default_sport = true,
-		},
-		unlockedWraps = {
-			none = true,
-		},
-		unlockedCharms = {
-			none = true,
-		},
-		unlockedFinishers = {
-			holo_shatter = true,
-		},
-		unlockedEmotes = {
-			shoulder_brush = true,
-		},
-		loadout = {
-			Primary = WeaponConfig.DefaultLoadout.Primary,
-			Secondary = WeaponConfig.DefaultLoadout.Secondary,
-			Melee = WeaponConfig.DefaultLoadout.Melee,
-			Utility = WeaponConfig.DefaultLoadout.Utility,
-		},
+		unlockedSkins = { default_sport = true },
+		unlockedWraps = { none = true },
+		unlockedCharms = { none = true },
+		unlockedFinishers = { holo_shatter = true },
+		unlockedEmotes = { shoulder_brush = true },
+		loadout = cloneDefaultLoadout(),
 		equippedSkin = "default_sport",
 		equippedWrap = "none",
 		equippedCharm = "none",
@@ -232,6 +300,16 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			heartbeatAt = nowUnix,
 		},
 	}
+end
+
+function DataService.SetServerBoostMultiplier(mult: number)
+	if isFiniteNumber(mult) then
+		ServerBoostMultiplier = math.clamp(mult, 1.0, 2.0)
+	end
+end
+
+function DataService.GetServerBoostMultiplier(): number
+	return ServerBoostMultiplier
 end
 
 function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
@@ -260,10 +338,34 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.rankedLosses = readNonNegInt(src.rankedLosses, 0, 0)
 	def.rankedPlacements = readNonNegInt(src.rankedPlacements, 0, 0)
 	def.rankedShieldDay = readNonNegInt(src.rankedShieldDay, 0, 0)
+	def.hasVip = src.hasVip == true
+	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
+	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
 	def.dailyRushTokensEarned = readNonNegInt(src.dailyRushTokensEarned, 0, 0)
+
+	if typeof(src.pendingGiftCredits) == "table" then
+		local pg = src.pendingGiftCredits :: { [string]: unknown }
+		def.pendingGiftCredits.vip_pass = readNonNegInt(pg.vip_pass, 0, 0)
+		def.pendingGiftCredits.season_pass_premium = readNonNegInt(pg.season_pass_premium, 0, 0)
+	end
+
+	if typeof(src.processedReceipts) == "table" then
+		for _, rid in src.processedReceipts :: { unknown } do
+			if typeof(rid) == "string" and #rid > 0 then
+				def.processedReceipts = MonetizationConfig.RecordReceiptId(def.processedReceipts, rid)
+			end
+		end
+	end
+
+	if typeof(src.aimTrainerPB) == "table" then
+		local pb = src.aimTrainerPB :: { [string]: unknown }
+		def.aimTrainerPB.Gridshot = readNonNegInt(pb.Gridshot, 0, 0)
+		def.aimTrainerPB.Tracking = readNonNegInt(pb.Tracking, 0, 0)
+		def.aimTrainerPB.Headshot = readNonNegInt(pb.Headshot, 0, 0)
+	end
 
 	if typeof(src.careerStats) == "table" then
 		local cs = src.careerStats :: { [string]: unknown }
@@ -281,7 +383,13 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
-
+	if typeof(src.claimedPremiumPassTiers) == "table" then
+		for k, v in src.claimedPremiumPassTiers :: { [string]: unknown } do
+			if typeof(k) == "string" and v == true then
+				def.claimedPremiumPassTiers[k] = true
+			end
+		end
+	end
 	if typeof(src.claimedLoginDays) == "table" then
 		for k, v in src.claimedLoginDays :: { [string]: unknown } do
 			if typeof(k) == "string" and v == true then
@@ -336,30 +444,12 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
-	if typeof(src.loadout) == "table" then
-		local sl = src.loadout :: { [string]: unknown }
-		if typeof(sl.Primary) == "string" then
-			local w = WeaponConfig.Get(sl.Primary)
-			if w ~= nil and w.slot == "Primary" and def.unlockedWeapons[sl.Primary] then
-				def.loadout.Primary = sl.Primary
-			end
-		end
-		if typeof(sl.Secondary) == "string" then
-			local w = WeaponConfig.Get(sl.Secondary)
-			if w ~= nil and w.slot == "Secondary" and def.unlockedWeapons[sl.Secondary] then
-				def.loadout.Secondary = sl.Secondary
-			end
-		end
-		if typeof(sl.Melee) == "string" then
-			local w = WeaponConfig.Get(sl.Melee)
-			if w ~= nil and w.slot == "Melee" and def.unlockedWeapons[sl.Melee] then
-				def.loadout.Melee = sl.Melee
-			end
-		end
-		if typeof(sl.Utility) == "string" then
-			local w = WeaponConfig.Get(sl.Utility)
-			if w ~= nil and w.slot == "Utility" and def.unlockedWeapons[sl.Utility] then
-				def.loadout.Utility = sl.Utility
+	def.loadout = sanitizeLoadout(src.loadout, def.unlockedWeapons)
+	if typeof(src.presets) == "table" then
+		local srcPresets = src.presets :: { unknown }
+		for i = 1, GameConfig.vipPresetSlots do
+			if srcPresets[i] ~= nil then
+				def.presets[i] = sanitizeLoadout(srcPresets[i], def.unlockedWeapons)
 			end
 		end
 	end
@@ -502,7 +592,6 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
-	-- Advance 7-day login streak cleanly on new UTC day
 	if def.lastLoginDay ~= curDay then
 		if def.lastLoginDay == curDay - 1 then
 			def.loginStreak = (def.loginStreak % 7) + 1
@@ -568,6 +657,8 @@ function DataService.Sync(player: Player)
 	if profile == nil then
 		return
 	end
+	player:SetAttribute("HasVIP", profile.hasVip)
+	player:SetAttribute("HasSeasonPassPremium", profile.hasSeasonPassPremium)
 	updateLeaderstats(player, profile)
 	Remotes.Get("ProfileSync"):FireClient(player, profile)
 end
@@ -627,10 +718,16 @@ function DataService.LoadAsync(player: Player): PlayerProfile
 	return profile
 end
 
-function DataService.SaveAsync(player: Player, releaseLock: boolean?)
+function DataService.SaveAsync(player: Player, releaseLock: boolean?): boolean
 	local profile = Profiles[player]
-	if profile == nil or Store == nil or not ActiveLocks[player] then
-		return
+	if profile == nil then
+		return false
+	end
+	if Store == nil then
+		return true
+	end
+	if not ActiveLocks[player] then
+		return false
 	end
 	local store = Store
 	local key = `u_{player.UserId}`
@@ -647,19 +744,25 @@ function DataService.SaveAsync(player: Player, releaseLock: boolean?)
 	end
 
 	for attempt = 1, 3 do
+		local aborted = false
 		local ok = pcall(function()
 			store:UpdateAsync(key, function(old: unknown): unknown
 				if isLockHeldByAnotherServer(old, nowUnix) then
+					aborted = true
 					return nil
 				end
 				return snapshot
 			end)
 		end)
+		if aborted then
+			return false
+		end
 		if ok then
-			break
+			return true
 		end
 		task.wait(0.4 * attempt)
 	end
+	return false
 end
 
 function DataService.Get(player: Player): PlayerProfile?
@@ -759,7 +862,14 @@ function DataService.GrantRewards(
 
 	local nowUnix = os.time()
 	local keyMult = EventsTasksConfig.GetKeysMultiplier(nowUnix)
+	local vipCoinMult = if profile.hasVip then MonetizationConfig.GamePasses.vip_pass.coinMultiplier else 1.0
+	local vipXpMult = if profile.hasVip then MonetizationConfig.GamePasses.vip_pass.xpMultiplier else 1.0
+	local totalCoinMult = vipCoinMult * ServerBoostMultiplier
+	local totalXpMult = vipXpMult * ServerBoostMultiplier
+
 	local finalKeys = if keysDelta > 0 then math.floor(keysDelta * keyMult + 0.5) else keysDelta
+	local finalCoins = if coinsDelta > 0 then math.floor(coinsDelta * totalCoinMult + 0.5) else coinsDelta
+	local finalXp = if xpDelta > 0 then math.floor(xpDelta * totalXpMult + 0.5) else xpDelta
 
 	local rawTokens = eventTokensDelta or 0
 	local finalTokens = rawTokens
@@ -775,11 +885,11 @@ function DataService.GrantRewards(
 	end
 
 	profile.keys = math.max(0, profile.keys + finalKeys)
-	profile.coins = math.max(0, profile.coins + coinsDelta)
+	profile.coins = math.max(0, profile.coins + finalCoins)
 	profile.eventTokens = math.max(0, profile.eventTokens + finalTokens)
-	profile.xp = math.max(0, profile.xp + xpDelta)
+	profile.xp = math.max(0, profile.xp + finalXp)
 
-	local sXp = seasonXpDelta or math.floor(xpDelta * 0.8)
+	local sXp = seasonXpDelta or math.floor(finalXp * 0.8)
 	if sXp > 0 then
 		profile.seasonXp += sXp
 		profile.seasonTier = computeSeasonTier(profile.seasonXp)

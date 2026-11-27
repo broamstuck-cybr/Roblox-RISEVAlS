@@ -696,8 +696,11 @@ export type PlayerSettings = {
 }
 
 local GameConfig = {
-	schemaVersion = 3,
+	schemaVersion = 4,
 	gameTitle = "RISEVALS",
+	aimTrainerDurationSec = 30,
+	freePresetSlots = 3,
+	vipPresetSlots = 5,
 
 	-- Compliance guarantees (VNG Vietnam + Roblox Global)
 	vngVietnamSafe = true,
@@ -1085,6 +1088,59 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		weapon_vortex_pulse = "Xung Hấp Dẫn",
 		weapon_vortex_scythe = "Lưỡi Hái Xoáy",
 		win_streak = "Chuỗi thắng",
+		tab_robux = "Robux",
+		vip_badge = "VIP",
+		btn_robux_buy = "Mua R$",
+		btn_gift = "Tặng Bạn",
+		btn_owned = "Đã sở hữu",
+		rbx_vip_pass = "VIP Holo Pass (149 R$)",
+		rbx_vip_pass_desc = "Thẻ Vàng VIP · +20% Xu & XP · Hào Quang Sảnh · +2 Bộ Vũ Khí · Phòng Riêng Pro",
+		rbx_season_pass_premium = "Mùa Giải Cao Cấp (199 R$)",
+		rbx_season_pass_premium_desc = "Mở thưởng cao cấp toàn bộ 30 bậc Mùa Giải (Minh bạch, 0 may rủi)",
+		rbx_gift_vip = "Tặng VIP Pass (149 R$)",
+		rbx_gift_vip_desc = "Tặng trực tiếp VIP Holo Pass cho người chơi trong phòng",
+		rbx_gift_season_pass = "Tặng Mùa Giải Cao Cấp (199 R$)",
+		rbx_gift_season_pass_desc = "Tặng trực tiếp Mùa Giải Cao Cấp cho người chơi trong phòng",
+		rbx_party_boost_2x = "X2 Xu & XP Toàn Phòng 30p (29 R$)",
+		rbx_party_boost_2x_desc = "Kích hoạt X2 Xu & XP cho mọi người trong phòng suốt 30 phút",
+		rbx_streak_shield = "Khiên Bảo Vệ Chuỗi Thắng (19 R$)",
+		rbx_streak_shield_desc = "Giữ nguyên Chuỗi Thắng 1 lần khi thua trận tiếp theo",
+		rbx_starter_cosmetic_pack = "Gói Trang Phục Khởi Đầu (49 R$)",
+		rbx_starter_cosmetic_pack_desc = "Nhận ngay Skin Vàng Đỉnh Cao + 2 Lớp Phủ + 1 Phụ Kiện Vương Miện",
+		purchase_not_configured = "Chưa gắn Product ID thật trong MonetizationConfig.luau (Gắn ID sau khi Publish lên Roblox)",
+		gift_sent = "Đã tặng quà thành công!",
+		gift_received = "Bạn vừa được tặng một gói cao cấp!",
+		gift_saved_credit = "Người nhận vừa thoát — đã lưu 1 vé tặng miễn phí cho bạn!",
+		gift_already_owns = "Người chơi này đã sở hữu gói đó rồi",
+		gift_no_target = "Hãy chọn 1 người chơi khác trong phòng để tặng",
+		server_boost_active = "X2 XU & XP TOÀN PHÒNG",
+		ps_title = "PHÒNG RIÊNG PRO (CHỦ PHÒNG)",
+		ps_max_hp = "Máu Tối Đa",
+		ps_gravity = "Trọng Lực",
+		ps_speed = "Tốc Độ",
+		ps_inf_ammo = "Đạn Vô Hạn",
+		ps_inst_cd = "Hồi Chiêu Tức Thì",
+		ps_big_head = "Chế Độ Đầu To",
+		ps_reset = "Mặc Định",
+		ps_unauthorized = "Chỉ Chủ Phòng Riêng / VIP Phòng Riêng mới chỉnh được luật",
+		training_zone_banner = "TRƯỜNG BẮN · THỬ MIỄN PHÍ CẢ 52 VŨ KHÍ",
+		aim_gridshot = "Gridshot 30s",
+		aim_tracking = "Tracking 30s",
+		aim_headshot = "Headshot 30s",
+		aim_stop = "Dừng",
+		aim_score = "Điểm",
+		aim_accuracy = "Chính xác",
+		aim_pb = "Kỷ lục",
+		dmg_breakdown_title = "CHI TIẾT SÁT THƯƠNG NHẬN VÀO",
+		preset_header = "5 Bộ Vũ Khí Nhanh (3 Miễn phí · 2 VIP)",
+		preset_save = "Lưu",
+		preset_load = "Dùng",
+		preset_vip_locked = "Cần VIP",
+		btn_try_free = "Thử Free",
+		streak_shield_used = "Khiên Chuỗi Thắng đã bảo vệ chuỗi của bạn!",
+		btn_claim_premium = "Nhận Premium",
+		ps_map_auto = "Bản Đồ: Ngẫu Nhiên",
+		ps_forced_map = "Bản Đồ Cố Định",
 		wrap_arctic_hex = "Ngụy Trang Tuyết",
 		wrap_aurora_prism = "Cực Quang Lăng Kính",
 		wrap_aurum_plate = "Tấm Vàng Ròng",
@@ -1390,6 +1446,59 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		weapon_vortex_pulse = "Vortex-Pulse",
 		weapon_vortex_scythe = "Vortex-Scythe",
 		win_streak = "Win Streak",
+		tab_robux = "Robux",
+		vip_badge = "VIP",
+		btn_robux_buy = "Buy R$",
+		btn_gift = "Gift Friend",
+		btn_owned = "Owned",
+		rbx_vip_pass = "VIP Holo Pass (149 R$)",
+		rbx_vip_pass_desc = "Gold VIP Tag · +20% Coins & XP · Lobby Aura · +2 Loadout Presets · Private Server Pro",
+		rbx_season_pass_premium = "Season Pass Premium (199 R$)",
+		rbx_season_pass_premium_desc = "Unlocks all 30 Premium Season Pass bonus tiers (Transparent, 0 RNG)",
+		rbx_gift_vip = "Gift VIP Pass (149 R$)",
+		rbx_gift_vip_desc = "Directly gift VIP Holo Pass to a friend in your server",
+		rbx_gift_season_pass = "Gift Season Pass Premium (199 R$)",
+		rbx_gift_season_pass_desc = "Directly gift Season Pass Premium to a friend in your server",
+		rbx_party_boost_2x = "Server 2x Coins & XP 30m (29 R$)",
+		rbx_party_boost_2x_desc = "Activates 2x Coins & XP for everyone in this server for 30 minutes",
+		rbx_streak_shield = "Win Streak Shield (19 R$)",
+		rbx_streak_shield_desc = "Protects your Lobby Win Streak once on your next duel loss",
+		rbx_starter_cosmetic_pack = "Starter Cosmetic Bundle (49 R$)",
+		rbx_starter_cosmetic_pack_desc = "Instant Apex Gold Skin + 2 Universal Wraps + Holo Crown Charm",
+		purchase_not_configured = "Configure live Roblox Product ID in MonetizationConfig.luau after publishing",
+		gift_sent = "Gift delivered!",
+		gift_received = "You received a premium pass gift!",
+		gift_saved_credit = "Recipient left — saved 1 free gift credit to your account!",
+		gift_already_owns = "That player already owns this pass",
+		gift_no_target = "Select another player in this server to gift",
+		server_boost_active = "SERVER 2X COINS & XP",
+		ps_title = "PRIVATE SERVER PRO (HOST)",
+		ps_max_hp = "Max HP",
+		ps_gravity = "Gravity",
+		ps_speed = "Speed Mult",
+		ps_inf_ammo = "Infinite Ammo",
+		ps_inst_cd = "Instant Cooldowns",
+		ps_big_head = "Big Head Mode",
+		ps_reset = "Reset",
+		ps_unauthorized = "Only Private Server Host or VIP Host can edit custom rules",
+		training_zone_banner = "TRAINING ZONE · FREE 52-WEAPON TRIAL ACTIVE",
+		aim_gridshot = "Gridshot 30s",
+		aim_tracking = "Tracking 30s",
+		aim_headshot = "Headshot 30s",
+		aim_stop = "Stop",
+		aim_score = "Score",
+		aim_accuracy = "Accuracy",
+		aim_pb = "PB",
+		dmg_breakdown_title = "INCOMING DAMAGE BREAKDOWN",
+		preset_header = "5 Loadout Presets (3 Free · 2 VIP)",
+		preset_save = "Save",
+		preset_load = "Load",
+		preset_vip_locked = "VIP Only",
+		btn_try_free = "Try Free",
+		streak_shield_used = "Streak Shield protected your Win Streak!",
+		btn_claim_premium = "Claim Premium",
+		ps_map_auto = "Map: Auto Vote",
+		ps_forced_map = "Forced Map",
 		wrap_arctic_hex = "Arctic Camo",
 		wrap_aurora_prism = "Aurora Prism",
 		wrap_aurum_plate = "Aurum Plate",
@@ -1797,6 +1906,323 @@ return table.freeze(MapRegistry)
       </Item>
       <Item class="ModuleScript" referent="10">
         <Properties>
+          <string name="Name">MonetizationConfig</string>
+          <string name="Source"><![CDATA[--!strict
+
+export type GamePassKey = "vip_pass" | "season_pass_premium"
+export type DevProductKey =
+	"gift_vip"
+	| "gift_season_pass"
+	| "party_boost_2x"
+	| "streak_shield"
+	| "starter_cosmetic_pack"
+
+export type GamePassDef = {
+	key: string,
+	productId: number,
+	robuxPrice: number,
+	nameKey: string,
+	descKey: string,
+	coinMultiplier: number,
+	xpMultiplier: number,
+	extraPresetSlots: number,
+	grantsPrivateServerPro: boolean,
+}
+
+export type DevProductDef = {
+	key: string,
+	productId: number,
+	robuxPrice: number,
+	nameKey: string,
+	descKey: string,
+	isGift: boolean,
+	grantsPass: string?,
+	durationSec: number,
+	shieldCharges: number,
+	bundleSkins: { string },
+	bundleWraps: { string },
+	bundleCharms: { string },
+}
+
+export type PrivateServerRules = {
+	maxHp: number,
+	gravity: number,
+	speedMult: number,
+	infiniteAmmo: boolean,
+	instantCooldowns: boolean,
+	bigHeadMode: boolean,
+	forcedMapId: string?,
+	forcedMode: string?,
+}
+
+export type AimDrillMode = "Gridshot" | "Tracking" | "Headshot"
+
+-- Transparent, low-price Robux catalog (19-199 R$). ZERO paid random items / lootboxes!
+-- After publishing to Roblox, replace productId = 0 with your real numeric GamePass/DevProduct IDs from create.roblox.com.
+local GamePasses: { [string]: GamePassDef } = {
+	vip_pass = {
+		key = "vip_pass",
+		productId = 0,
+		robuxPrice = 149,
+		nameKey = "rbx_vip_pass",
+		descKey = "rbx_vip_pass_desc",
+		coinMultiplier = 1.2,
+		xpMultiplier = 1.2,
+		extraPresetSlots = 2,
+		grantsPrivateServerPro = true,
+	},
+	season_pass_premium = {
+		key = "season_pass_premium",
+		productId = 0,
+		robuxPrice = 199,
+		nameKey = "rbx_season_pass_premium",
+		descKey = "rbx_season_pass_premium_desc",
+		coinMultiplier = 1.0,
+		xpMultiplier = 1.0,
+		extraPresetSlots = 0,
+		grantsPrivateServerPro = false,
+	},
+}
+
+local DevProducts: { [string]: DevProductDef } = {
+	gift_vip = {
+		key = "gift_vip",
+		productId = 0,
+		robuxPrice = 149,
+		nameKey = "rbx_gift_vip",
+		descKey = "rbx_gift_vip_desc",
+		isGift = true,
+		grantsPass = "vip_pass",
+		durationSec = 0,
+		shieldCharges = 0,
+		bundleSkins = {},
+		bundleWraps = {},
+		bundleCharms = {},
+	},
+	gift_season_pass = {
+		key = "gift_season_pass",
+		productId = 0,
+		robuxPrice = 199,
+		nameKey = "rbx_gift_season_pass",
+		descKey = "rbx_gift_season_pass_desc",
+		isGift = true,
+		grantsPass = "season_pass_premium",
+		durationSec = 0,
+		shieldCharges = 0,
+		bundleSkins = {},
+		bundleWraps = {},
+		bundleCharms = {},
+	},
+	party_boost_2x = {
+		key = "party_boost_2x",
+		productId = 0,
+		robuxPrice = 29,
+		nameKey = "rbx_party_boost_2x",
+		descKey = "rbx_party_boost_2x_desc",
+		isGift = false,
+		grantsPass = nil,
+		durationSec = 1800,
+		shieldCharges = 0,
+		bundleSkins = {},
+		bundleWraps = {},
+		bundleCharms = {},
+	},
+	streak_shield = {
+		key = "streak_shield",
+		productId = 0,
+		robuxPrice = 19,
+		nameKey = "rbx_streak_shield",
+		descKey = "rbx_streak_shield_desc",
+		isGift = false,
+		grantsPass = nil,
+		durationSec = 0,
+		shieldCharges = 1,
+		bundleSkins = {},
+		bundleWraps = {},
+		bundleCharms = {},
+	},
+	starter_cosmetic_pack = {
+		key = "starter_cosmetic_pack",
+		productId = 0,
+		robuxPrice = 49,
+		nameKey = "rbx_starter_cosmetic_pack",
+		descKey = "rbx_starter_cosmetic_pack_desc",
+		isGift = false,
+		grantsPass = nil,
+		durationSec = 0,
+		shieldCharges = 0,
+		bundleSkins = { "aegis_gold" },
+		bundleWraps = { "cobalt_weave", "neon_circuit" },
+		bundleCharms = { "crown_streak" },
+	},
+}
+
+local GamePassOrder: { string } = { "vip_pass", "season_pass_premium" }
+local DevProductOrder: { string } = {
+	"streak_shield",
+	"party_boost_2x",
+	"starter_cosmetic_pack",
+	"gift_vip",
+	"gift_season_pass",
+}
+
+local DefaultPrivateServerRules: PrivateServerRules = {
+	maxHp = 150,
+	gravity = 196.2,
+	speedMult = 1.0,
+	infiniteAmmo = false,
+	instantCooldowns = false,
+	bigHeadMode = false,
+	forcedMapId = nil,
+	forcedMode = nil,
+}
+
+local MonetizationConfig = {
+	hasPaidRandomItems = false,
+	freePresetSlots = 3,
+	vipPresetSlots = 5,
+	maxReceiptHistory = 64,
+	GamePasses = GamePasses,
+	DevProducts = DevProducts,
+	GamePassOrder = GamePassOrder,
+	DevProductOrder = DevProductOrder,
+	DefaultPrivateServerRules = DefaultPrivateServerRules,
+}
+
+local function isFinite(v: unknown): boolean
+	return typeof(v) == "number" and v == v and math.abs(v) < math.huge
+end
+
+function MonetizationConfig.GetGamePass(key: string): GamePassDef?
+	if key == "vip_pass" then
+		return GamePasses.vip_pass
+	elseif key == "season_pass_premium" then
+		return GamePasses.season_pass_premium
+	end
+	return nil
+end
+
+function MonetizationConfig.GetDevProduct(key: string): DevProductDef?
+	if key == "gift_vip" then
+		return DevProducts.gift_vip
+	elseif key == "gift_season_pass" then
+		return DevProducts.gift_season_pass
+	elseif key == "party_boost_2x" then
+		return DevProducts.party_boost_2x
+	elseif key == "streak_shield" then
+		return DevProducts.streak_shield
+	elseif key == "starter_cosmetic_pack" then
+		return DevProducts.starter_cosmetic_pack
+	end
+	return nil
+end
+
+function MonetizationConfig.GetGamePassByProductId(productId: number): GamePassDef?
+	if not isFinite(productId) or productId <= 0 then
+		return nil
+	end
+	for _, key in GamePassOrder do
+		local def = GamePasses[key]
+		if def.productId == productId then
+			return def
+		end
+	end
+	return nil
+end
+
+function MonetizationConfig.GetDevProductByProductId(productId: number): DevProductDef?
+	if not isFinite(productId) or productId <= 0 then
+		return nil
+	end
+	for _, key in DevProductOrder do
+		local def = DevProducts[key]
+		if def.productId == productId then
+			return def
+		end
+	end
+	return nil
+end
+
+function MonetizationConfig.IsReceiptAlreadyProcessed(history: { string }, receiptId: string): boolean
+	for _, id in history do
+		if id == receiptId then
+			return true
+		end
+	end
+	return false
+end
+
+function MonetizationConfig.RecordReceiptId(history: { string }, receiptId: string, maxKeep: number?): { string }
+	local out = table.clone(history)
+	if MonetizationConfig.IsReceiptAlreadyProcessed(out, receiptId) then
+		return out
+	end
+	table.insert(out, receiptId)
+	local cap = maxKeep or MonetizationConfig.maxReceiptHistory
+	while #out > cap do
+		table.remove(out, 1)
+	end
+	return out
+end
+
+function MonetizationConfig.ClampPrivateServerRules(raw: { [string]: unknown }): PrivateServerRules
+	local base = table.clone(DefaultPrivateServerRules)
+	if isFinite(raw.maxHp) then
+		base.maxHp = math.clamp(math.floor(raw.maxHp :: number), 50, 300)
+	end
+	if isFinite(raw.gravity) then
+		base.gravity = math.clamp(raw.gravity :: number, 35, 196.2)
+	end
+	if isFinite(raw.speedMult) then
+		base.speedMult = math.clamp(raw.speedMult :: number, 0.7, 2.0)
+	end
+	if typeof(raw.infiniteAmmo) == "boolean" then
+		base.infiniteAmmo = raw.infiniteAmmo
+	end
+	if typeof(raw.instantCooldowns) == "boolean" then
+		base.instantCooldowns = raw.instantCooldowns
+	end
+	if typeof(raw.bigHeadMode) == "boolean" then
+		base.bigHeadMode = raw.bigHeadMode
+	end
+	if typeof(raw.forcedMapId) == "string" and #raw.forcedMapId > 0 then
+		base.forcedMapId = raw.forcedMapId
+	else
+		base.forcedMapId = nil
+	end
+	if typeof(raw.forcedMode) == "string" and #raw.forcedMode > 0 then
+		base.forcedMode = raw.forcedMode
+	else
+		base.forcedMode = nil
+	end
+	return base
+end
+
+function MonetizationConfig.MaxPresetSlots(hasVip: boolean): number
+	return if hasVip then MonetizationConfig.vipPresetSlots else MonetizationConfig.freePresetSlots
+end
+
+function MonetizationConfig.IsPresetSlotAllowed(slotIndex: number, hasVip: boolean): boolean
+	if not isFinite(slotIndex) then
+		return false
+	end
+	local idx = math.floor(slotIndex)
+	return idx >= 1 and idx <= MonetizationConfig.MaxPresetSlots(hasVip)
+end
+
+function MonetizationConfig.ComputeAimAccuracyPct(hits: number, shots: number): number
+	if not isFinite(hits) or not isFinite(shots) or shots <= 0 or hits <= 0 then
+		return 0
+	end
+	return math.clamp(math.floor((hits / shots) * 100 + 0.5), 0, 100)
+end
+
+return table.freeze(MonetizationConfig)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
           <string name="Name">RankedConfig</string>
           <string name="Source"><![CDATA[--!strict
 
@@ -1878,7 +2304,7 @@ return table.freeze(RankedConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -1911,6 +2337,14 @@ local EVENT_NAMES: { string } = {
 	"ProfileSync",
 	"DeviceReport",
 	"GrappleImpulse",
+	"RequestPurchase",
+	"MonetizationNotice",
+	"PrivateServerUpdate",
+	"TrainingUpdate",
+	"TrainingAction",
+	"DamageBreakdown",
+	"DamageTaken",
+	"PresetAction",
 }
 
 local Remotes = {}
@@ -1949,7 +2383,7 @@ return table.freeze(Remotes)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">SkinsWrapsConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -2327,7 +2761,7 @@ return table.freeze(SkinsWrapsConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">WeaponConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -6312,7 +6746,7 @@ return table.freeze(WeaponConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">WeaponModelSpecs</string>
           <string name="Source"><![CDATA[--!strict
@@ -6979,7 +7413,7 @@ return table.freeze(WeaponModelSpecs)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">WeaponModels</string>
           <string name="Source"><![CDATA[--!strict
@@ -7896,11 +8330,11 @@ return table.freeze(WeaponModels)
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="16">
+  <Item class="ServerScriptService" referent="17">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="17">
+    <Item class="Script" referent="18">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -7917,29 +8351,39 @@ local ArcadeService = require(script.ArcadeService)
 local CombatService = require(script.CombatService)
 local DataService = require(script.DataService)
 local MatchService = require(script.MatchService)
+local MonetizationService = require(script.MonetizationService)
+local PrivateServerService = require(script.PrivateServerService)
 local RankedService = require(script.RankedService)
 local RollbackService = require(script.RollbackService)
 local ShopService = require(script.ShopService)
+local TrainingService = require(script.TrainingService)
 local WorldBuilder = require(script.WorldBuilder)
 
 -- Phase 1: Remote creation & Service Init
 Remotes.EnsureServer()
 DataService.Init()
+MonetizationService.Init()
+PrivateServerService.Init()
 RollbackService.Init()
 RankedService.Init()
 ArcadeService.Init()
 CombatService.Init()
+TrainingService.Init()
 MatchService.Init()
 ShopService.Init()
 
--- Phase 2: Build 18+1 Symmetrical Worlds & Start all 7 Services
+-- Phase 2: Build 18+1 Symmetrical Worlds & Start all 10 Services
 local worldData = WorldBuilder.BuildAll()
 DataService.Start()
+MonetizationService.Start()
+PrivateServerService.Start()
 RollbackService.Start()
 RankedService.Start()
 ArcadeService.Start()
 CombatService.Start()
 MatchService.Start(worldData)
+TrainingService.SetCallbacks(MatchService.IsPlayerInMatch, CombatService.SetTrainingTrialLoadout)
+TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldData.aimTrainerScoreLabel)
 ShopService.Start()
 
 local CharacterConns: { [Player]: RBXScriptConnection? } = {}
@@ -7952,11 +8396,14 @@ local function setupCharacter(player: Player, char: Model)
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
 		hum.JumpPower = GameConfig.jumpPower
 	end
+	PrivateServerService.ApplyToCharacter(char)
 	CombatService.ResetLoadoutAmmo(player)
 end
 
 local function onPlayerAdded(player: Player)
 	DataService.LoadAsync(player)
+	MonetizationService.OnPlayerJoinedAsync(player)
+	PrivateServerService.SyncToPlayer(player)
 	local existingConn = CharacterConns[player]
 	if existingConn ~= nil then
 		existingConn:Disconnect()
@@ -7984,7 +8431,7 @@ for _, existing in Players:GetPlayers() do
 end
 ]]></string>
       </Properties>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">ArcadeService</string>
           <string name="Source"><![CDATA[--!strict
@@ -8061,7 +8508,7 @@ return ArcadeService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">CombatService</string>
           <string name="Source"><![CDATA[--!strict
@@ -8080,12 +8527,15 @@ local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local DataService = require(script.Parent.DataService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
 local RollbackService = require(script.Parent.RollbackService)
+local TrainingService = require(script.Parent.TrainingService)
 
 export type PlayerCombatState = {
 	equippedSlot: WeaponConfig.WeaponSlot,
 	forcedWeaponId: string?,
 	overrideLoadout: WeaponConfig.Loadout?,
+	trialLoadout: WeaponConfig.Loadout?,
 	bannedWeapons: { [string]: boolean },
 	cooldownMultiplier: number,
 	ammo: { [string]: { mag: number, reserve: number } },
@@ -8123,13 +8573,33 @@ type TripmineRecord = {
 	expiresAt: number,
 }
 
+type IncomingDamageEntry = {
+	attackerName: string,
+	weaponId: string,
+	bodyHits: number,
+	headHits: number,
+	totalDamage: number,
+}
+
 local CombatService = {}
 local States: { [Player]: PlayerCombatState } = {}
+local IncomingDamageLog: { [Player]: { [string]: IncomingDamageEntry } } = {}
 local ActiveSolarZones: { SolarZoneRecord } = {}
 local ActiveTripmines: { TripmineRecord } = {}
 local OnEliminationCallback: ((attacker: Player, victim: Player?, victimName: string, weaponId: string, isHeadshot: boolean) -> ())? = nil
 local CanDamagePlayersCallback: ((attacker: Player, victim: Player) -> boolean)? = nil
 local Started = false
+
+local function getEffectiveCooldownMult(st: PlayerCombatState): number
+	if PrivateServerService.GetRules().instantCooldowns then
+		return 0.05
+	end
+	return st.cooldownMultiplier
+end
+
+local function hasInfiniteAmmo(weapon: WeaponConfig.WeaponDef): boolean
+	return weapon.magSize <= 0 or PrivateServerService.GetRules().infiniteAmmo
+end
 
 local function isFiniteNumber(v: unknown): boolean
 	return typeof(v) == "number" and v == v and math.abs(v) < math.huge
@@ -8194,6 +8664,28 @@ function CombatService.SetMatchModifiers(
 	end
 end
 
+function CombatService.SetTrainingTrialLoadout(player: Player, trialLoadout: WeaponConfig.Loadout?)
+	local st = States[player]
+	if st == nil then
+		return
+	end
+	st.trialLoadout = trialLoadout
+	st.reloadingUntil = 0
+	if trialLoadout ~= nil then
+		local ids = { trialLoadout.Primary, trialLoadout.Secondary, trialLoadout.Melee, trialLoadout.Utility }
+		for _, wid in ids do
+			local def = WeaponConfig.Get(wid)
+			if def ~= nil then
+				st.ammo[def.id] = { mag = def.magSize, reserve = def.reserveAmmo }
+			end
+		end
+	end
+end
+
+function CombatService.ResetDamageLog(player: Player)
+	IncomingDamageLog[player] = {}
+end
+
 function CombatService.ResetLoadoutAmmo(player: Player)
 	local profile = DataService.Get(player)
 	if profile == nil then
@@ -8214,6 +8706,7 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 		equippedSlot = "Primary",
 		forcedWeaponId = if existing ~= nil then existing.forcedWeaponId else nil,
 		overrideLoadout = if existing ~= nil then existing.overrideLoadout else nil,
+		trialLoadout = if existing ~= nil then existing.trialLoadout else nil,
 		bannedWeapons = if existing ~= nil then existing.bannedWeapons else {},
 		cooldownMultiplier = if existing ~= nil then existing.cooldownMultiplier else 1.0,
 		ammo = ammo,
@@ -8238,6 +8731,9 @@ end
 local function getActiveLoadout(player: Player, st: PlayerCombatState): WeaponConfig.Loadout
 	if st.overrideLoadout ~= nil then
 		return st.overrideLoadout
+	end
+	if st.trialLoadout ~= nil then
+		return st.trialLoadout
 	end
 	local profile = DataService.Get(player)
 	if profile ~= nil then
@@ -8453,6 +8949,58 @@ local function applyDamageToModel(
 	local prevHp = hum.Health
 	hum:TakeDamage(finalDamage)
 	local eliminated = prevHp > 0 and hum.Health <= 0
+
+	if victimPlayer ~= nil then
+		local roundedDmg = math.max(1, math.floor(finalDamage + 0.5))
+		local aChar = attacker.Character
+		local aHead = if aChar ~= nil then aChar:FindFirstChild("Head") else nil
+		local attackerPos = if aHead ~= nil and aHead:IsA("BasePart") then aHead.Position else hitPos
+		Remotes.Get("DamageTaken"):FireClient(victimPlayer, {
+			attackerPos = attackerPos,
+			damage = roundedDmg,
+			weaponId = weapon.id,
+		})
+
+		local log = IncomingDamageLog[victimPlayer]
+		if log == nil then
+			log = {}
+			IncomingDamageLog[victimPlayer] = log
+		end
+		local entryKey = `{attacker.UserId}_{weapon.id}`
+		local entry = log[entryKey]
+		if entry == nil then
+			entry = {
+				attackerName = attacker.Name,
+				weaponId = weapon.id,
+				bodyHits = 0,
+				headHits = 0,
+				totalDamage = 0,
+			}
+			log[entryKey] = entry
+		end
+		if isHeadshot then
+			entry.headHits += 1
+		else
+			entry.bodyHits += 1
+		end
+		entry.totalDamage += roundedDmg
+
+		if eliminated then
+			local rows: { IncomingDamageEntry } = {}
+			for _, rec in log do
+				table.insert(rows, rec)
+			end
+			table.sort(rows, function(a, b)
+				return a.totalDamage > b.totalDamage
+			end)
+			Remotes.Get("DamageBreakdown"):FireClient(victimPlayer, {
+				killer = attacker.Name,
+				weaponId = weapon.id,
+				entries = rows,
+			})
+			IncomingDamageLog[victimPlayer] = {}
+		end
+	end
 
 	Remotes.Get("HitFeedback"):FireClient(attacker, {
 		damage = finalDamage,
@@ -8702,7 +9250,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[weapon.id] = now + weapon.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[weapon.id] = now + weapon.abilityCooldown * getEffectiveCooldownMult(st)
 		local char = player.Character
 		local head = if char ~= nil then char:FindFirstChild("Head") else nil
 		if char ~= nil and head ~= nil and head:IsA("BasePart") then
@@ -8733,7 +9281,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 		return
 	end
 
-	local isInfinite = weapon.magSize <= 0
+	local isInfinite = hasInfiniteAmmo(weapon)
 	local ammoBox = st.ammo[weapon.id]
 	-- Gunblade transitions cleanly to blade slash when ammo is empty
 	if weapon.fireMode == "Gunblade" and ammoBox ~= nil and ammoBox.mag <= 0 then
@@ -8795,6 +9343,7 @@ local function handleFire(player: Player, rawPayload: unknown)
 	end
 
 	st.lastFireTime = now
+	TrainingService.OnShotFired(player)
 	if weapon.fireMode == "Burst" then
 		st.burstRemaining = if st.burstRemaining <= 0 then math.max(0, weapon.burstCount - 1) else (st.burstRemaining - 1)
 	else
@@ -8840,6 +9389,17 @@ local function handleFire(player: Player, rawPayload: unknown)
 			end
 			Remotes.Get("CombatVfx"):FireAllClients({ kind = "Beam", startPos = curOrigin, endPos = res.Position, color = weapon.accentColor })
 			local hitPart = res.Instance
+			if hitPart:IsA("BasePart") and TrainingService.OnTargetHit(player, hitPart) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = weapon.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = weapon.id,
+				})
+				break
+			end
 			if hitPart:IsA("BasePart") and (breakTileIfTagged(hitPart) or damageCanisterOrConstruct(player, hitPart, weapon.damage, weapon)) then
 				break
 			end
@@ -8902,6 +9462,17 @@ local function handleFire(player: Player, rawPayload: unknown)
 			local hitPart = res.Instance
 			local dist = (res.Position - origin).Magnitude
 
+			if hitPart:IsA("BasePart") and TrainingService.OnTargetHit(player, hitPart) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = weapon.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = weapon.id,
+				})
+				continue
+			end
 			if weapon.ability == "SpleefBreak" and hitPart:IsA("BasePart") and breakTileIfTagged(hitPart) then
 				continue
 			end
@@ -9017,7 +9588,7 @@ local function handleMelee(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[meleeDef.id] = now + meleeDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[meleeDef.id] = now + meleeDef.abilityCooldown * getEffectiveCooldownMult(st)
 
 		if meleeDef.ability == "Deflect" then
 			st.deflectUntil = now + meleeDef.abilityDuration
@@ -9102,6 +9673,17 @@ local function handleMelee(player: Player, rawPayload: unknown)
 	local res = Workspace:Raycast(head.Position, dir * meleeDef.rangeStuds, params)
 	if res ~= nil then
 		if res.Instance:IsA("BasePart") then
+			if TrainingService.OnTargetHit(player, res.Instance) then
+				Remotes.Get("HitFeedback"):FireClient(player, {
+					damage = meleeDef.damage,
+					headshot = true,
+					backstab = false,
+					eliminated = true,
+					pos = res.Position,
+					weaponId = meleeDef.id,
+				})
+				return
+			end
 			if breakTileIfTagged(res.Instance) or damageCanisterOrConstruct(player, res.Instance, meleeDef.damage, meleeDef) then
 				return
 			end
@@ -9193,10 +9775,10 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		rp.FilterDescendantsInstances = { char }
 		local res = Workspace:Raycast(head.Position, dir * utilDef.rangeStuds, rp)
 		if res == nil then
-			st.abilityReadyAt[utilDef.id] = now + utilDef.missCooldown * st.cooldownMultiplier
+			st.abilityReadyAt[utilDef.id] = now + utilDef.missCooldown * getEffectiveCooldownMult(st)
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * getEffectiveCooldownMult(st)
 		Remotes.Get("CombatVfx"):FireAllClients({ kind = "Grapple", startPos = head.Position, endPos = res.Position, color = utilDef.accentColor })
 
 		local targetModel = res.Instance:FindFirstAncestorOfClass("Model")
@@ -9232,7 +9814,7 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * getEffectiveCooldownMult(st)
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = { char }
@@ -9270,17 +9852,20 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 
 	-- 5. Charge-based Utilities (Medkit, War Horn, HoloDome, BouncePad, ChaosDice, Tripmine, Flashbang, Smoke, Solar, PulseOrb)
 	local ammoBox = st.ammo[utilDef.id]
+	local psRules = PrivateServerService.GetRules()
 	if utilDef.magSize > 0 then
-		if ammoBox == nil or ammoBox.mag <= 0 then
-			return
+		if not psRules.infiniteAmmo then
+			if ammoBox == nil or ammoBox.mag <= 0 then
+				return
+			end
+			ammoBox.mag -= 1
 		end
-		ammoBox.mag -= 1
 	else
 		local readyAt = st.abilityReadyAt[utilDef.id] or 0
 		if now < readyAt then
 			return
 		end
-		st.abilityReadyAt[utilDef.id] = now + math.max(1.5, utilDef.abilityCooldown) * st.cooldownMultiplier
+		st.abilityReadyAt[utilDef.id] = now + math.max(1.5, utilDef.abilityCooldown) * getEffectiveCooldownMult(st)
 	end
 
 	if utilDef.ability == "NanoHeal" then
@@ -9592,6 +10177,7 @@ function CombatService.Start()
 			st.satchelPart:Destroy()
 		end
 		States[player] = nil
+		IncomingDamageLog[player] = nil
 	end)
 end
 
@@ -9599,7 +10185,7 @@ return CombatService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -9612,6 +10198,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
@@ -9640,6 +10227,17 @@ export type CareerStats = {
 	matchesWon: number,
 }
 
+export type AimTrainerPB = {
+	Gridshot: number,
+	Tracking: number,
+	Headshot: number,
+}
+
+export type PendingGiftCredits = {
+	vip_pass: number,
+	season_pass_premium: number,
+}
+
 export type SessionLockInfo = {
 	sessionId: string,
 	acquiredAt: number,
@@ -9656,6 +10254,7 @@ export type PlayerProfile = {
 	seasonXp: number,
 	seasonTier: number,
 	claimedPassTiers: { [string]: boolean },
+	claimedPremiumPassTiers: { [string]: boolean },
 	loginStreak: number,
 	claimedLoginDays: { [string]: boolean },
 	wins: number,
@@ -9668,6 +10267,13 @@ export type PlayerProfile = {
 	rankedLosses: number,
 	rankedPlacements: number,
 	rankedShieldDay: number,
+	hasVip: boolean,
+	hasSeasonPassPremium: boolean,
+	streakShields: number,
+	pendingGiftCredits: PendingGiftCredits,
+	processedReceipts: { string },
+	presets: { WeaponConfig.Loadout },
+	aimTrainerPB: AimTrainerPB,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -9692,7 +10298,7 @@ export type PlayerProfile = {
 	_sessionLock: SessionLockInfo?,
 }
 
-local STORE_NAME = "RISEVALS_PROFILE_V3"
+local STORE_NAME = "RISEVALS_PROFILE_V4"
 local SESSION_ID = if game.JobId ~= "" then game.JobId else `Studio_{os.time()}_{math.random(1000, 9999)}`
 
 local LEGACY_SKIN_MAP: { [string]: string } = {
@@ -9707,6 +10313,7 @@ local DataService = {}
 local Profiles: { [Player]: PlayerProfile } = {}
 local ActiveLocks: { [Player]: boolean } = {}
 local Store: DataStore? = nil
+local ServerBoostMultiplier = 1.0
 local Started = false
 
 pcall(function()
@@ -9742,6 +10349,48 @@ local function computeSeasonTier(seasonXp: number): number
 	return best
 end
 
+local function cloneDefaultLoadout(): WeaponConfig.Loadout
+	return {
+		Primary = WeaponConfig.DefaultLoadout.Primary,
+		Secondary = WeaponConfig.DefaultLoadout.Secondary,
+		Melee = WeaponConfig.DefaultLoadout.Melee,
+		Utility = WeaponConfig.DefaultLoadout.Utility,
+	}
+end
+
+local function sanitizeLoadout(raw: unknown, unlocked: { [string]: boolean }): WeaponConfig.Loadout
+	local out = cloneDefaultLoadout()
+	if typeof(raw) ~= "table" then
+		return out
+	end
+	local sl = raw :: { [string]: unknown }
+	if typeof(sl.Primary) == "string" then
+		local w = WeaponConfig.Get(sl.Primary)
+		if w ~= nil and w.slot == "Primary" and unlocked[sl.Primary] then
+			out.Primary = sl.Primary
+		end
+	end
+	if typeof(sl.Secondary) == "string" then
+		local w = WeaponConfig.Get(sl.Secondary)
+		if w ~= nil and w.slot == "Secondary" and unlocked[sl.Secondary] then
+			out.Secondary = sl.Secondary
+		end
+	end
+	if typeof(sl.Melee) == "string" then
+		local w = WeaponConfig.Get(sl.Melee)
+		if w ~= nil and w.slot == "Melee" and unlocked[sl.Melee] then
+			out.Melee = sl.Melee
+		end
+	end
+	if typeof(sl.Utility) == "string" then
+		local w = WeaponConfig.Get(sl.Utility)
+		if w ~= nil and w.slot == "Utility" and unlocked[sl.Utility] then
+			out.Utility = sl.Utility
+		end
+	end
+	return out
+end
+
 local function makeDefaultProfile(nowUnix: number): PlayerProfile
 	local tasks: { [string]: TaskProgressState } = {}
 	for _, t in EventsTasksConfig.AllTasks do
@@ -9758,6 +10407,11 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		mapContracts[m.id] = { roundsWon = 0, claimedTiers = {} }
 	end
 
+	local presets: { WeaponConfig.Loadout } = {}
+	for _ = 1, GameConfig.vipPresetSlots do
+		table.insert(presets, cloneDefaultLoadout())
+	end
+
 	local dayIdx = getUtcDay(nowUnix)
 	local weekIdx = getUtcWeek(nowUnix)
 
@@ -9771,6 +10425,7 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		seasonXp = 0,
 		seasonTier = 0,
 		claimedPassTiers = {},
+		claimedPremiumPassTiers = {},
 		loginStreak = 1,
 		claimedLoginDays = {},
 		wins = 0,
@@ -9783,6 +10438,20 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		rankedLosses = 0,
 		rankedPlacements = 0,
 		rankedShieldDay = 0,
+		hasVip = false,
+		hasSeasonPassPremium = false,
+		streakShields = 0,
+		pendingGiftCredits = {
+			vip_pass = 0,
+			season_pass_premium = 0,
+		},
+		processedReceipts = {},
+		presets = presets,
+		aimTrainerPB = {
+			Gridshot = 0,
+			Tracking = 0,
+			Headshot = 0,
+		},
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -9796,27 +10465,12 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			aero_katana = true,
 			pulse_orb = true,
 		},
-		unlockedSkins = {
-			default_sport = true,
-		},
-		unlockedWraps = {
-			none = true,
-		},
-		unlockedCharms = {
-			none = true,
-		},
-		unlockedFinishers = {
-			holo_shatter = true,
-		},
-		unlockedEmotes = {
-			shoulder_brush = true,
-		},
-		loadout = {
-			Primary = WeaponConfig.DefaultLoadout.Primary,
-			Secondary = WeaponConfig.DefaultLoadout.Secondary,
-			Melee = WeaponConfig.DefaultLoadout.Melee,
-			Utility = WeaponConfig.DefaultLoadout.Utility,
-		},
+		unlockedSkins = { default_sport = true },
+		unlockedWraps = { none = true },
+		unlockedCharms = { none = true },
+		unlockedFinishers = { holo_shatter = true },
+		unlockedEmotes = { shoulder_brush = true },
+		loadout = cloneDefaultLoadout(),
 		equippedSkin = "default_sport",
 		equippedWrap = "none",
 		equippedCharm = "none",
@@ -9836,6 +10490,16 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			heartbeatAt = nowUnix,
 		},
 	}
+end
+
+function DataService.SetServerBoostMultiplier(mult: number)
+	if isFiniteNumber(mult) then
+		ServerBoostMultiplier = math.clamp(mult, 1.0, 2.0)
+	end
+end
+
+function DataService.GetServerBoostMultiplier(): number
+	return ServerBoostMultiplier
 end
 
 function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
@@ -9864,10 +10528,34 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.rankedLosses = readNonNegInt(src.rankedLosses, 0, 0)
 	def.rankedPlacements = readNonNegInt(src.rankedPlacements, 0, 0)
 	def.rankedShieldDay = readNonNegInt(src.rankedShieldDay, 0, 0)
+	def.hasVip = src.hasVip == true
+	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
+	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
 	def.dailyRushTokensEarned = readNonNegInt(src.dailyRushTokensEarned, 0, 0)
+
+	if typeof(src.pendingGiftCredits) == "table" then
+		local pg = src.pendingGiftCredits :: { [string]: unknown }
+		def.pendingGiftCredits.vip_pass = readNonNegInt(pg.vip_pass, 0, 0)
+		def.pendingGiftCredits.season_pass_premium = readNonNegInt(pg.season_pass_premium, 0, 0)
+	end
+
+	if typeof(src.processedReceipts) == "table" then
+		for _, rid in src.processedReceipts :: { unknown } do
+			if typeof(rid) == "string" and #rid > 0 then
+				def.processedReceipts = MonetizationConfig.RecordReceiptId(def.processedReceipts, rid)
+			end
+		end
+	end
+
+	if typeof(src.aimTrainerPB) == "table" then
+		local pb = src.aimTrainerPB :: { [string]: unknown }
+		def.aimTrainerPB.Gridshot = readNonNegInt(pb.Gridshot, 0, 0)
+		def.aimTrainerPB.Tracking = readNonNegInt(pb.Tracking, 0, 0)
+		def.aimTrainerPB.Headshot = readNonNegInt(pb.Headshot, 0, 0)
+	end
 
 	if typeof(src.careerStats) == "table" then
 		local cs = src.careerStats :: { [string]: unknown }
@@ -9885,7 +10573,13 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 			end
 		end
 	end
-
+	if typeof(src.claimedPremiumPassTiers) == "table" then
+		for k, v in src.claimedPremiumPassTiers :: { [string]: unknown } do
+			if typeof(k) == "string" and v == true then
+				def.claimedPremiumPassTiers[k] = true
+			end
+		end
+	end
 	if typeof(src.claimedLoginDays) == "table" then
 		for k, v in src.claimedLoginDays :: { [string]: unknown } do
 			if typeof(k) == "string" and v == true then
@@ -9940,30 +10634,12 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
-	if typeof(src.loadout) == "table" then
-		local sl = src.loadout :: { [string]: unknown }
-		if typeof(sl.Primary) == "string" then
-			local w = WeaponConfig.Get(sl.Primary)
-			if w ~= nil and w.slot == "Primary" and def.unlockedWeapons[sl.Primary] then
-				def.loadout.Primary = sl.Primary
-			end
-		end
-		if typeof(sl.Secondary) == "string" then
-			local w = WeaponConfig.Get(sl.Secondary)
-			if w ~= nil and w.slot == "Secondary" and def.unlockedWeapons[sl.Secondary] then
-				def.loadout.Secondary = sl.Secondary
-			end
-		end
-		if typeof(sl.Melee) == "string" then
-			local w = WeaponConfig.Get(sl.Melee)
-			if w ~= nil and w.slot == "Melee" and def.unlockedWeapons[sl.Melee] then
-				def.loadout.Melee = sl.Melee
-			end
-		end
-		if typeof(sl.Utility) == "string" then
-			local w = WeaponConfig.Get(sl.Utility)
-			if w ~= nil and w.slot == "Utility" and def.unlockedWeapons[sl.Utility] then
-				def.loadout.Utility = sl.Utility
+	def.loadout = sanitizeLoadout(src.loadout, def.unlockedWeapons)
+	if typeof(src.presets) == "table" then
+		local srcPresets = src.presets :: { unknown }
+		for i = 1, GameConfig.vipPresetSlots do
+			if srcPresets[i] ~= nil then
+				def.presets[i] = sanitizeLoadout(srcPresets[i], def.unlockedWeapons)
 			end
 		end
 	end
@@ -10106,7 +10782,6 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 	end
 
-	-- Advance 7-day login streak cleanly on new UTC day
 	if def.lastLoginDay ~= curDay then
 		if def.lastLoginDay == curDay - 1 then
 			def.loginStreak = (def.loginStreak % 7) + 1
@@ -10172,6 +10847,8 @@ function DataService.Sync(player: Player)
 	if profile == nil then
 		return
 	end
+	player:SetAttribute("HasVIP", profile.hasVip)
+	player:SetAttribute("HasSeasonPassPremium", profile.hasSeasonPassPremium)
 	updateLeaderstats(player, profile)
 	Remotes.Get("ProfileSync"):FireClient(player, profile)
 end
@@ -10231,10 +10908,16 @@ function DataService.LoadAsync(player: Player): PlayerProfile
 	return profile
 end
 
-function DataService.SaveAsync(player: Player, releaseLock: boolean?)
+function DataService.SaveAsync(player: Player, releaseLock: boolean?): boolean
 	local profile = Profiles[player]
-	if profile == nil or Store == nil or not ActiveLocks[player] then
-		return
+	if profile == nil then
+		return false
+	end
+	if Store == nil then
+		return true
+	end
+	if not ActiveLocks[player] then
+		return false
 	end
 	local store = Store
 	local key = `u_{player.UserId}`
@@ -10251,19 +10934,25 @@ function DataService.SaveAsync(player: Player, releaseLock: boolean?)
 	end
 
 	for attempt = 1, 3 do
+		local aborted = false
 		local ok = pcall(function()
 			store:UpdateAsync(key, function(old: unknown): unknown
 				if isLockHeldByAnotherServer(old, nowUnix) then
+					aborted = true
 					return nil
 				end
 				return snapshot
 			end)
 		end)
+		if aborted then
+			return false
+		end
 		if ok then
-			break
+			return true
 		end
 		task.wait(0.4 * attempt)
 	end
+	return false
 end
 
 function DataService.Get(player: Player): PlayerProfile?
@@ -10363,7 +11052,14 @@ function DataService.GrantRewards(
 
 	local nowUnix = os.time()
 	local keyMult = EventsTasksConfig.GetKeysMultiplier(nowUnix)
+	local vipCoinMult = if profile.hasVip then MonetizationConfig.GamePasses.vip_pass.coinMultiplier else 1.0
+	local vipXpMult = if profile.hasVip then MonetizationConfig.GamePasses.vip_pass.xpMultiplier else 1.0
+	local totalCoinMult = vipCoinMult * ServerBoostMultiplier
+	local totalXpMult = vipXpMult * ServerBoostMultiplier
+
 	local finalKeys = if keysDelta > 0 then math.floor(keysDelta * keyMult + 0.5) else keysDelta
+	local finalCoins = if coinsDelta > 0 then math.floor(coinsDelta * totalCoinMult + 0.5) else coinsDelta
+	local finalXp = if xpDelta > 0 then math.floor(xpDelta * totalXpMult + 0.5) else xpDelta
 
 	local rawTokens = eventTokensDelta or 0
 	local finalTokens = rawTokens
@@ -10379,11 +11075,11 @@ function DataService.GrantRewards(
 	end
 
 	profile.keys = math.max(0, profile.keys + finalKeys)
-	profile.coins = math.max(0, profile.coins + coinsDelta)
+	profile.coins = math.max(0, profile.coins + finalCoins)
 	profile.eventTokens = math.max(0, profile.eventTokens + finalTokens)
-	profile.xp = math.max(0, profile.xp + xpDelta)
+	profile.xp = math.max(0, profile.xp + finalXp)
 
-	local sXp = seasonXpDelta or math.floor(xpDelta * 0.8)
+	local sXp = seasonXpDelta or math.floor(finalXp * 0.8)
 	if sXp > 0 then
 		profile.seasonXp += sXp
 		profile.seasonTier = computeSeasonTier(profile.seasonXp)
@@ -10450,11 +11146,11 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="21">
+      <Item class="Folder" referent="22">
         <Properties>
           <string name="Name">Maps</string>
         </Properties>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">ArchKit</string>
             <string name="Source"><![CDATA[--!strict
@@ -10515,6 +11211,9 @@ export type WorldData = {
 	leaderboardGui: SurfaceGui?,
 	leaderboardGuis: LeaderboardGuis,
 	lightingEffects: LightingEffectNames,
+	trainingZone: BasePart,
+	aimTrainerBounds: BasePart,
+	aimTrainerScoreLabel: TextLabel,
 }
 
 export type ArchLayers = {
@@ -11008,7 +11707,7 @@ return table.freeze(ArchKit)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">MapsCore5</string>
             <string name="Source"><![CDATA[--!strict
@@ -11467,7 +12166,7 @@ return table.freeze(MapsCore5)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">MapsEasy</string>
             <string name="Source"><![CDATA[--!strict
@@ -11869,7 +12568,7 @@ return table.freeze(MapsEasy)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">MapsHard</string>
             <string name="Source"><![CDATA[--!strict
@@ -12171,7 +12870,7 @@ return table.freeze(MapsHard)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">MapsMedium</string>
             <string name="Source"><![CDATA[--!strict
@@ -12533,7 +13232,7 @@ return table.freeze(MapsMedium)
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--!strict
@@ -12553,7 +13252,10 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local ArcadeService = require(script.Parent.ArcadeService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local MonetizationService = require(script.Parent.MonetizationService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
 export type WorldData = {
@@ -12564,6 +13266,9 @@ export type WorldData = {
 	leaderboardGui: SurfaceGui?,
 	leaderboardGuis: { wins: SurfaceGui?, streak: SurfaceGui?, ranked: SurfaceGui? }?,
 	lightingEffects: { atmosphere: string, colorCorrection: string, bloom: string, sunRays: string }?,
+	trainingZone: BasePart?,
+	aimTrainerBounds: BasePart?,
+	aimTrainerScoreLabel: TextLabel?,
 }
 
 type MatchStatsRow = {
@@ -12703,6 +13408,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	if char == nil then
 		return
 	end
+	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
 		hum.MaxHealth = maxHp
@@ -12885,9 +13591,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 
 	for _, p in allParticipants(match) do
 		PlayerMatch[p] = match
+		TrainingService.ForceExitTraining(p)
+		CombatService.ResetDamageLog(p)
 	end
 
 	task.spawn(function()
+		local psRules = PrivateServerService.GetRules()
 		local mapPool = MapRegistry.Maps
 
 		-- Phase 0 (Ranked Only): Map Ban (1/team) + Weapon Ban (2/team)
@@ -12908,10 +13617,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			match.bannedWeapons = banSession.bannedWeapons
 		end
 
-		-- Phase 1: Map Voting (or forced spleef_grid arena for Spleef LTM)
+		-- Phase 1: Map Voting (or forced spleef_grid / Private Server forcedMapId)
 		local bestMap = MapRegistry.Maps[1].id
 		if isSpleef then
 			bestMap = MapRegistry.SpleefArena.id
+		elseif not isRanked and psRules.forcedMapId ~= nil and MapRegistry.ById[psRules.forcedMapId] ~= nil then
+			bestMap = psRules.forcedMapId
 		else
 			local candidates = pickVoteCandidates(mapPool, 5)
 			local voteDur = if isBotDuel then 4 else GameConfig.mapVoteSec
@@ -12961,7 +13672,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			then evDef.scoreLimit
 			elseif isGunGame then 1
 			else evDef.roundsToWin
-		local matchHp = evDef.hp
+		local matchHp = if not isRanked and psRules.maxHp ~= GameConfig.maxHp then psRules.maxHp else evDef.hp
 
 		-- Phase 3: Match Loop
 		while match.scoreA < targetScore and match.scoreB < targetScore do
@@ -12991,6 +13702,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamASpawns
 					local sp = spawns[((idx - 1) % #spawns) + 1]
+					CombatService.ResetDamageLog(p)
 					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
 					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
@@ -13000,6 +13712,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamBSpawns
 					local sp = spawns[((idx + #match.teamA - 1) % #spawns) + 1]
+					CombatService.ResetDamageLog(p)
 					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
 					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
@@ -13194,7 +13907,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						)
 					else
 						profile.losses += 1
-						profile.winStreak = 0
+						if profile.winStreak > 0 and MonetizationService.TryConsumeStreakShield(p) then
+							Remotes.Get("MonetizationNotice"):FireClient(p, {
+								code = "streak_shield_used",
+								streak = profile.winStreak,
+							})
+						else
+							profile.winStreak = 0
+						end
 						DataService.GrantRewards(
 							p,
 							GameConfig.rewards.matchLossKeys,
@@ -13222,8 +13942,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		for _, p in allParticipants(match) do
 			PlayerMatch[p] = nil
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {})
+			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
-				teleportPlayerAsync(p, wd.lobbySpawn, GameConfig.maxHp)
+				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",
 					scoreA = 0,
@@ -13261,6 +13982,10 @@ local function isCompatibleQueue(p1: Player, p2: Player): boolean
 		end
 	end
 	return true
+end
+
+function MatchService.IsPlayerInMatch(player: Player): boolean
+	return PlayerMatch[player] ~= nil
 end
 
 function MatchService.Init()
@@ -13518,7 +14243,584 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
+        <Properties>
+          <string name="Name">MonetizationService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local DataService = require(script.Parent.DataService)
+
+type PendingGift = {
+	targetUserId: number,
+	passKey: string,
+	setAt: number,
+}
+
+local RECEIPT_STORE_NAME = "RISEVALS_RECEIPTS_V1"
+
+local MonetizationService = {}
+local ReceiptStore: DataStore? = nil
+local PendingGifts: { [Player]: PendingGift? } = {}
+local PendingSaveReceipts: { [string]: boolean } = {}
+local PlayerPolicyRestricted: { [Player]: boolean } = {}
+local LastRequestAt: { [Player]: number } = {}
+local ServerBoostEndsAt = 0
+local Started = false
+
+pcall(function()
+	ReceiptStore = DataStoreService:GetDataStore(RECEIPT_STORE_NAME)
+end)
+
+local function isFiniteNumber(v: unknown): boolean
+	return typeof(v) == "number" and v == v and math.abs(v) < math.huge
+end
+
+local function allowRequest(player: Player): boolean
+	local now = os.clock()
+	local prev = LastRequestAt[player] or 0
+	if (now - prev) < 0.35 then
+		return false
+	end
+	LastRequestAt[player] = now
+	return true
+end
+
+local function applyVipLobbyAura(player: Player)
+	local prof = DataService.Get(player)
+	local char = player.Character
+	if prof == nil or not prof.hasVip or char == nil then
+		return
+	end
+	if char:FindFirstChild("VipGoldAura") == nil then
+		local hl = Instance.new("Highlight")
+		hl.Name = "VipGoldAura"
+		hl.FillColor = Color3.fromRGB(255, 196, 36)
+		hl.FillTransparency = 0.88
+		hl.OutlineColor = Color3.fromRGB(255, 214, 72)
+		hl.OutlineTransparency = 0.25
+		hl.Parent = char
+	end
+end
+
+local function grantPassToPlayer(target: Player, passKey: string)
+	local prof = DataService.Get(target)
+	if prof == nil then
+		return
+	end
+	if passKey == "vip_pass" then
+		prof.hasVip = true
+		applyVipLobbyAura(target)
+	elseif passKey == "season_pass_premium" then
+		prof.hasSeasonPassPremium = true
+	end
+	DataService.Sync(target)
+end
+
+local function activateServerBoost(durationSec: number, buyerName: string)
+	local now = os.clock()
+	local base = if ServerBoostEndsAt > now then ServerBoostEndsAt else now
+	ServerBoostEndsAt = base + math.max(60, durationSec)
+	DataService.SetServerBoostMultiplier(2.0)
+	Remotes.Get("MonetizationNotice"):FireAllClients({
+		code = "server_boost_active",
+		buyer = buyerName,
+		remainingSec = math.ceil(ServerBoostEndsAt - now),
+	})
+end
+
+-- Read-only cross-server receipt check before granting
+local function isReceiptRecordedCrossServerAsync(receiptKey: string): (boolean, boolean)
+	if ReceiptStore == nil then
+		return false, true
+	end
+	local store = ReceiptStore
+	local ok, val = pcall(function()
+		return store:GetAsync(receiptKey)
+	end)
+	if not ok then
+		return false, false
+	end
+	return val ~= nil, true
+end
+
+-- Durable receipt marker written ONLY after buyer profile save succeeds
+local function recordReceiptDurablyAsync(receiptKey: string, userId: number, productId: number)
+	if ReceiptStore == nil then
+		return
+	end
+	local store = ReceiptStore
+	pcall(function()
+		store:UpdateAsync(receiptKey, function(old: unknown): unknown
+			if old ~= nil then
+				return nil
+			end
+			return {
+				userId = userId,
+				productId = productId,
+				grantedAt = os.time(),
+			}
+		end)
+	end)
+end
+
+local function handleProcessReceipt(receiptInfo: {
+	PlayerId: number,
+	PlaceIdWherePurchased: number,
+	PurchaseId: string,
+	ProductId: number,
+	CurrencySpent: number,
+	CurrencyType: Enum.CurrencyType,
+}): Enum.ProductPurchaseDecision
+	local prod = MonetizationConfig.GetDevProductByProductId(receiptInfo.ProductId)
+	if prod == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local buyer = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if buyer == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local buyerProf = DataService.Get(buyer)
+	if buyerProf == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local purchaseId = receiptInfo.PurchaseId
+	local receiptKey = `r_{receiptInfo.PlayerId}_{purchaseId}`
+	local alreadyGrantedPendingSave = PendingSaveReceipts[purchaseId] == true
+
+	-- 1. In-memory profile deduplication check (skip only when retrying a failed SaveAsync)
+	if not alreadyGrantedPendingSave and MonetizationConfig.IsReceiptAlreadyProcessed(buyerProf.processedReceipts, purchaseId) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
+	-- 2. Cross-server DataStore check + exact single-grant execution
+	if not alreadyGrantedPendingSave then
+		local alreadyDone, readOk = isReceiptRecordedCrossServerAsync(receiptKey)
+		if not readOk then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		if alreadyDone then
+			buyerProf.processedReceipts = MonetizationConfig.RecordReceiptId(buyerProf.processedReceipts, purchaseId)
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+
+		if prod.isGift and prod.grantsPass ~= nil then
+			local pending = PendingGifts[buyer]
+			PendingGifts[buyer] = nil
+			local passKey = prod.grantsPass
+			local validPending = pending ~= nil
+				and pending.passKey == passKey
+				and (os.clock() - pending.setAt) <= 180
+			local targetPlayer = if validPending and pending ~= nil then Players:GetPlayerByUserId(pending.targetUserId) else nil
+			local targetProf = if targetPlayer ~= nil then DataService.Get(targetPlayer) else nil
+			local targetAlreadyOwns = targetProf ~= nil
+				and ((passKey == "vip_pass" and targetProf.hasVip) or (passKey == "season_pass_premium" and targetProf.hasSeasonPassPremium))
+
+			if targetPlayer ~= nil and targetProf ~= nil and not targetAlreadyOwns then
+				grantPassToPlayer(targetPlayer, passKey)
+				DataService.SaveAsync(targetPlayer, false)
+				Remotes.Get("MonetizationNotice"):FireClient(buyer, { code = "gift_sent", target = targetPlayer.Name })
+				Remotes.Get("MonetizationNotice"):FireClient(targetPlayer, { code = "gift_received", from = buyer.Name, passKey = passKey })
+			else
+				-- Safe disconnect fallback: buyer keeps a 100% claimable gift credit so Robux is never wasted
+				if passKey == "vip_pass" then
+					buyerProf.pendingGiftCredits.vip_pass += 1
+				else
+					buyerProf.pendingGiftCredits.season_pass_premium += 1
+				end
+				Remotes.Get("MonetizationNotice"):FireClient(buyer, { code = "gift_saved_credit", passKey = passKey })
+			end
+		elseif prod.key == "party_boost_2x" then
+			activateServerBoost(prod.durationSec, buyer.Name)
+		elseif prod.key == "streak_shield" then
+			buyerProf.streakShields += math.max(1, prod.shieldCharges)
+		elseif prod.key == "starter_cosmetic_pack" then
+			for _, sid in prod.bundleSkins do
+				buyerProf.unlockedSkins[sid] = true
+			end
+			for _, wid in prod.bundleWraps do
+				buyerProf.unlockedWraps[wid] = true
+			end
+			for _, cid in prod.bundleCharms do
+				buyerProf.unlockedCharms[cid] = true
+			end
+		end
+
+		PendingSaveReceipts[purchaseId] = true
+		buyerProf.processedReceipts = MonetizationConfig.RecordReceiptId(buyerProf.processedReceipts, purchaseId)
+	end
+
+	-- 3. Persist buyer profile first; only acknowledge PurchaseGranted once durable save succeeds
+	DataService.Sync(buyer)
+	local savedOk = DataService.SaveAsync(buyer, false)
+	if not savedOk then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	PendingSaveReceipts[purchaseId] = nil
+	recordReceiptDurablyAsync(receiptKey, receiptInfo.PlayerId, receiptInfo.ProductId)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+function MonetizationService.TryConsumeStreakShield(player: Player): boolean
+	local prof = DataService.Get(player)
+	if prof == nil or prof.streakShields <= 0 then
+		return false
+	end
+	prof.streakShields -= 1
+	DataService.Sync(player)
+	return true
+end
+
+function MonetizationService.GetServerBoostRemainingSec(): number
+	return math.max(0, math.ceil(ServerBoostEndsAt - os.clock()))
+end
+
+function MonetizationService.OnPlayerJoinedAsync(player: Player)
+	-- Regional compliance check via PolicyService
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if ok and typeof(info) == "table" then
+			PlayerPolicyRestricted[player] = (info :: { [string]: unknown }).ArePaidRandomItemsRestricted == true
+		end
+	end)
+
+	-- Sync real GamePass ownership when live Product IDs are configured (> 0)
+	task.spawn(function()
+		local prof = DataService.Get(player)
+		if prof == nil then
+			return
+		end
+		for _, key in MonetizationConfig.GamePassOrder do
+			local def = MonetizationConfig.GamePasses[key]
+			if def.productId > 0 then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, def.productId)
+				end)
+				if ok and owns == true then
+					grantPassToPlayer(player, key)
+				end
+			end
+		end
+		applyVipLobbyAura(player)
+	end)
+
+	player.CharacterAdded:Connect(function()
+		task.defer(function()
+			applyVipLobbyAura(player)
+		end)
+	end)
+
+	local rem = MonetizationService.GetServerBoostRemainingSec()
+	if rem > 0 then
+		Remotes.Get("MonetizationNotice"):FireClient(player, {
+			code = "server_boost_active",
+			remainingSec = rem,
+		})
+	end
+end
+
+function MonetizationService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function MonetizationService.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	MarketplaceService.ProcessReceipt = handleProcessReceipt
+
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
+		if not purchased or passId <= 0 then
+			return
+		end
+		local def = MonetizationConfig.GetGamePassByProductId(passId)
+		if def ~= nil then
+			grantPassToPlayer(player, def.key)
+			DataService.SaveAsync(player, false)
+		end
+	end)
+
+	Remotes.Get("RequestPurchase").OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
+		if not allowRequest(player) or typeof(rawPayload) ~= "table" then
+			return
+		end
+		local payload = rawPayload :: { [string]: unknown }
+		local kind = payload.kind
+		local key = payload.key
+		local prof = DataService.Get(player)
+		if prof == nil or typeof(kind) ~= "string" or typeof(key) ~= "string" then
+			return
+		end
+
+		if kind == "GamePass" then
+			local def = MonetizationConfig.GetGamePass(key)
+			if def == nil then
+				return
+			end
+			if (def.key == "vip_pass" and prof.hasVip) or (def.key == "season_pass_premium" and prof.hasSeasonPassPremium) then
+				return
+			end
+			if def.productId <= 0 then
+				Remotes.Get("MonetizationNotice"):FireClient(player, { code = "not_configured", key = def.key })
+				return
+			end
+			MarketplaceService:PromptGamePassPurchase(player, def.productId)
+		elseif kind == "DevProduct" then
+			local def = MonetizationConfig.GetDevProduct(key)
+			if def == nil then
+				return
+			end
+
+			if def.isGift and def.grantsPass ~= nil then
+				local targetIdRaw = payload.targetUserId
+				if not isFiniteNumber(targetIdRaw) then
+					Remotes.Get("MonetizationNotice"):FireClient(player, { code = "gift_no_target" })
+					return
+				end
+				local targetPlayer = Players:GetPlayerByUserId(math.floor(targetIdRaw :: number))
+				if targetPlayer == nil or targetPlayer == player then
+					Remotes.Get("MonetizationNotice"):FireClient(player, { code = "gift_no_target" })
+					return
+				end
+				local targetProf = DataService.Get(targetPlayer)
+				if targetProf == nil then
+					return
+				end
+				local passKey = def.grantsPass
+				local alreadyOwns = (passKey == "vip_pass" and targetProf.hasVip)
+					or (passKey == "season_pass_premium" and targetProf.hasSeasonPassPremium)
+				if alreadyOwns then
+					Remotes.Get("MonetizationNotice"):FireClient(player, { code = "gift_already_owns" })
+					return
+				end
+
+				-- Redeem previously saved gift credit for free if available!
+				local credit = if passKey == "vip_pass" then prof.pendingGiftCredits.vip_pass else prof.pendingGiftCredits.season_pass_premium
+				if credit > 0 then
+					if passKey == "vip_pass" then
+						prof.pendingGiftCredits.vip_pass -= 1
+					else
+						prof.pendingGiftCredits.season_pass_premium -= 1
+					end
+					grantPassToPlayer(targetPlayer, passKey)
+					DataService.Sync(player)
+					Remotes.Get("MonetizationNotice"):FireClient(player, { code = "gift_sent", target = targetPlayer.Name })
+					Remotes.Get("MonetizationNotice"):FireClient(targetPlayer, { code = "gift_received", from = player.Name, passKey = passKey })
+					return
+				end
+
+				if def.productId <= 0 then
+					Remotes.Get("MonetizationNotice"):FireClient(player, { code = "not_configured", key = def.key })
+					return
+				end
+				PendingGifts[player] = {
+					targetUserId = targetPlayer.UserId,
+					passKey = passKey,
+					setAt = os.clock(),
+				}
+				MarketplaceService:PromptProductPurchase(player, def.productId)
+				return
+			end
+
+			if def.productId <= 0 then
+				Remotes.Get("MonetizationNotice"):FireClient(player, { code = "not_configured", key = def.key })
+				return
+			end
+			MarketplaceService:PromptProductPurchase(player, def.productId)
+		end
+	end)
+
+	-- Server 2x boost expiry monitor
+	task.spawn(function()
+		while true do
+			if ServerBoostEndsAt > 0 and os.clock() >= ServerBoostEndsAt then
+				ServerBoostEndsAt = 0
+				DataService.SetServerBoostMultiplier(1.0)
+				Remotes.Get("MonetizationNotice"):FireAllClients({ code = "server_boost_ended", remainingSec = 0 })
+			end
+			task.wait(1.0)
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		PendingGifts[player] = nil
+		PlayerPolicyRestricted[player] = nil
+		LastRequestAt[player] = nil
+	end)
+end
+
+return MonetizationService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
+        <Properties>
+          <string name="Name">PrivateServerService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local DataService = require(script.Parent.DataService)
+
+local PrivateServerService = {}
+local ActiveRules: MonetizationConfig.PrivateServerRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
+local LastUpdateAt: { [Player]: number } = {}
+local Started = false
+
+function PrivateServerService.IsAuthorizedHost(player: Player): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.PrivateServerOwnerId ~= 0 and game.PrivateServerOwnerId == player.UserId then
+		return true
+	end
+	if game.PrivateServerId ~= "" then
+		local prof = DataService.Get(player)
+		if prof ~= nil and prof.hasVip then
+			return true
+		end
+	end
+	return false
+end
+
+function PrivateServerService.GetRules(): MonetizationConfig.PrivateServerRules
+	return ActiveRules
+end
+
+local function applyHeadScaleToCharacter(char: Model, bigHead: boolean)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum ~= nil then
+		local scaleVal = hum:FindFirstChild("HeadScale")
+		if scaleVal ~= nil and scaleVal:IsA("NumberValue") then
+			scaleVal.Value = if bigHead then 2.1 else 1.0
+		end
+	end
+	local head = char:FindFirstChild("Head")
+	if head ~= nil and head:IsA("BasePart") then
+		if head:GetAttribute("OrigSize") == nil then
+			head:SetAttribute("OrigSize", head.Size)
+		end
+		local orig = head:GetAttribute("OrigSize")
+		if typeof(orig) == "Vector3" then
+			head.Size = if bigHead then (orig * 1.9) else orig
+		end
+	end
+end
+
+function PrivateServerService.ApplyToCharacter(char: Model)
+	applyHeadScaleToCharacter(char, ActiveRules.bigHeadMode)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum ~= nil then
+		hum.MaxHealth = ActiveRules.maxHp
+		hum.Health = math.min(hum.Health, ActiveRules.maxHp)
+	end
+end
+
+local function broadcastRules()
+	Workspace.Gravity = ActiveRules.gravity
+	for _, p in Players:GetPlayers() do
+		if p.Character ~= nil then
+			applyHeadScaleToCharacter(p.Character, ActiveRules.bigHeadMode)
+		end
+	end
+	Remotes.Get("PrivateServerUpdate"):FireAllClients({
+		rules = ActiveRules,
+	})
+end
+
+function PrivateServerService.SyncToPlayer(player: Player)
+	Remotes.Get("PrivateServerUpdate"):FireClient(player, {
+		rules = ActiveRules,
+		isHost = PrivateServerService.IsAuthorizedHost(player),
+	})
+end
+
+function PrivateServerService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function PrivateServerService.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	Remotes.Get("PrivateServerUpdate").OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
+		local now = os.clock()
+		if (now - (LastUpdateAt[player] or 0)) < 0.2 then
+			return
+		end
+		LastUpdateAt[player] = now
+
+		if not PrivateServerService.IsAuthorizedHost(player) then
+			Remotes.Get("MonetizationNotice"):FireClient(player, { code = "ps_unauthorized" })
+			return
+		end
+		if typeof(rawPayload) ~= "table" then
+			return
+		end
+		local payload = rawPayload :: { [string]: unknown }
+		if payload.reset == true then
+			ActiveRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
+			broadcastRules()
+			return
+		end
+
+		local merged: { [string]: unknown } = {
+			maxHp = if payload.maxHp ~= nil then payload.maxHp else ActiveRules.maxHp,
+			gravity = if payload.gravity ~= nil then payload.gravity else ActiveRules.gravity,
+			speedMult = if payload.speedMult ~= nil then payload.speedMult else ActiveRules.speedMult,
+			infiniteAmmo = if payload.infiniteAmmo ~= nil then payload.infiniteAmmo else ActiveRules.infiniteAmmo,
+			instantCooldowns = if payload.instantCooldowns ~= nil then payload.instantCooldowns else ActiveRules.instantCooldowns,
+			bigHeadMode = if payload.bigHeadMode ~= nil then payload.bigHeadMode else ActiveRules.bigHeadMode,
+			forcedMapId = if payload.forcedMapId ~= nil then payload.forcedMapId else ActiveRules.forcedMapId,
+			forcedMode = if payload.forcedMode ~= nil then payload.forcedMode else ActiveRules.forcedMode,
+		}
+		local clamped = MonetizationConfig.ClampPrivateServerRules(merged)
+		if clamped.forcedMapId ~= nil and MapRegistry.ById[clamped.forcedMapId] == nil then
+			clamped.forcedMapId = nil
+		end
+		if clamped.forcedMode ~= nil and EventsTasksConfig.GetEvent(clamped.forcedMode) == nil then
+			clamped.forcedMode = nil
+		end
+		ActiveRules = clamped
+		broadcastRules()
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		LastUpdateAt[player] = nil
+	end)
+end
+
+return PrivateServerService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">RankedService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13762,7 +15064,7 @@ return RankedService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">RollbackService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13937,7 +15239,7 @@ return RollbackService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">ShopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13948,6 +15250,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
@@ -14145,8 +15448,8 @@ function ShopService.Start()
 		end
 	end)
 
-	-- 30-Tier Deterministic Season Pass Claim
-	Remotes.Get("PassClaim").OnServerEvent:Connect(function(player: Player, tierRaw: unknown)
+	-- 30-Tier Deterministic Season Pass Claim (Free + Premium Track)
+	Remotes.Get("PassClaim").OnServerEvent:Connect(function(player: Player, tierRaw: unknown, trackRaw: unknown)
 		if not allowShopRequest(player) or not isFiniteNumber(tierRaw) then
 			return
 		end
@@ -14156,11 +15459,26 @@ function ShopService.Start()
 		end
 		local tier = math.floor(tierRaw :: number)
 		local key = tostring(tier)
-		if tier < 1 or tier > #SkinsWrapsConfig.SeasonPass or profile.claimedPassTiers[key] then
+		if tier < 1 or tier > #SkinsWrapsConfig.SeasonPass then
 			return
 		end
 		local def = SkinsWrapsConfig.SeasonPass[tier]
 		if profile.seasonXp < def.xpRequired then
+			return
+		end
+
+		if trackRaw == "Premium" then
+			if not profile.hasSeasonPassPremium or profile.claimedPremiumPassTiers[key] then
+				return
+			end
+			profile.claimedPremiumPassTiers[key] = true
+			local bonusCoins = if tier % 10 == 0 then 300 else 150
+			local bonusKeys = if tier % 5 == 0 then 5 else 3
+			DataService.GrantRewards(player, bonusKeys, bonusCoins, 0, 0, 0)
+			return
+		end
+
+		if profile.claimedPassTiers[key] then
 			return
 		end
 		profile.claimedPassTiers[key] = true
@@ -14182,6 +15500,61 @@ function ShopService.Start()
 			DataService.Sync(player)
 		elseif def.rewardType == "emote" and def.rewardItemId ~= nil then
 			profile.unlockedEmotes[def.rewardItemId] = true
+			DataService.Sync(player)
+		end
+	end)
+
+	-- 5 Loadout Presets (3 Free + 2 VIP) Save / 1-Click Load
+	Remotes.Get("PresetAction").OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
+		if not allowShopRequest(player) or typeof(rawPayload) ~= "table" then
+			return
+		end
+		local profile = DataService.Get(player)
+		if profile == nil then
+			return
+		end
+		local payload = rawPayload :: { [string]: unknown }
+		local action = payload.action
+		local slotRaw = payload.slotIndex
+		if typeof(action) ~= "string" or not isFiniteNumber(slotRaw) then
+			return
+		end
+		local slotIdx = math.floor(slotRaw :: number)
+		if not MonetizationConfig.IsPresetSlotAllowed(slotIdx, profile.hasVip) then
+			Remotes.Get("MonetizationNotice"):FireClient(player, { code = "preset_vip_locked" })
+			return
+		end
+
+		if action == "Save" then
+			profile.presets[slotIdx] = {
+				Primary = profile.loadout.Primary,
+				Secondary = profile.loadout.Secondary,
+				Melee = profile.loadout.Melee,
+				Utility = profile.loadout.Utility,
+			}
+			DataService.Sync(player)
+		elseif action == "Load" then
+			local preset = profile.presets[slotIdx]
+			if preset == nil then
+				return
+			end
+			local pDef = WeaponConfig.Get(preset.Primary)
+			local sDef = WeaponConfig.Get(preset.Secondary)
+			local mDef = WeaponConfig.Get(preset.Melee)
+			local uDef = WeaponConfig.Get(preset.Utility)
+			profile.loadout.Primary = if pDef ~= nil and pDef.slot == "Primary" and profile.unlockedWeapons[preset.Primary]
+				then preset.Primary
+				else WeaponConfig.DefaultLoadout.Primary
+			profile.loadout.Secondary = if sDef ~= nil and sDef.slot == "Secondary" and profile.unlockedWeapons[preset.Secondary]
+				then preset.Secondary
+				else WeaponConfig.DefaultLoadout.Secondary
+			profile.loadout.Melee = if mDef ~= nil and mDef.slot == "Melee" and profile.unlockedWeapons[preset.Melee]
+				then preset.Melee
+				else WeaponConfig.DefaultLoadout.Melee
+			profile.loadout.Utility = if uDef ~= nil and uDef.slot == "Utility" and profile.unlockedWeapons[preset.Utility]
+				then preset.Utility
+				else WeaponConfig.DefaultLoadout.Utility
+			CombatService.ResetLoadoutAmmo(player)
 			DataService.Sync(player)
 		end
 	end)
@@ -14373,7 +15746,423 @@ return ShopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="34">
+        <Properties>
+          <string name="Name">TrainingService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
+
+local DataService = require(script.Parent.DataService)
+
+export type DrillSession = {
+	player: Player,
+	mode: MonetizationConfig.AimDrillMode,
+	startedAt: number,
+	endsAt: number,
+	score: number,
+	hits: number,
+	shots: number,
+	combo: number,
+	reactionTotalMs: number,
+	targets: { BasePart },
+}
+
+local TrainingService = {}
+local TrainingZonePart: BasePart? = nil
+local AimBoundsPart: BasePart? = nil
+local AimScoreLabel: TextLabel? = nil
+local InTrainingZone: { [Player]: boolean } = {}
+local TrialLoadouts: { [Player]: WeaponConfig.Loadout? } = {}
+local ActiveDrills: { [Player]: DrillSession? } = {}
+local LastActionAt: { [Player]: number } = {}
+local InMatchCheckCallback: ((player: Player) -> boolean)? = nil
+local OnTrialLoadoutChangedCallback: ((player: Player, trialLoadout: WeaponConfig.Loadout?) -> ())? = nil
+local Started = false
+
+local function isInsidePartBounds(pos: Vector3, zone: BasePart): boolean
+	local lp = zone.CFrame:PointToObjectSpace(pos)
+	local half = zone.Size * 0.5
+	return math.abs(lp.X) <= half.X and math.abs(lp.Z) <= half.Z and math.abs(lp.Y) <= (half.Y + 4)
+end
+
+local function clearDrillTargets(session: DrillSession)
+	for _, t in session.targets do
+		if t.Parent ~= nil then
+			t:Destroy()
+		end
+	end
+	table.clear(session.targets)
+end
+
+local function spawnAimTarget(session: DrillSession): BasePart?
+	local bounds = AimBoundsPart
+	if bounds == nil then
+		return nil
+	end
+	local half = bounds.Size * 0.42
+	local rx = (math.random() * 2 - 1) * half.X
+	local ry = (math.random() * 2 - 1) * half.Y
+	local rz = (math.random() * 2 - 1) * math.min(half.Z, 4)
+	local worldCf = bounds.CFrame * CFrame.new(rx, ry, rz)
+
+	local diam = if session.mode == "Headshot" then 1.45 elseif session.mode == "Tracking" then 2.35 else 2.65
+	local target = Instance.new("Part")
+	target.Name = `AimTarget_{session.player.UserId}`
+	target.Shape = Enum.PartType.Ball
+	target.Size = Vector3.new(diam, diam, diam)
+	target.CFrame = worldCf
+	target.Anchored = true
+	target.CanCollide = false
+	target.CanQuery = true
+	target.Material = Enum.Material.Neon
+	target.Color = if session.mode == "Headshot"
+		then Color3.fromRGB(255, 196, 36)
+		elseif session.mode == "Tracking" then Color3.fromRGB(54, 242, 154)
+		else Color3.fromRGB(0, 229, 255)
+	target:SetAttribute("OwnerUserId", session.player.UserId)
+	target:SetAttribute("SpawnClock", os.clock())
+	target:SetAttribute("StrafeDir", if math.random() < 0.5 then -1 else 1)
+	CollectionService:AddTag(target, "AimTarget")
+	target.Parent = Workspace
+	table.insert(session.targets, target)
+	return target
+end
+
+local function pushTrainingState(player: Player)
+	local drill = ActiveDrills[player]
+	local prof = DataService.Get(player)
+	local pb = if prof ~= nil then prof.aimTrainerPB else { Gridshot = 0, Tracking = 0, Headshot = 0 }
+	local now = os.clock()
+
+	if drill ~= nil then
+		local acc = MonetizationConfig.ComputeAimAccuracyPct(drill.hits, drill.shots)
+		local avgMs = if drill.hits > 0 then math.floor(drill.reactionTotalMs / drill.hits + 0.5) else 0
+		Remotes.Get("TrainingUpdate"):FireClient(player, {
+			inZone = InTrainingZone[player] == true,
+			trialLoadout = TrialLoadouts[player],
+			drillActive = true,
+			mode = drill.mode,
+			timeLeft = math.max(0, math.ceil(drill.endsAt - now)),
+			score = drill.score,
+			hits = drill.hits,
+			shots = drill.shots,
+			accuracy = acc,
+			combo = drill.combo,
+			avgReactionMs = avgMs,
+			pb = pb,
+		})
+	else
+		Remotes.Get("TrainingUpdate"):FireClient(player, {
+			inZone = InTrainingZone[player] == true,
+			trialLoadout = TrialLoadouts[player],
+			drillActive = false,
+			pb = pb,
+		})
+	end
+end
+
+local function stopDrill(player: Player, savePb: boolean)
+	local session = ActiveDrills[player]
+	if session == nil then
+		return
+	end
+	ActiveDrills[player] = nil
+	clearDrillTargets(session)
+
+	if savePb then
+		local prof = DataService.Get(player)
+		if prof ~= nil then
+			local curPb = if session.mode == "Gridshot"
+				then prof.aimTrainerPB.Gridshot
+				elseif session.mode == "Tracking" then prof.aimTrainerPB.Tracking
+				else prof.aimTrainerPB.Headshot
+			if session.score > curPb then
+				if session.mode == "Gridshot" then
+					prof.aimTrainerPB.Gridshot = session.score
+				elseif session.mode == "Tracking" then
+					prof.aimTrainerPB.Tracking = session.score
+				else
+					prof.aimTrainerPB.Headshot = session.score
+				end
+				DataService.Sync(player)
+			end
+		end
+		if AimScoreLabel ~= nil and AimScoreLabel.Parent ~= nil then
+			local acc = MonetizationConfig.ComputeAimAccuracyPct(session.hits, session.shots)
+			AimScoreLabel.Text = `LAST DRILL · {player.Name}\n{session.mode}: {session.score} pts ({acc}%)`
+		end
+	end
+	pushTrainingState(player)
+end
+
+local function startDrill(player: Player, mode: MonetizationConfig.AimDrillMode)
+	if InTrainingZone[player] ~= true then
+		return
+	end
+	if InMatchCheckCallback ~= nil and InMatchCheckCallback(player) then
+		return
+	end
+	stopDrill(player, false)
+
+	local now = os.clock()
+	local session: DrillSession = {
+		player = player,
+		mode = mode,
+		startedAt = now,
+		endsAt = now + GameConfig.aimTrainerDurationSec,
+		score = 0,
+		hits = 0,
+		shots = 0,
+		combo = 0,
+		reactionTotalMs = 0,
+		targets = {},
+	}
+	ActiveDrills[player] = session
+
+	local count = if mode == "Tracking" then 1 else 3
+	for _ = 1, count do
+		spawnAimTarget(session)
+	end
+	pushTrainingState(player)
+end
+
+function TrainingService.SetCallbacks(
+	inMatchCheck: (player: Player) -> boolean,
+	onTrialChanged: (player: Player, trialLoadout: WeaponConfig.Loadout?) -> ()
+)
+	InMatchCheckCallback = inMatchCheck
+	OnTrialLoadoutChangedCallback = onTrialChanged
+end
+
+function TrainingService.IsInTrainingZone(player: Player): boolean
+	return InTrainingZone[player] == true
+end
+
+-- Strictly restores real unlocked loadout whenever leaving TrainingZone or joining any Match (0 exploit leak!)
+function TrainingService.ForceExitTraining(player: Player)
+	local wasIn = InTrainingZone[player] == true or TrialLoadouts[player] ~= nil or ActiveDrills[player] ~= nil
+	InTrainingZone[player] = false
+	TrialLoadouts[player] = nil
+	stopDrill(player, false)
+	if OnTrialLoadoutChangedCallback ~= nil then
+		OnTrialLoadoutChangedCallback(player, nil)
+	end
+	if wasIn and player.Parent ~= nil then
+		pushTrainingState(player)
+	end
+end
+
+function TrainingService.OnShotFired(player: Player)
+	local drill = ActiveDrills[player]
+	if drill ~= nil then
+		drill.shots += 1
+	end
+end
+
+function TrainingService.OnTargetHit(player: Player, hitPart: BasePart): boolean
+	if not CollectionService:HasTag(hitPart, "AimTarget") then
+		return false
+	end
+	local ownerId = hitPart:GetAttribute("OwnerUserId")
+	if ownerId ~= player.UserId then
+		return true
+	end
+	local drill = ActiveDrills[player]
+	if drill == nil then
+		hitPart:Destroy()
+		return true
+	end
+
+	local spawnClock = hitPart:GetAttribute("SpawnClock")
+	local reactMs = if typeof(spawnClock) == "number" then math.clamp((os.clock() - spawnClock) * 1000, 40, 3000) else 350
+	drill.hits += 1
+	drill.combo += 1
+	drill.reactionTotalMs += reactMs
+	local pts = if drill.mode == "Headshot" then 150 elseif drill.mode == "Tracking" then 120 else 100
+	drill.score += pts + math.min(50, drill.combo * 5)
+
+	for i = #drill.targets, 1, -1 do
+		if drill.targets[i] == hitPart then
+			table.remove(drill.targets, i)
+		end
+	end
+	hitPart:Destroy()
+	spawnAimTarget(drill)
+
+	if AimScoreLabel ~= nil and AimScoreLabel.Parent ~= nil then
+		local acc = MonetizationConfig.ComputeAimAccuracyPct(drill.hits, drill.shots)
+		AimScoreLabel.Text = `{drill.mode} · {player.Name}\nScore: {drill.score} · Acc: {acc}%`
+	end
+	pushTrainingState(player)
+	return true
+end
+
+function TrainingService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function TrainingService.Start(trainingZone: BasePart?, aimBounds: BasePart?, scoreLabel: TextLabel?)
+	if Started then
+		return
+	end
+	Started = true
+	TrainingZonePart = trainingZone
+	AimBoundsPart = aimBounds
+	AimScoreLabel = scoreLabel
+
+	Remotes.Get("TrainingAction").OnServerEvent:Connect(function(player: Player, rawPayload: unknown)
+		local now = os.clock()
+		if (now - (LastActionAt[player] or 0)) < 0.15 then
+			return
+		end
+		LastActionAt[player] = now
+		if typeof(rawPayload) ~= "table" then
+			return
+		end
+		local payload = rawPayload :: { [string]: unknown }
+		local action = payload.action
+		if action == "StartDrill" then
+			local mode = payload.mode
+			if mode == "Gridshot" or mode == "Tracking" or mode == "Headshot" then
+				startDrill(player, mode)
+			end
+		elseif action == "StopDrill" then
+			stopDrill(player, false)
+		elseif action == "TrialEquip" then
+			-- Strictly allowed ONLY while physically inside TrainingZone and NOT in a match
+			if InTrainingZone[player] ~= true then
+				return
+			end
+			if InMatchCheckCallback ~= nil and InMatchCheckCallback(player) then
+				TrainingService.ForceExitTraining(player)
+				return
+			end
+			local wid = payload.weaponId
+			if typeof(wid) ~= "string" then
+				return
+			end
+			local wdef = WeaponConfig.Get(wid)
+			if wdef == nil then
+				return
+			end
+			local prof = DataService.Get(player)
+			if prof == nil then
+				return
+			end
+			local curTrial = TrialLoadouts[player]
+			if curTrial == nil then
+				curTrial = table.clone(prof.loadout)
+				TrialLoadouts[player] = curTrial
+			end
+			local trial = curTrial :: WeaponConfig.Loadout
+			if wdef.slot == "Primary" then
+				trial.Primary = wid
+			elseif wdef.slot == "Secondary" then
+				trial.Secondary = wid
+			elseif wdef.slot == "Melee" then
+				trial.Melee = wid
+			else
+				trial.Utility = wid
+			end
+			if OnTrialLoadoutChangedCallback ~= nil then
+				OnTrialLoadoutChangedCallback(player, trial)
+			end
+			pushTrainingState(player)
+		end
+	end)
+
+	-- Monitor TrainingZone entry/exit, AimTrainerPad triggers, and Tracking target motion
+	task.spawn(function()
+		while true do
+			local now = os.clock()
+			local zone = TrainingZonePart
+			if zone ~= nil then
+				for _, p in Players:GetPlayers() do
+					local inMatch = InMatchCheckCallback ~= nil and InMatchCheckCallback(p)
+					local char = p.Character
+					local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+					local inside = (not inMatch) and hrp ~= nil and hrp:IsA("BasePart") and isInsidePartBounds(hrp.Position, zone)
+					local prev = InTrainingZone[p] == true
+
+					if inside and not prev then
+						InTrainingZone[p] = true
+						DataService.AddTaskProgress(p, "RangeVisit", 1)
+						pushTrainingState(p)
+					elseif not inside and prev then
+						TrainingService.ForceExitTraining(p)
+					end
+
+					-- Check physical AimTrainerPad triggers
+					if inside and hrp ~= nil and hrp:IsA("BasePart") and ActiveDrills[p] == nil then
+						for _, pad in CollectionService:GetTagged("AimTrainerPad") do
+							if pad:IsA("BasePart") and (hrp.Position - pad.Position).Magnitude <= 5.5 then
+								local mAttr = pad:GetAttribute("DrillMode")
+								if mAttr == "Gridshot" or mAttr == "Tracking" or mAttr == "Headshot" then
+									startDrill(p, mAttr)
+									break
+								end
+							end
+						end
+					end
+				end
+			end
+
+			-- Update active drills (countdown + Tracking target strafing)
+			for p, drill in ActiveDrills do
+				if drill ~= nil then
+					if p.Parent == nil or InTrainingZone[p] ~= true then
+						stopDrill(p, false)
+					elseif now >= drill.endsAt then
+						stopDrill(p, true)
+					else
+						if drill.mode == "Tracking" and AimBoundsPart ~= nil then
+							local halfX = AimBoundsPart.Size.X * 0.42
+							for _, tgt in drill.targets do
+								if tgt.Parent ~= nil then
+									local dirAttr = tgt:GetAttribute("StrafeDir")
+									local dir = if typeof(dirAttr) == "number" then dirAttr else 1
+									local localPos = AimBoundsPart.CFrame:PointToObjectSpace(tgt.Position)
+									local nextX = localPos.X + dir * 2.2
+									if math.abs(nextX) >= halfX then
+										dir = -dir
+										tgt:SetAttribute("StrafeDir", dir)
+										nextX = math.clamp(nextX, -halfX, halfX)
+									end
+									tgt.CFrame = AimBoundsPart.CFrame * CFrame.new(nextX, localPos.Y, localPos.Z)
+								end
+							end
+						end
+						pushTrainingState(p)
+					end
+				end
+			end
+
+			task.wait(0.2)
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		TrainingService.ForceExitTraining(player)
+		InTrainingZone[player] = nil
+		LastActionAt[player] = nil
+	end)
+end
+
+return TrainingService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -14580,10 +16369,294 @@ local function buildLeaderboardMonolith(
 end
 
 -- ============================================================================
--- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, RANGE, RAMP)
+-- PRIVATE SERVER PRO CONSOLE PLINTH (4-LAYER HOLO TERMINAL NEAR SPAWN)
 -- ============================================================================
 
-local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis)
+local function buildPrivateServerConsole(L: ArchKit.ArchLayers): BasePart
+	local origin = CFrame.lookAt(Vector3.new(-26, 0, 32), Vector3.new(0, 0, 34))
+
+	-- PrimaryFrame: Stepped plinth, structural column & angled display chassis
+	local plinth = ArchKit.MakePart(L.primary, "PrivateServerTerminal", Vector3.new(6.4, 0.70, 5.2), origin * CFrame.new(0, 0.35, 0), C.SLATE, Enum.Material.Metal)
+	plinth:SetAttribute("TerminalType", "PrivateServerPro")
+	CollectionService:AddTag(plinth, "PrivateServerTerminal")
+
+	ArchKit.MakePart(L.primary, "PSConsolePedestal", Vector3.new(4.4, 0.45, 3.6), origin * CFrame.new(0, 0.925, 0), C.SLATE_MID, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.primary, "PSConsoleColumn", Vector3.new(1.9, 2.8, 1.6), origin * CFrame.new(0, 2.55, 0.20), C.SLATE_DARK, Enum.Material.Metal)
+
+	local screenCf = origin * CFrame.new(0, 4.75, -0.15) * CFrame.Angles(math.rad(-22), 0, 0)
+	local screenBody = ArchKit.MakePart(L.primary, "PSConsoleScreen", Vector3.new(5.4, 3.1, 0.45), screenCf, C.SLATE_DARK, Enum.Material.SmoothPlastic)
+
+	-- StructuralSubAssemblies: Tactile angled control deck, smoked glass wings & cooling fins
+	local deckCf = origin * CFrame.new(0, 3.35, -1.05) * CFrame.Angles(math.rad(-14), 0, 0)
+	ArchKit.MakePart(L.sub, "PSConsoleDeck", Vector3.new(4.2, 0.28, 1.55), deckCf, C.SLATE_MID, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "PSConsoleWingL", Vector3.new(0.18, 2.6, 1.15), origin * CFrame.new(-2.95, 4.65, -0.35), C.GLASS, Enum.Material.Glass, 0.45, false)
+	ArchKit.MakePart(L.sub, "PSConsoleWingR", Vector3.new(0.18, 2.6, 1.15), origin * CFrame.new(2.95, 4.65, -0.35), C.GLASS, Enum.Material.Glass, 0.45, false)
+	ArchKit.MakePart(L.sub, "PSConsoleRadiator", Vector3.new(2.8, 2.1, 0.35), screenCf * CFrame.new(0, 0, 0.36), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- MechanicalJoinery: Anchor bolts, yoke brackets & screen perimeter bezel rails
+	for _, bx in { -2.7, 2.7 } do
+		for _, bz in { -2.1, 2.1 } do
+			ArchKit.MakePart(L.joinery, `PSConsoleBolt_{bx}_{bz}`, Vector3.new(0.32, 0.22, 0.32), origin * CFrame.new(bx, 0.78, bz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	for _, yx in { -1.35, 1.35 } do
+		ArchKit.MakePart(L.joinery, `PSConsoleYoke_{yx}`, Vector3.new(0.34, 1.5, 0.85), origin * CFrame.new(yx, 3.75, 0.20), C.TITANIUM, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.joinery, "PSBezelTop", Vector3.new(5.7, 0.20, 0.56), screenCf * CFrame.new(0, 1.62, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelBot", Vector3.new(5.7, 0.20, 0.56), screenCf * CFrame.new(0, -1.62, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelL", Vector3.new(0.20, 3.1, 0.56), screenCf * CFrame.new(-2.75, 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "PSBezelR", Vector3.new(0.20, 3.1, 0.56), screenCf * CFrame.new(2.75, 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- SurfaceMicroDetails: Floor halo trim, neon LED strips, keypad glows & crisp UI readout
+	ArchKit.MakePart(L.micro, "PSFloorHalo", Vector3.new(6.8, 0.12, 5.6), origin * CFrame.new(0, 0.06, 0), C.CYAN, Enum.Material.Neon, nil, false)
+	local ledTop = ArchKit.MakePart(L.micro, "PSLedTop", Vector3.new(5.1, 0.10, 0.14), screenCf * CFrame.new(0, 1.76, -0.18), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "PSLedBot", Vector3.new(5.1, 0.08, 0.14), screenCf * CFrame.new(0, -1.76, -0.18), C.SKY, Enum.Material.Neon, nil, false)
+	for idx, kx in { -1.2, 0, 1.2 } do
+		ArchKit.MakePart(L.micro, `PSKeyTile_{idx}`, Vector3.new(0.85, 0.06, 0.52), deckCf * CFrame.new(kx, 0.16, -0.10), if idx == 2 then C.CYAN else C.SKY, Enum.Material.Neon, nil, false)
+	end
+	ArchKit.AttachPointLight(ledTop, C.CYAN, 0.9, 18)
+	ArchKit.AddSign(plinth, "PRIVATE SERVER PRO · Press P", C.CYAN, 7.6)
+
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "PrivateServerScreenGui"
+	sg.Face = Enum.NormalId.Front
+	sg.CanvasSize = Vector2.new(640, 360)
+	sg.LightInfluence = 0.12
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = C.SLATE_DARK
+	bg.BorderSizePixel = 0
+	bg.Parent = sg
+
+	local accentBar = Instance.new("Frame")
+	accentBar.Size = UDim2.new(1, 0, 0, 10)
+	accentBar.BackgroundColor3 = C.CYAN
+	accentBar.BorderSizePixel = 0
+	accentBar.Parent = bg
+
+	local heading = Instance.new("TextLabel")
+	heading.Size = UDim2.new(1, -32, 0, 90)
+	heading.Position = UDim2.fromOffset(16, 26)
+	heading.BackgroundTransparency = 1
+	heading.Font = Enum.Font.GothamBlack
+	heading.Text = "PRIVATE SERVER PRO"
+	heading.TextColor3 = C.CYAN
+	heading.TextScaled = true
+	heading.Parent = bg
+
+	local body = Instance.new("TextLabel")
+	body.Size = UDim2.new(1, -40, 1, -138)
+	body.Position = UDim2.fromOffset(20, 122)
+	body.BackgroundTransparency = 1
+	body.Font = Enum.Font.GothamBold
+	body.Text = "CUSTOM HP · GRAVITY · SPEED\nINFINITE AMMO · BIG HEAD MODE\nPRESS [P] TO CONFIGURE"
+	body.TextColor3 = Color3.fromRGB(232, 240, 252)
+	body.TextSize = 26
+	body.TextWrapped = true
+	body.Parent = bg
+
+	sg.Parent = screenBody
+	return plinth :: BasePart
+end
+
+-- ============================================================================
+-- VIP HOLO ARCHWAY & SOLAR GOLD AURA PODIUM (EAST PROMENADE BY LEADERBOARDS)
+-- ============================================================================
+
+local function buildVipLoungeArch(L: ArchKit.ArchLayers): ()
+	local center = Vector3.new(66, 0, 32)
+
+	-- PrimaryFrame: 2-tier VIP Aura Podium, twin grand archway piers & spanning lintel
+	ArchKit.MakePart(L.primary, "VipPodiumBase", Vector3.new(16.4, 0.65, 18.4), CFrame.new(center + Vector3.new(0, 0.325, 0)), C.SLATE, Enum.Material.Metal)
+	local podiumCrown = ArchKit.MakePart(L.primary, "VipAuraPodium", Vector3.new(12.8, 0.45, 13.6), CFrame.new(center + Vector3.new(0, 0.875, 0)), C.MARBLE, Enum.Material.Marble)
+	CollectionService:AddTag(podiumCrown, "VipLoungePodium")
+
+	for _, side in { -1, 1 } do
+		local pz = center.Z + side * 8.2
+		ArchKit.MakePart(L.primary, `VipArchPier_{side}`, Vector3.new(3.2, 16.5, 3.2), CFrame.new(center.X, 8.8, pz), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `VipPierPlinth_{side}`, Vector3.new(4.2, 1.8, 4.2), CFrame.new(center.X, 1.55, pz), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(L.sub, `VipPierCapital_{side}`, Vector3.new(4.4, 1.4, 4.4), CFrame.new(center.X, 16.0, pz), C.CONCRETE, Enum.Material.SmoothPlastic)
+		-- MechanicalJoinery: Collar straps & diagonal soffit knee-braces
+		ArchKit.MakePart(L.joinery, `VipCollarLow_{side}`, Vector3.new(3.5, 0.32, 3.5), CFrame.new(center.X, 6.5, pz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.joinery, `VipCollarHigh_{side}`, Vector3.new(3.5, 0.32, 3.5), CFrame.new(center.X, 11.8, pz), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(
+			L.joinery,
+			`VipSoffitBrace_{side}`,
+			Vector3.new(1.2, 0.55, 4.0),
+			CFrame.new(center.X, 14.9, center.Z + side * 5.8) * CFrame.Angles(math.rad(side * 42), 0, 0),
+			C.TITANIUM,
+			Enum.Material.Metal,
+			nil,
+			false
+		)
+		-- SurfaceMicroDetails: Vertical Solar Gold light inlays on inner & west pier faces
+		ArchKit.MakePart(L.micro, `VipPierGlowW_{side}`, Vector3.new(0.20, 12.8, 0.24), CFrame.new(center.X - 1.62, 8.8, pz), C.GOLD, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `VipPierGlowIn_{side}`, Vector3.new(0.24, 12.8, 0.20), CFrame.new(center.X, 8.8, pz - side * 1.62), C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	ArchKit.MakePart(L.primary, "VipArchLintel", Vector3.new(4.2, 2.4, 20.6), CFrame.new(center.X, 17.6, center.Z), C.CONCRETE, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.sub, "VipArchCrownFrieze", Vector3.new(4.8, 1.0, 21.8), CFrame.new(center.X, 19.25, center.Z), C.TITANIUM, Enum.Material.Metal)
+	local keystone = ArchKit.MakePart(L.sub, "VipArchKeystone", Vector3.new(3.6, 2.1, 5.4), CFrame.new(center.X, 20.2, center.Z), C.SLATE_DARK, Enum.Material.Metal)
+
+	-- Approach steps & flanking smoked glass privacy rails
+	for _, sx in { -8.6, 8.6 } do
+		ArchKit.MakePart(L.sub, `VipStep_{sx}`, Vector3.new(1.6, 0.34, 10.6), CFrame.new(center.X + sx, 0.17, center.Z), C.SLATE_MID, Enum.Material.Concrete)
+	end
+	for _, gx in { -5.4, 5.4 } do
+		for _, gz in { -6.0, 6.0 } do
+			ArchKit.MakePart(L.sub, `VipGlassFin_{gx}_{gz}`, Vector3.new(2.8, 2.4, 0.20), CFrame.new(center.X + gx, 2.3, center.Z + gz), C.GLASS, Enum.Material.Glass, 0.45, false)
+			ArchKit.MakePart(L.joinery, `VipAnchorCap_{gx}_{gz}`, Vector3.new(0.65, 0.22, 0.65), CFrame.new(center.X + gx * 1.38, 0.72, center.Z + gz * 1.42), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+
+	-- SurfaceMicroDetails: Solar Gold floor halo collar, central diamond crest, overhead soffit bar & warm aura light
+	ArchKit.MakePart(L.micro, "VipFloorHalo", Vector3.new(13.5, 0.14, 14.3), CFrame.new(center + Vector3.new(0, 0.72, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "VipCenterCrest", Vector3.new(5.4, 0.08, 5.4), CFrame.new(center + Vector3.new(0, 1.14, 0)) * CFrame.Angles(0, math.rad(45), 0), C.GOLD, Enum.Material.Neon, 0.15, false)
+	ArchKit.MakePart(L.micro, "VipKeystoneGlow", Vector3.new(3.8, 0.22, 4.8), CFrame.new(center.X, 21.32, center.Z), C.GOLD, Enum.Material.Neon, nil, false)
+	local soffitGlow = ArchKit.MakePart(L.micro, "VipSoffitBar", Vector3.new(1.2, 0.22, 13.4), CFrame.new(center.X, 16.32, center.Z), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(soffitGlow, C.GOLD, 1.35, 30)
+	ArchKit.AddSign(keystone, "VIP HOLO LOUNGE · 149 R$ · +20% COINS & XP", C.GOLD, 3.0)
+end
+
+-- ============================================================================
+-- INTERACTIVE HOLO AIM-TRAINER ARENA + FREE 52-WEAPON TRIAL ZONE
+-- ============================================================================
+
+local function buildAimTrainerArena(
+	L: ArchKit.ArchLayers,
+	rangeFolder: Folder
+): (BasePart, BasePart, TextLabel)
+	-- Invisible non-colliding TrainingZone covering entrance lane + full Shooting Range (Z in [-112, -45])
+	local trainingZone = Instance.new("Part")
+	trainingZone.Name = "TrainingZone"
+	trainingZone.Size = Vector3.new(104, 26, 67)
+	trainingZone.CFrame = CFrame.new(0, 13, -78.5)
+	trainingZone.Transparency = 1
+	trainingZone.CanCollide = false
+	trainingZone.CanQuery = false
+	trainingZone.CanTouch = false
+	trainingZone.Anchored = true
+	trainingZone.CastShadow = false
+	CollectionService:AddTag(trainingZone, "TrainingZone")
+	trainingZone.Parent = rangeFolder
+
+	-- Visual floor threshold & flanking entry pylons marking Free 52-Weapon Trial boundary
+	ArchKit.MakePart(L.micro, "TrainingZoneThreshold", Vector3.new(96, 0.10, 0.55), CFrame.new(0, 0.05, -45), C.MINT, Enum.Material.Neon, nil, false)
+	for _, px in { -48, 48 } do
+		ArchKit.MakePart(L.sub, `TrainingEntryPylon_{px}`, Vector3.new(2.0, 6.4, 2.0), CFrame.new(px, 3.2, -45), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `TrainingEntryCap_{px}`, Vector3.new(2.4, 0.45, 2.4), CFrame.new(px, 6.6, -45), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `TrainingEntryGlow_{px}`, Vector3.new(2.15, 4.6, 0.24), CFrame.new(px, 3.4, -44.0), C.MINT, Enum.Material.Neon, nil, false)
+	end
+
+	-- 3 Physical 4-Layer Aim-Trainer Mode Pads at Shooting Range Entrance (Gridshot / Tracking / Headshot)
+	local aimPadSpecs = {
+		{ name = "AimPad_Gridshot", drillMode = "Gridshot", pos = Vector3.new(-18, 0.35, -51.5), color = C.CYAN, title = "GRIDSHOT 30s\nStep to Start" },
+		{ name = "AimPad_Tracking", drillMode = "Tracking", pos = Vector3.new(0, 0.35, -51.5), color = C.MINT, title = "TRACKING 30s\nStep to Start" },
+		{ name = "AimPad_Headshot", drillMode = "Headshot", pos = Vector3.new(18, 0.35, -51.5), color = C.AMBER, title = "HEADSHOT 30s\nStep to Start" },
+	}
+	for _, spec in aimPadSpecs do
+		local padBase = ArchKit.MakePart(L.sub, spec.name, Vector3.new(9.6, 0.70, 7.6), CFrame.new(spec.pos), C.SLATE, Enum.Material.Metal)
+		padBase:SetAttribute("DrillMode", spec.drillMode)
+		CollectionService:AddTag(padBase, "AimTrainerPad")
+
+		ArchKit.MakePart(L.sub, `{spec.name}_Deck`, Vector3.new(8.6, 0.16, 6.6), CFrame.new(spec.pos + Vector3.new(0, 0.36, 0)), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+		for _, bx in { -4.4, 4.4 } do
+			for _, bz in { -3.4, 3.4 } do
+				ArchKit.MakePart(L.joinery, `{spec.name}_Pin_{bx}_{bz}`, Vector3.new(0.65, 0.95, 0.65), CFrame.new(spec.pos + Vector3.new(bx, 0.20, bz)), C.TITANIUM, Enum.Material.Metal, nil, false)
+			end
+		end
+		local padGlow = ArchKit.MakePart(L.micro, `{spec.name}_Glow`, Vector3.new(7.8, 0.14, 5.8), CFrame.new(spec.pos + Vector3.new(0, 0.45, 0)), spec.color, Enum.Material.Neon, 0.22, false)
+		ArchKit.AttachPointLight(padGlow, spec.color, 0.85, 14)
+		ArchKit.AddSign(padBase, spec.title, spec.color, 4.6)
+	end
+
+	-- 4-Layer Architectural Aim-Trainer Backwall Frame (flush against North Wall at Z = -112.2)
+	ArchKit.MakePart(L.primary, "AimBackwallPanel", Vector3.new(56, 20.4, 1.4), CFrame.new(0, 12.6, -112.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	for _, wx in { -29.6, 29.6 } do
+		ArchKit.MakePart(L.primary, `AimBackwallPier_{wx}`, Vector3.new(3.2, 22.8, 3.4), CFrame.new(wx, 12.6, -111.5), C.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.joinery, `AimBackwallTrim_{wx}`, Vector3.new(0.35, 22.2, 3.7), CFrame.new(wx, 12.6, -111.5), C.TITANIUM, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.sub, "AimBackwallRailTop", Vector3.new(58, 1.2, 2.4), CFrame.new(0, 22.8, -111.4), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "AimBackwallRailBot", Vector3.new(58, 1.2, 2.4), CFrame.new(0, 2.4, -111.4), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "AimBackwallHood", Vector3.new(58, 0.85, 4.4), CFrame.new(0, 23.6, -109.7), C.SLATE_MID, Enum.Material.Metal)
+	for _, mx in { -16, 0, 16 } do
+		ArchKit.MakePart(L.sub, `AimGridMullion_{mx}`, Vector3.new(0.42, 19.2, 0.42), CFrame.new(mx, 12.6, -111.35), C.SLATE_MID, Enum.Material.Metal, nil, false)
+	end
+	ArchKit.MakePart(L.joinery, "AimGridHorizBar", Vector3.new(54.8, 0.36, 0.36), CFrame.new(0, 12.6, -111.35), C.TITANIUM, Enum.Material.Metal, nil, false)
+	for _, gx in { -27.2, 27.2 } do
+		for _, gy in { 3.5, 21.7 } do
+			ArchKit.MakePart(L.joinery, `AimGusset_{gx}_{gy}`, Vector3.new(1.8, 1.8, 1.6), CFrame.new(gx, gy, -111.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	-- SurfaceMicroDetails: Calibrated 48x18 Holo-Cyan target-zone perimeter & overhead wash light
+	ArchKit.MakePart(L.micro, "AimFrameTop", Vector3.new(48.6, 0.22, 0.22), CFrame.new(0, 21.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameBot", Vector3.new(48.6, 0.22, 0.22), CFrame.new(0, 3.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameL", Vector3.new(0.22, 18.2, 0.22), CFrame.new(-24.2, 12.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "AimFrameR", Vector3.new(0.22, 18.2, 0.22), CFrame.new(24.2, 12.8, -111.02), C.CYAN, Enum.Material.Neon, nil, false)
+	local hoodWash = ArchKit.MakePart(L.micro, "AimHoodLight", Vector3.new(42, 0.20, 0.45), CFrame.new(0, 23.1, -108.4), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(hoodWash, C.CYAN, 0.95, 36)
+
+	-- Invisible non-colliding AimTrainerBounds volume (48 x 18 x 14 studs facing player lane)
+	local aimTrainerBounds = Instance.new("Part")
+	aimTrainerBounds.Name = "AimTrainerBounds"
+	aimTrainerBounds.Size = Vector3.new(48, 18, 14)
+	aimTrainerBounds.CFrame = CFrame.new(0, 13.0, -96.0)
+	aimTrainerBounds.Transparency = 1
+	aimTrainerBounds.CanCollide = false
+	aimTrainerBounds.CanQuery = false
+	aimTrainerBounds.CanTouch = false
+	aimTrainerBounds.Anchored = true
+	aimTrainerBounds.CastShadow = false
+	CollectionService:AddTag(aimTrainerBounds, "AimTrainerBounds")
+	aimTrainerBounds.Parent = rangeFolder
+
+	-- 4-Layer Overhead Live Aim-Trainer Scoreboard Display facing player lane (+Z = NormalId.Back)
+	local boardChassis = ArchKit.MakePart(L.primary, "AimScoreboardBody", Vector3.new(36, 5.4, 1.5), CFrame.new(0, 26.8, -110.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.joinery, "AimScoreClampL", Vector3.new(1.2, 6.0, 2.1), CFrame.new(-18.6, 26.8, -110.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.joinery, "AimScoreClampR", Vector3.new(1.2, 6.0, 2.1), CFrame.new(18.6, 26.8, -110.2), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.sub, "AimScoreCrown", Vector3.new(38.4, 0.75, 2.2), CFrame.new(0, 29.85, -110.2), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+	local boardGlow = ArchKit.MakePart(L.micro, "AimScoreGlow", Vector3.new(36.4, 0.24, 0.32), CFrame.new(0, 30.35, -109.5), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(boardGlow, C.CYAN, 0.85, 22)
+
+	local scoreGui = Instance.new("SurfaceGui")
+	scoreGui.Name = "AimTrainerScoreGui"
+	scoreGui.Face = Enum.NormalId.Back
+	scoreGui.CanvasSize = Vector2.new(1280, 220)
+	scoreGui.LightInfluence = 0.12
+
+	local scoreBg = Instance.new("Frame")
+	scoreBg.Size = UDim2.fromScale(1, 1)
+	scoreBg.BackgroundColor3 = C.SLATE_DARK
+	scoreBg.BorderSizePixel = 0
+	scoreBg.Parent = scoreGui
+
+	local scoreStripe = Instance.new("Frame")
+	scoreStripe.Size = UDim2.new(1, 0, 0, 8)
+	scoreStripe.BackgroundColor3 = C.CYAN
+	scoreStripe.BorderSizePixel = 0
+	scoreStripe.Parent = scoreBg
+
+	local scoreLabel = Instance.new("TextLabel")
+	scoreLabel.Name = "ScoreReadout"
+	scoreLabel.Size = UDim2.new(1, -48, 1, -28)
+	scoreLabel.Position = UDim2.fromOffset(24, 18)
+	scoreLabel.BackgroundTransparency = 1
+	scoreLabel.Font = Enum.Font.GothamBlack
+	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 52-WEAPON TRIAL ACTIVE INSIDE RANGE"
+	scoreLabel.TextColor3 = Color3.fromRGB(236, 244, 255)
+	scoreLabel.TextScaled = true
+	scoreLabel.Parent = scoreBg
+
+	scoreGui.Parent = boardChassis
+	return trainingZone :: BasePart, aimTrainerBounds :: BasePart, scoreLabel
+end
+
+-- ============================================================================
+-- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, AIM-TRAINER, VIP)
+-- ============================================================================
+
+local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel)
 	local lobby = Instance.new("Folder")
 	lobby.Name = "Lobby"
 	lobby.Parent = world
@@ -14684,31 +16757,38 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		})
 	end
 
-	-- Upgraded Multi-Tier Shooting Range (4 live 150 HP Static & Patrolling Practice Bots)
+	-- Private Server Pro Console Plinth near Spawn + VIP Holo Archway & Aura Podium
+	buildPrivateServerConsole(L)
+	buildVipLoungeArch(L)
+
+	-- Upgraded Interactive Holo Aim-Trainer Zone + Multi-Tier Shooting Range (4 live 150 HP Bots)
 	local rangeFolder = Instance.new("Folder")
 	rangeFolder.Name = "ShootingRange"
 	rangeFolder.Parent = lobby
 	ArchKit.AddCoverBarricade(L, "RangeCounter", CFrame.new(0, 1.8, -58), Vector3.new(82, 3.6, 2.2), C.CYAN)
-	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(28, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
-	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE · TEST ALL 52 WEAPONS · 150 HP", C.CYAN, 2.8)
+	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(34, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 52-WEAPON TRIAL", C.CYAN, 2.8)
+
+	local trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildAimTrainerArena(L, rangeFolder)
 
 	for idx, dz in { -74, -88, -102 } do
 		ArchKit.MakePart(L.micro, `RangeMarker_{idx}`, Vector3.new(74, 0.10, 0.55), CFrame.new(0, 0.05, dz), C.AMBER, Enum.Material.Neon, nil, false)
 	end
 	ArchKit.MakePart(L.sub, "RangeFarTier", Vector3.new(76, 3.2, 14), CFrame.new(0, 1.6, -104), C.SLATE_MID, Enum.Material.Concrete)
 
-	local botNear = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-26, 3.5, -74), "RangeBot_NearStatic")
-	local botMidL = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-10, 3.5, -88), "RangeBot_MidStrafe")
-	botMidL:SetAttribute("PatrolRange", 14)
+	-- Flank lanes host 4 armored 150 HP bots while center 48x18 gallery stays unobstructed for Aim-Trainer drills
+	local botNear = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-34, 3.5, -74), "RangeBot_NearStatic")
+	local botMidL = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(-32, 3.5, -88), "RangeBot_MidStrafe")
+	botMidL:SetAttribute("PatrolRange", 8)
 	botMidL:SetAttribute("PatrolSpeed", 9)
 
-	local botMidR = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(24, 3.5, -78), "RangeBot_NearStrafe")
-	botMidR:SetAttribute("PatrolRange", 12)
+	local botMidR = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(32, 3.5, -78), "RangeBot_NearStrafe")
+	botMidR:SetAttribute("PatrolRange", 8)
 	botMidR:SetAttribute("PatrolSpeed", 11)
 
-	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(0, 6.7, -104), "RangeBot_FarSniper")
+	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(34, 6.7, -104), "RangeBot_FarSniper")
 
-	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis
+	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel
 end
 
 -- ============================================================================
@@ -14727,7 +16807,7 @@ function WorldBuilder.BuildAll(): WorldData
 	world.Name = "RisevalsWorld"
 	world.Parent = Workspace
 
-	local lobbySpawn, pads, rangeBots, leaderboardGuis = buildLobby(world)
+	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildLobby(world)
 
 	local arenas: { [string]: ArenaRef } = {}
 	for _, mapDef in MapRegistry.AllArenas do
@@ -14748,6 +16828,9 @@ function WorldBuilder.BuildAll(): WorldData
 		leaderboardGui = leaderboardGuis.wins,
 		leaderboardGuis = leaderboardGuis,
 		lightingEffects = lightingEffects,
+		trainingZone = trainingZone,
+		aimTrainerBounds = aimTrainerBounds,
+		aimTrainerScoreLabel = aimTrainerScoreLabel,
 	}
 end
 
@@ -14757,13 +16840,13 @@ return table.freeze(WorldBuilder)
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="32">
+  <Item class="SoundService" referent="36">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="33">
+  <Item class="StarterPlayer" referent="37">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -14772,11 +16855,11 @@ return table.freeze(WorldBuilder)
       <float name="CharacterJumpPower">52</float>
       <float name="CharacterWalkSpeed">19</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="34">
+    <Item class="StarterPlayerScripts" referent="38">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="35">
+      <Item class="LocalScript" referent="39">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -14799,7 +16882,7 @@ WeaponController.Start()
 HUDController.Start()
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">HUDController</string>
             <string name="Source"><![CDATA[--!strict
@@ -14808,6 +16891,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
@@ -14816,6 +16900,7 @@ local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
@@ -14825,7 +16910,7 @@ local MovementController = require(script.Parent.MovementController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 local WeaponController = require(script.Parent.WeaponController)
 
-type ModalTab = "Weapons" | "Skins" | "Wraps" | "Charms" | "Shop" | "Pass" | "Events" | "Career"
+type ModalTab = "Weapons" | "Skins" | "Wraps" | "Charms" | "Shop" | "Pass" | "Events" | "Career" | "Robux"
 
 type ScoreboardRow = {
 	name: string,
@@ -14862,6 +16947,13 @@ type ClientProfile = {
 	seasonXp: number,
 	seasonTier: number,
 	claimedPassTiers: { [string]: boolean },
+	claimedPremiumPassTiers: { [string]: boolean }?,
+	hasVip: boolean?,
+	hasSeasonPassPremium: boolean?,
+	streakShields: number?,
+	pendingGiftCredits: { vip_pass: number, season_pass_premium: number }?,
+	presets: { WeaponConfig.Loadout }?,
+	aimTrainerPB: { Gridshot: number, Tracking: number, Headshot: number }?,
 	loginStreak: number,
 	claimedLoginDays: { [string]: boolean },
 	wins: number,
@@ -14899,6 +16991,15 @@ local MatchState: MatchSnapshot = { phase = "Lobby", scoreA = 0, scoreB = 0 }
 local Lang = "vi"
 local ActiveTab: ModalTab = "Weapons"
 local PhaseTimerEnd = 0
+local InTrainingZone = false
+local IsPrivateHost = false
+local PrivateRules: MonetizationConfig.PrivateServerRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
+local ServerBoostEndsAt = 0
+local SelectedGiftTargetUserId: number? = nil
+local DamageIndicatorEndsAt = 0
+local LastAttackerPos: Vector3? = nil
+local NoticeToken = 0
+local BreakdownToken = 0
 local Started = false
 
 local THEME = {
@@ -15212,6 +17313,191 @@ function HUDController.Start()
 	scopeV.BorderSizePixel = 0
 	scopeV.Parent = scopeOverlay
 
+	-- 4b. Directional Damage Indicator Arc (rotates toward incoming attacker)
+	local dmgRing = Instance.new("Frame")
+	dmgRing.Name = "DamageIndicatorRing"
+	dmgRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	dmgRing.Size = UDim2.fromOffset(92, 92)
+	dmgRing.Position = UDim2.fromScale(0.5, 0.5)
+	dmgRing.BackgroundTransparency = 1
+	dmgRing.Visible = false
+	dmgRing.Parent = gui
+
+	local dmgArc = Instance.new("Frame")
+	dmgArc.AnchorPoint = Vector2.new(0.5, 0)
+	dmgArc.Size = UDim2.fromOffset(36, 7)
+	dmgArc.Position = UDim2.new(0.5, 0, 0, 2)
+	dmgArc.BackgroundColor3 = THEME.coral
+	dmgArc.BorderSizePixel = 0
+	addCornerAndStroke(dmgArc, 4, Color3.fromRGB(255, 196, 180))
+	dmgArc.Parent = dmgRing
+
+	-- 4c. Toast Notice Banner (Robux / Gifting / Streak Shield / Private Server notices)
+	local noticeBanner = Instance.new("Frame")
+	noticeBanner.Name = "NoticeBanner"
+	noticeBanner.AnchorPoint = Vector2.new(0.5, 0)
+	noticeBanner.Size = UDim2.fromScale(0.42, 0.052)
+	noticeBanner.Position = UDim2.fromScale(0.5, 0.11)
+	noticeBanner.BackgroundColor3 = THEME.bg
+	noticeBanner.BackgroundTransparency = 0.08
+	noticeBanner.BorderSizePixel = 0
+	noticeBanner.Visible = false
+	addSizeBounds(noticeBanner, 260, 32, 540, 46)
+	addCornerAndStroke(noticeBanner, 8, THEME.gold)
+	noticeBanner.Parent = gui
+
+	local noticeLbl = Instance.new("TextLabel")
+	noticeLbl.Size = UDim2.fromScale(0.94, 0.90)
+	noticeLbl.Position = UDim2.fromScale(0.03, 0.05)
+	noticeLbl.BackgroundTransparency = 1
+	noticeLbl.Text = ""
+	noticeLbl.TextColor3 = THEME.gold
+	noticeLbl.Font = Enum.Font.GothamBold
+	addTextBounds(noticeLbl, 10, 14)
+	noticeLbl.Parent = noticeBanner
+
+	local function showNotice(text: string, accentCol: Color3?)
+		NoticeToken += 1
+		local myToken = NoticeToken
+		noticeLbl.Text = text
+		local col = accentCol or THEME.gold
+		noticeLbl.TextColor3 = col
+		local stroke = noticeBanner:FindFirstChildOfClass("UIStroke")
+		if stroke ~= nil then
+			stroke.Color = col
+		end
+		noticeBanner.Visible = true
+		task.delay(3.6, function()
+			if NoticeToken == myToken then
+				noticeBanner.Visible = false
+			end
+		end)
+	end
+
+	-- 4d. Top-Left Active Server 2x Boost Pill
+	local boostPill = Instance.new("Frame")
+	boostPill.Name = "ServerBoostPill"
+	boostPill.Size = UDim2.fromScale(0.24, 0.048)
+	boostPill.Position = UDim2.fromScale(0.015, 0.015)
+	boostPill.BackgroundColor3 = THEME.bg
+	boostPill.BackgroundTransparency = 0.10
+	boostPill.BorderSizePixel = 0
+	boostPill.Visible = false
+	addSizeBounds(boostPill, 180, 28, 300, 42)
+	addCornerAndStroke(boostPill, 8, THEME.gold)
+	boostPill.Parent = gui
+
+	local boostLbl = Instance.new("TextLabel")
+	boostLbl.Size = UDim2.fromScale(0.94, 1)
+	boostLbl.Position = UDim2.fromScale(0.03, 0)
+	boostLbl.BackgroundTransparency = 1
+	boostLbl.Text = ""
+	boostLbl.TextColor3 = THEME.gold
+	boostLbl.Font = Enum.Font.GothamBlack
+	addTextBounds(boostLbl, 9, 13)
+	boostLbl.Parent = boostPill
+
+	-- 4e. Interactive Aim-Trainer & Free 52-Weapon Trial HUD Bar (visible only inside TrainingZone)
+	local aimHud = Instance.new("Frame")
+	aimHud.Name = "AimTrainerHud"
+	aimHud.Size = UDim2.fromScale(0.31, 0.16)
+	aimHud.Position = UDim2.fromScale(0.015, 0.08)
+	aimHud.BackgroundColor3 = THEME.bg
+	aimHud.BackgroundTransparency = 0.10
+	aimHud.BorderSizePixel = 0
+	aimHud.Visible = false
+	addSizeBounds(aimHud, 250, 96, 400, 132)
+	addCornerAndStroke(aimHud, 10, THEME.ok)
+	aimHud.Parent = gui
+
+	local aimHeaderLbl = Instance.new("TextLabel")
+	aimHeaderLbl.Size = UDim2.fromScale(0.94, 0.28)
+	aimHeaderLbl.Position = UDim2.fromScale(0.03, 0.04)
+	aimHeaderLbl.BackgroundTransparency = 1
+	aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
+	aimHeaderLbl.TextColor3 = THEME.ok
+	aimHeaderLbl.Font = Enum.Font.GothamBlack
+	aimHeaderLbl.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(aimHeaderLbl, 9, 13)
+	aimHeaderLbl.Parent = aimHud
+
+	local aimStatsLbl = Instance.new("TextLabel")
+	aimStatsLbl.Size = UDim2.fromScale(0.94, 0.26)
+	aimStatsLbl.Position = UDim2.fromScale(0.03, 0.34)
+	aimStatsLbl.BackgroundTransparency = 1
+	aimStatsLbl.Text = "PB: G:0 · T:0 · H:0"
+	aimStatsLbl.TextColor3 = THEME.fg
+	aimStatsLbl.Font = Enum.Font.GothamBold
+	aimStatsLbl.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(aimStatsLbl, 9, 12)
+	aimStatsLbl.Parent = aimHud
+
+	local aimBtnRow = Instance.new("Frame")
+	aimBtnRow.Size = UDim2.fromScale(0.94, 0.32)
+	aimBtnRow.Position = UDim2.fromScale(0.03, 0.63)
+	aimBtnRow.BackgroundTransparency = 1
+	aimBtnRow.Parent = aimHud
+	local aimBtnLayout = Instance.new("UIListLayout")
+	aimBtnLayout.FillDirection = Enum.FillDirection.Horizontal
+	aimBtnLayout.Padding = UDim.new(0.016, 0)
+	aimBtnLayout.Parent = aimBtnRow
+
+	local gridBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_gridshot"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.accent, THEME.accent)
+	local trackBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_tracking"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.ok, THEME.ok)
+	local hsBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_headshot"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.gold, THEME.gold)
+	local stopDrillBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_stop"), UDim2.fromScale(0.17, 1), UDim2.new(), THEME.surface, THEME.coral, THEME.coral)
+	gridBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Gridshot" })
+	end)
+	trackBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Tracking" })
+	end)
+	hsBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Headshot" })
+	end)
+	stopDrillBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StopDrill" })
+	end)
+
+	-- 4f. Incoming Damage Breakdown Card (shown briefly upon elimination)
+	local breakdownCard = Instance.new("Frame")
+	breakdownCard.Name = "DamageBreakdownCard"
+	breakdownCard.AnchorPoint = Vector2.new(1, 0.5)
+	breakdownCard.Size = UDim2.fromScale(0.28, 0.24)
+	breakdownCard.Position = UDim2.fromScale(0.985, 0.60)
+	breakdownCard.BackgroundColor3 = THEME.bg
+	breakdownCard.BackgroundTransparency = 0.08
+	breakdownCard.BorderSizePixel = 0
+	breakdownCard.Visible = false
+	addAspect(breakdownCard, 1.55)
+	addSizeBounds(breakdownCard, 240, 120, 360, 210)
+	addCornerAndStroke(breakdownCard, 10, THEME.coral)
+	breakdownCard.Parent = gui
+
+	local breakdownTitle = Instance.new("TextLabel")
+	breakdownTitle.Size = UDim2.fromScale(0.94, 0.20)
+	breakdownTitle.Position = UDim2.fromScale(0.03, 0.04)
+	breakdownTitle.BackgroundTransparency = 1
+	breakdownTitle.Text = Localization.T(Lang, "dmg_breakdown_title")
+	breakdownTitle.TextColor3 = THEME.coral
+	breakdownTitle.Font = Enum.Font.GothamBlack
+	breakdownTitle.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(breakdownTitle, 9, 13)
+	breakdownTitle.Parent = breakdownCard
+
+	local breakdownList = Instance.new("Frame")
+	breakdownList.Size = UDim2.fromScale(0.94, 0.72)
+	breakdownList.Position = UDim2.fromScale(0.03, 0.25)
+	breakdownList.BackgroundTransparency = 1
+	breakdownList.Parent = breakdownCard
+	local breakdownLayout = Instance.new("UIListLayout")
+	breakdownLayout.Padding = UDim.new(0, 4)
+	breakdownLayout.Parent = breakdownList
+
 	-- 5. Bottom Center: HP + Ammo + 4-Slot Hotbar
 	local bottomWrap = Instance.new("Frame")
 	bottomWrap.Name = "BottomCombatBar"
@@ -15412,7 +17698,7 @@ function HUDController.Start()
 	tabBar.Parent = shopModal
 	local tabBarLayout = Instance.new("UIListLayout")
 	tabBarLayout.FillDirection = Enum.FillDirection.Horizontal
-	tabBarLayout.Padding = UDim.new(0.008, 0)
+	tabBarLayout.Padding = UDim.new(0.006, 0)
 	tabBarLayout.Parent = tabBar
 
 	local tabButtons: { [ModalTab]: TextButton? } = {}
@@ -15425,6 +17711,7 @@ function HUDController.Start()
 		{ id = "Pass", key = "tab_pass" },
 		{ id = "Events", key = "tab_events" },
 		{ id = "Career", key = "tab_career" },
+		{ id = "Robux", key = "tab_robux" },
 	}
 
 	local shopScroll = Instance.new("ScrollingFrame")
@@ -15472,12 +17759,72 @@ function HUDController.Start()
 		local prof = Profile
 
 		if ActiveTab == "Weapons" then
+			-- 5 Loadout Presets Strip (3 Free + 2 VIP)
+			local presetHeader = makeRow(30, THEME.gold)
+			local phLbl = Instance.new("TextLabel")
+			phLbl.Size = UDim2.fromScale(0.96, 1)
+			phLbl.Position = UDim2.fromScale(0.02, 0)
+			phLbl.BackgroundTransparency = 1
+			phLbl.Text = Localization.T(Lang, "preset_header")
+			phLbl.TextColor3 = THEME.gold
+			phLbl.Font = Enum.Font.GothamBlack
+			phLbl.TextXAlignment = Enum.TextXAlignment.Left
+			addTextBounds(phLbl, 9, 13)
+			phLbl.Parent = presetHeader
+
+			local presetBar = makeRow(40, THEME.border)
+			local hasVip = prof.hasVip == true
+			for slotIdx = 1, GameConfig.vipPresetSlots do
+				local allowed = MonetizationConfig.IsPresetSlotAllowed(slotIdx, hasVip)
+				local baseX = 0.01 + (slotIdx - 1) * 0.196
+				local loadTxt = if allowed then `P{slotIdx} {Localization.T(Lang, "preset_load")}` else `P{slotIdx} VIP`
+				local loadBtn = makeButton(
+					presetBar,
+					loadTxt,
+					UDim2.fromScale(0.115, 0.74),
+					UDim2.fromScale(baseX, 0.13),
+					if allowed then THEME.elevated else THEME.bg,
+					if allowed then THEME.accent else THEME.gold,
+					if allowed then THEME.accent else THEME.gold
+				)
+				loadBtn.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					if not allowed then
+						ActiveTab = "Robux"
+						rebuildShop()
+					else
+						Remotes.Get("PresetAction"):FireServer({ action = "Load", slotIndex = slotIdx })
+					end
+				end)
+				local saveBtn = makeButton(
+					presetBar,
+					Localization.T(Lang, "preset_save"),
+					UDim2.fromScale(0.072, 0.74),
+					UDim2.fromScale(baseX + 0.118, 0.13),
+					if allowed then THEME.surface else THEME.bg,
+					if allowed then THEME.ok else THEME.muted,
+					THEME.border
+				)
+				saveBtn.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					if not allowed then
+						ActiveTab = "Robux"
+						rebuildShop()
+					else
+						Remotes.Get("PresetAction"):FireServer({ action = "Save", slotIndex = slotIdx })
+					end
+				end)
+			end
+
 			for _, w in WeaponConfig.ListAll() do
 				local row = makeRow(46, nil)
 				local mastery = prof.weaponMastery[w.id]
 				local elims = if mastery ~= nil then mastery.elims else 0
+				local unlocked = prof.unlockedWeapons[w.id] == true
+				local showTrial = InTrainingZone and not unlocked
+
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.70, 1)
+				lbl.Size = UDim2.fromScale(if showTrial then 0.57 else 0.70, 1)
 				lbl.Position = UDim2.fromScale(0.02, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Text = `[{Localization.T(Lang, "slot_" .. w.slot)}] {Localization.T(Lang, w.nameKey)} · Dmg {math.floor(w.damage * w.pellets)} · M:{elims}`
@@ -15487,7 +17834,22 @@ function HUDController.Start()
 				addTextBounds(lbl, 9, 13)
 				lbl.Parent = row
 
-				local unlocked = prof.unlockedWeapons[w.id] == true
+				if showTrial then
+					local tryBtn = makeButton(
+						row,
+						Localization.T(Lang, "btn_try_free"),
+						UDim2.fromScale(0.14, 0.70),
+						UDim2.fromScale(0.605, 0.15),
+						THEME.ok,
+						THEME.bg,
+						nil
+					)
+					tryBtn.Activated:Connect(function()
+						AudioFX.Play("UiClick")
+						Remotes.Get("TrainingAction"):FireServer({ action = "TrialEquip", weaponId = w.id })
+					end)
+				end
+
 				local eqId = if w.slot == "Primary"
 					then prof.loadout.Primary
 					elseif w.slot == "Secondary" then prof.loadout.Secondary
@@ -15737,19 +18099,48 @@ function HUDController.Start()
 				end)
 			end
 
-			-- 30-Tier Deterministic Season Pass
+			-- 30-Tier Deterministic Season Pass (Free + Premium Track)
+			local hasPremPass = prof.hasSeasonPassPremium == true
+			local premClaimedMap = prof.claimedPremiumPassTiers or {}
 			for _, sp in SkinsWrapsConfig.SeasonPass do
 				local row = makeRow(44, if prof.seasonXp >= sp.xpRequired then THEME.accent else THEME.border)
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.70, 1)
+				lbl.Size = UDim2.fromScale(0.53, 1)
 				lbl.Position = UDim2.fromScale(0.02, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Text = `Tier {sp.tier} ({sp.xpRequired} XP) · {sp.label}`
 				lbl.TextColor3 = THEME.fg
 				lbl.Font = Enum.Font.GothamBold
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				addTextBounds(lbl, 10, 13)
+				addTextBounds(lbl, 9, 13)
 				lbl.Parent = row
+
+				local pClaimed = premClaimedMap[tostring(sp.tier)] == true
+				local pCanClaim = hasPremPass and (not pClaimed) and prof.seasonXp >= sp.xpRequired
+				local pTxt = if pClaimed
+					then Localization.T(Lang, "btn_claimed")
+					elseif pCanClaim then Localization.T(Lang, "btn_claim_premium")
+					elseif hasPremPass then "PRO"
+					else "PRO 199R$"
+				local pb = makeButton(
+					row,
+					pTxt,
+					UDim2.fromScale(0.18, 0.70),
+					UDim2.fromScale(0.565, 0.15),
+					if pCanClaim then THEME.gold else THEME.elevated,
+					if pCanClaim then THEME.bg else THEME.gold,
+					THEME.gold
+				)
+				pb.Activated:Connect(function()
+					if pCanClaim then
+						AudioFX.Play("Purchase")
+						Remotes.Get("PassClaim"):FireServer(sp.tier, "Premium")
+					elseif not hasPremPass then
+						AudioFX.Play("UiClick")
+						ActiveTab = "Robux"
+						rebuildShop()
+					end
+				end)
 
 				local claimed = prof.claimedPassTiers[tostring(sp.tier)] == true
 				local canClaim = (not claimed) and prof.seasonXp >= sp.xpRequired
@@ -15757,7 +18148,7 @@ function HUDController.Start()
 				b.Activated:Connect(function()
 					if canClaim then
 						AudioFX.Play("Purchase")
-						Remotes.Get("PassClaim"):FireServer(sp.tier)
+						Remotes.Get("PassClaim"):FireServer(sp.tier, "Free")
 					end
 				end)
 			end
@@ -15821,11 +18212,185 @@ function HUDController.Start()
 				addTextBounds(lbl, 11, 16)
 				lbl.Parent = row
 			end
+		elseif ActiveTab == "Robux" then
+			-- Server 2x Boost live status banner
+			local boostRem = math.max(0, math.ceil(ServerBoostEndsAt - os.clock()))
+			if boostRem > 0 then
+				local bRow = makeRow(34, THEME.gold)
+				local bLbl = Instance.new("TextLabel")
+				bLbl.Size = UDim2.fromScale(0.96, 1)
+				bLbl.Position = UDim2.fromScale(0.02, 0)
+				bLbl.BackgroundTransparency = 1
+				bLbl.Text = `{Localization.T(Lang, "server_boost_active")} · {math.floor(boostRem / 60)}m {boostRem % 60}s`
+				bLbl.TextColor3 = THEME.gold
+				bLbl.Font = Enum.Font.GothamBlack
+				addTextBounds(bLbl, 10, 14)
+				bLbl.Parent = bRow
+			end
+
+			-- GamePasses (VIP Holo Pass 149 R$ & Season Pass Premium 199 R$)
+			for _, gpKey in MonetizationConfig.GamePassOrder do
+				local gp = MonetizationConfig.GamePasses[gpKey]
+				local owned = (gp.key == "vip_pass" and prof.hasVip == true)
+					or (gp.key == "season_pass_premium" and prof.hasSeasonPassPremium == true)
+				local row = makeRow(56, THEME.gold)
+				local titleLbl = Instance.new("TextLabel")
+				titleLbl.Size = UDim2.fromScale(0.72, 0.48)
+				titleLbl.Position = UDim2.fromScale(0.02, 0.06)
+				titleLbl.BackgroundTransparency = 1
+				titleLbl.Text = Localization.T(Lang, gp.nameKey)
+				titleLbl.TextColor3 = THEME.gold
+				titleLbl.Font = Enum.Font.GothamBlack
+				titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(titleLbl, 10, 14)
+				titleLbl.Parent = row
+
+				local descLbl = Instance.new("TextLabel")
+				descLbl.Size = UDim2.fromScale(0.72, 0.40)
+				descLbl.Position = UDim2.fromScale(0.02, 0.54)
+				descLbl.BackgroundTransparency = 1
+				descLbl.Text = Localization.T(Lang, gp.descKey)
+				descLbl.TextColor3 = THEME.muted
+				descLbl.Font = Enum.Font.GothamMedium
+				descLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(descLbl, 8, 11)
+				descLbl.Parent = row
+
+				local b = makeButton(
+					row,
+					if owned then Localization.T(Lang, "btn_owned") else `{gp.robuxPrice} R$`,
+					UDim2.fromScale(0.22, 0.68),
+					UDim2.fromScale(0.76, 0.16),
+					if owned then THEME.ok else THEME.gold,
+					THEME.bg,
+					nil
+				)
+				b.Activated:Connect(function()
+					if not owned then
+						AudioFX.Play("Purchase")
+						Remotes.Get("RequestPurchase"):FireServer({ kind = "GamePass", key = gp.key })
+					end
+				end)
+			end
+
+			-- Friend Target Selector for Gifting
+			local otherPlayers: { Player } = {}
+			for _, p in Players:GetPlayers() do
+				if p ~= LocalPlayer then
+					table.insert(otherPlayers, p)
+				end
+			end
+			local selectedPlayer: Player? = nil
+			for _, p in otherPlayers do
+				if p.UserId == SelectedGiftTargetUserId then
+					selectedPlayer = p
+					break
+				end
+			end
+			if selectedPlayer == nil and #otherPlayers > 0 then
+				local firstOther = otherPlayers[1]
+				selectedPlayer = firstOther
+				SelectedGiftTargetUserId = firstOther.UserId
+			elseif #otherPlayers == 0 then
+				SelectedGiftTargetUserId = nil
+			end
+
+			local giftBar = makeRow(40, THEME.accent)
+			local credits = prof.pendingGiftCredits or { vip_pass = 0, season_pass_premium = 0 }
+			local creditTxt = if credits.vip_pass > 0 or credits.season_pass_premium > 0
+				then ` · Credits: VIP({credits.vip_pass}) Pass({credits.season_pass_premium})`
+				else ""
+			local targetName = if selectedPlayer ~= nil then selectedPlayer.Name else Localization.T(Lang, "gift_no_target")
+			local giftTargetBtn = makeButton(
+				giftBar,
+				`{Localization.T(Lang, "btn_gift")}: {targetName}{creditTxt}`,
+				UDim2.fromScale(0.96, 0.76),
+				UDim2.fromScale(0.02, 0.12),
+				THEME.elevated,
+				THEME.accent,
+				THEME.accent
+			)
+			giftTargetBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				if #otherPlayers == 0 then
+					showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+					return
+				end
+				local nextIdx = 1
+				for i, p in otherPlayers do
+					if p.UserId == SelectedGiftTargetUserId then
+						nextIdx = (i % #otherPlayers) + 1
+						break
+					end
+				end
+				SelectedGiftTargetUserId = otherPlayers[nextIdx].UserId
+				rebuildShop()
+			end)
+
+			-- Developer Products (Gifts, Server 2x Boost, Streak Shield, Starter Cosmetic Bundle)
+			for _, dpKey in MonetizationConfig.DevProductOrder do
+				local dp = MonetizationConfig.DevProducts[dpKey]
+				local row = makeRow(56, if dp.isGift then THEME.accent else THEME.border)
+				local extra = if dp.key == "streak_shield"
+					then ` (x{prof.streakShields or 0})`
+					elseif dp.key == "gift_vip" and credits.vip_pass > 0 then ` (Free Credit x{credits.vip_pass})`
+					elseif dp.key == "gift_season_pass" and credits.season_pass_premium > 0 then ` (Free Credit x{credits.season_pass_premium})`
+					else ""
+
+				local titleLbl = Instance.new("TextLabel")
+				titleLbl.Size = UDim2.fromScale(0.72, 0.48)
+				titleLbl.Position = UDim2.fromScale(0.02, 0.06)
+				titleLbl.BackgroundTransparency = 1
+				titleLbl.Text = `{Localization.T(Lang, dp.nameKey)}{extra}`
+				titleLbl.TextColor3 = if dp.isGift then THEME.accent else THEME.fg
+				titleLbl.Font = Enum.Font.GothamBold
+				titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(titleLbl, 10, 14)
+				titleLbl.Parent = row
+
+				local descLbl = Instance.new("TextLabel")
+				descLbl.Size = UDim2.fromScale(0.72, 0.40)
+				descLbl.Position = UDim2.fromScale(0.02, 0.54)
+				descLbl.BackgroundTransparency = 1
+				descLbl.Text = Localization.T(Lang, dp.descKey)
+				descLbl.TextColor3 = THEME.muted
+				descLbl.Font = Enum.Font.GothamMedium
+				descLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(descLbl, 8, 11)
+				descLbl.Parent = row
+
+				local btnTxt = if dp.isGift then `{Localization.T(Lang, "btn_gift")} {dp.robuxPrice} R$` else `{dp.robuxPrice} R$`
+				local b = makeButton(
+					row,
+					btnTxt,
+					UDim2.fromScale(0.22, 0.68),
+					UDim2.fromScale(0.76, 0.16),
+					if dp.isGift then THEME.accent else THEME.gold,
+					THEME.bg,
+					nil
+				)
+				b.Activated:Connect(function()
+					AudioFX.Play("Purchase")
+					if dp.isGift then
+						if SelectedGiftTargetUserId == nil then
+							showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+							return
+						end
+						Remotes.Get("RequestPurchase"):FireServer({
+							kind = "DevProduct",
+							key = dp.key,
+							targetUserId = SelectedGiftTargetUserId,
+						})
+					else
+						Remotes.Get("RequestPurchase"):FireServer({ kind = "DevProduct", key = dp.key })
+					end
+				end)
+			end
 		end
 	end
 
 	for _, td in tabDefs do
-		local tb = makeButton(tabBar, Localization.T(Lang, td.key), UDim2.fromScale(0.118, 1), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
+		local tb = makeButton(tabBar, Localization.T(Lang, td.key), UDim2.fromScale(0.104, 1), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
 		tb.Activated:Connect(function()
 			AudioFX.Play("UiClick")
 			ActiveTab = td.id
@@ -15950,6 +18515,146 @@ function HUDController.Start()
 	langBtn.Activated:Connect(function()
 		AudioFX.Play("UiClick")
 		Remotes.Get("SettingsUpdate"):FireServer("language", if Lang == "vi" then "en" else "vi")
+	end)
+
+	-- 8b. Private Server Pro Custom Rules Modal (Key P)
+	local psModal = Instance.new("Frame")
+	psModal.Name = "PrivateServerModal"
+	psModal.AnchorPoint = Vector2.new(0.5, 0.5)
+	psModal.Size = UDim2.fromScale(0.46, 0.68)
+	psModal.Position = UDim2.fromScale(0.5, 0.5)
+	psModal.BackgroundColor3 = THEME.bg
+	psModal.BorderSizePixel = 0
+	psModal.Visible = false
+	addAspect(psModal, 1.0)
+	addSizeBounds(psModal, 320, 340, 520, 520)
+	addCornerAndStroke(psModal, 12, THEME.gold)
+	psModal.Parent = gui
+
+	local psTitle = Instance.new("TextLabel")
+	psTitle.Size = UDim2.fromScale(0.80, 0.09)
+	psTitle.Position = UDim2.fromScale(0.04, 0.02)
+	psTitle.BackgroundTransparency = 1
+	psTitle.Text = Localization.T(Lang, "ps_title")
+	psTitle.TextColor3 = THEME.gold
+	psTitle.Font = Enum.Font.GothamBlack
+	psTitle.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(psTitle, 12, 17)
+	psTitle.Parent = psModal
+
+	local psClose = makeButton(psModal, "X", UDim2.fromScale(0.10, 0.075), UDim2.fromScale(0.86, 0.022), THEME.surface, THEME.fg, THEME.border)
+	psClose.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		psModal.Visible = false
+	end)
+
+	local psList = Instance.new("Frame")
+	psList.Size = UDim2.fromScale(0.92, 0.84)
+	psList.Position = UDim2.fromScale(0.04, 0.13)
+	psList.BackgroundTransparency = 1
+	psList.Parent = psModal
+	local psLayout = Instance.new("UIListLayout")
+	psLayout.Padding = UDim.new(0.018, 0)
+	psLayout.Parent = psList
+
+	local psHpBtn = makeButton(psList, "Max HP: 150", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
+	local psGravBtn = makeButton(psList, "Gravity: 196.2", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psSpdBtn = makeButton(psList, "Speed Mult: 1.0x", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.ok, THEME.border)
+	local psAmmoBtn = makeButton(psList, "Infinite Ammo: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psCdBtn = makeButton(psList, "Instant Cooldowns: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psHeadBtn = makeButton(psList, "Big Head Mode: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.orange, THEME.border)
+	local psMapBtn = makeButton(psList, "Map: Auto Vote", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psResetBtn = makeButton(psList, Localization.T(Lang, "ps_reset"), UDim2.fromScale(1, 0.105), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
+
+	local function refreshPrivateModal()
+		local onStr = Localization.T(Lang, "state_on")
+		local offStr = Localization.T(Lang, "state_off")
+		psTitle.Text = Localization.T(Lang, "ps_title")
+		psHpBtn.Text = `{Localization.T(Lang, "ps_max_hp")}: {PrivateRules.maxHp}`
+		psGravBtn.Text = `{Localization.T(Lang, "ps_gravity")}: {string.format("%.1f", PrivateRules.gravity)}`
+		psSpdBtn.Text = `{Localization.T(Lang, "ps_speed")}: {string.format("%.1fx", PrivateRules.speedMult)}`
+		psAmmoBtn.Text = `{Localization.T(Lang, "ps_inf_ammo")}: {if PrivateRules.infiniteAmmo then onStr else offStr}`
+		psCdBtn.Text = `{Localization.T(Lang, "ps_inst_cd")}: {if PrivateRules.instantCooldowns then onStr else offStr}`
+		psHeadBtn.Text = `{Localization.T(Lang, "ps_big_head")}: {if PrivateRules.bigHeadMode then onStr else offStr}`
+		if PrivateRules.forcedMapId ~= nil and MapRegistry.ById[PrivateRules.forcedMapId] ~= nil then
+			local mDef = MapRegistry.ById[PrivateRules.forcedMapId]
+			psMapBtn.Text = `{Localization.T(Lang, "ps_forced_map")}: {Localization.T(Lang, mDef.nameKey)}`
+		else
+			psMapBtn.Text = Localization.T(Lang, "ps_map_auto")
+		end
+		psResetBtn.Text = Localization.T(Lang, "ps_reset")
+	end
+
+	local function sendPsPatch(patch: { [string]: unknown })
+		AudioFX.Play("UiClick")
+		if not IsPrivateHost then
+			showNotice(Localization.T(Lang, "ps_unauthorized"), THEME.coral)
+			return
+		end
+		Remotes.Get("PrivateServerUpdate"):FireServer(patch)
+	end
+
+	psHpBtn.Activated:Connect(function()
+		local steps = { 50, 100, 150, 200, 300 }
+		local nxt = 150
+		for i, v in steps do
+			if PrivateRules.maxHp <= v then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ maxHp = nxt })
+	end)
+	psGravBtn.Activated:Connect(function()
+		local steps = { 35, 80, 120, 196.2 }
+		local nxt = 196.2
+		for i, v in steps do
+			if PrivateRules.gravity <= v + 0.5 then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ gravity = nxt })
+	end)
+	psSpdBtn.Activated:Connect(function()
+		local steps = { 0.7, 1.0, 1.3, 1.6, 2.0 }
+		local nxt = 1.0
+		for i, v in steps do
+			if PrivateRules.speedMult <= v + 0.05 then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ speedMult = nxt })
+	end)
+	psAmmoBtn.Activated:Connect(function()
+		sendPsPatch({ infiniteAmmo = not PrivateRules.infiniteAmmo })
+	end)
+	psCdBtn.Activated:Connect(function()
+		sendPsPatch({ instantCooldowns = not PrivateRules.instantCooldowns })
+	end)
+	psHeadBtn.Activated:Connect(function()
+		sendPsPatch({ bigHeadMode = not PrivateRules.bigHeadMode })
+	end)
+	psMapBtn.Activated:Connect(function()
+		if PrivateRules.forcedMapId == nil then
+			sendPsPatch({ forcedMapId = MapRegistry.Maps[1].id })
+			return
+		end
+		for i, m in MapRegistry.Maps do
+			if m.id == PrivateRules.forcedMapId then
+				if i >= #MapRegistry.Maps then
+					sendPsPatch({ forcedMapId = "" })
+				else
+					sendPsPatch({ forcedMapId = MapRegistry.Maps[i + 1].id })
+				end
+				return
+			end
+		end
+		sendPsPatch({ forcedMapId = "" })
+	end)
+	psResetBtn.Activated:Connect(function()
+		sendPsPatch({ reset = true })
 	end)
 
 	-- 9. Dynamic 5-Map Vote Overlay (populated from server-sent 18-map candidate slice)
@@ -16153,7 +18858,7 @@ function HUDController.Start()
 
 		local mag, res, reloading = WeaponController.GetAmmoInfo()
 		local eqDef = WeaponController.GetEquippedDef()
-		if eqDef ~= nil and (eqDef.fireMode == "Beam" or eqDef.fireMode == "Stream") then
+		if WeaponController.IsInfiniteAmmoMode() or (eqDef ~= nil and (eqDef.fireMode == "Beam" or eqDef.fireMode == "Stream")) then
 			ammoLbl.Text = Localization.T(Lang, "infinite_ammo")
 		elseif eqDef ~= nil and eqDef.magSize > 0 then
 			ammoLbl.Text = if reloading then "..." else `{mag} / {res}`
@@ -16169,7 +18874,9 @@ function HUDController.Start()
 		if Profile ~= nil then
 			local prof = Profile
 			Lang = prof.settings.language or "vi"
-			statsLbl.Text = `K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
+			local vipPrefix = if prof.hasVip == true then `[{Localization.T(Lang, "vip_badge")}] ` else ""
+			statsLbl.Text = `{vipPrefix}K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
+			statsLbl.TextColor3 = if prof.hasVip == true then THEME.gold else THEME.fg
 			shopBtn.Text = Localization.T(Lang, "btn_armory")
 			setBtn.Text = Localization.T(Lang, "btn_settings")
 			shopTitle.Text = Localization.T(Lang, "shop_title")
@@ -16179,6 +18886,13 @@ function HUDController.Start()
 			banTitle.Text = Localization.T(Lang, "ranked_ban_title")
 			hintLbl.Text = Localization.T(Lang, "hint_controls")
 			importBtn.Text = Localization.T(Lang, "btn_import_code")
+			aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
+			gridBtn.Text = Localization.T(Lang, "aim_gridshot")
+			trackBtn.Text = Localization.T(Lang, "aim_tracking")
+			hsBtn.Text = Localization.T(Lang, "aim_headshot")
+			stopDrillBtn.Text = Localization.T(Lang, "aim_stop")
+			breakdownTitle.Text = Localization.T(Lang, "dmg_breakdown_title")
+			refreshPrivateModal()
 
 			local onStr = Localization.T(Lang, "state_on")
 			local offStr = Localization.T(Lang, "state_off")
@@ -16205,6 +18919,7 @@ function HUDController.Start()
 		AudioFX.Play("UiClick")
 		shopModal.Visible = not shopModal.Visible
 		setModal.Visible = false
+		psModal.Visible = false
 		if shopModal.Visible then
 			rebuildShop()
 		end
@@ -16213,6 +18928,7 @@ function HUDController.Start()
 		AudioFX.Play("UiClick")
 		setModal.Visible = not setModal.Visible
 		shopModal.Visible = false
+		psModal.Visible = false
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
@@ -16223,6 +18939,7 @@ function HUDController.Start()
 			AudioFX.Play("UiClick")
 			shopModal.Visible = not shopModal.Visible
 			setModal.Visible = false
+			psModal.Visible = false
 			if shopModal.Visible then
 				rebuildShop()
 			end
@@ -16230,6 +18947,15 @@ function HUDController.Start()
 			AudioFX.Play("UiClick")
 			setModal.Visible = not setModal.Visible
 			shopModal.Visible = false
+			psModal.Visible = false
+		elseif input.KeyCode == Enum.KeyCode.P then
+			AudioFX.Play("UiClick")
+			psModal.Visible = not psModal.Visible
+			shopModal.Visible = false
+			setModal.Visible = false
+			if psModal.Visible then
+				refreshPrivateModal()
+			end
 		elseif input.KeyCode == Enum.KeyCode.Tab then
 			rebuildScoreboard()
 			tabModal.Visible = true
@@ -16378,9 +19104,142 @@ function HUDController.Start()
 		end
 
 		ViewmodelController.PlayHitFeedbackSound(headshot, backstab, eliminated, deflected, blocked)
+		if typeof(info.pos) == "Vector3" and (dmg > 0 or deflected or blocked) then
+			ViewmodelController.SpawnDamageNumber(info.pos, dmg, headshot, backstab, deflected or blocked)
+		end
 		task.delay(0.55, function()
 			hitLbl.Text = ""
 		end)
+	end)
+
+	Remotes.Get("DamageTaken").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local info = raw :: { [string]: unknown }
+		if typeof(info.attackerPos) == "Vector3" then
+			LastAttackerPos = info.attackerPos
+			DamageIndicatorEndsAt = os.clock() + 0.65
+			dmgRing.Visible = true
+		end
+	end)
+
+	Remotes.Get("DamageBreakdown").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local info = raw :: { [string]: unknown }
+		local entries = info.entries
+		if typeof(entries) ~= "table" then
+			return
+		end
+		for _, ch in breakdownList:GetChildren() do
+			if ch:IsA("TextLabel") then
+				ch:Destroy()
+			end
+		end
+		local list = entries :: { { attackerName: string, weaponId: string, bodyHits: number, headHits: number, totalDamage: number } }
+		for i = 1, math.min(4, #list) do
+			local rec = list[i]
+			local wdef = WeaponConfig.Get(rec.weaponId)
+			local wname = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else rec.weaponId
+			local row = Instance.new("TextLabel")
+			row.Size = UDim2.new(1, 0, 0, 22)
+			row.BackgroundColor3 = THEME.surface
+			row.BorderSizePixel = 0
+			row.Text = ` {rec.attackerName} [{wname}] · {rec.bodyHits}B/{rec.headHits}H · -{rec.totalDamage}`
+			row.TextColor3 = if i == 1 then THEME.gold else THEME.fg
+			row.Font = Enum.Font.GothamBold
+			row.TextXAlignment = Enum.TextXAlignment.Left
+			addTextBounds(row, 8, 12)
+			addCornerAndStroke(row, 5, THEME.border)
+			row.Parent = breakdownList
+		end
+		BreakdownToken += 1
+		local myToken = BreakdownToken
+		breakdownCard.Visible = true
+		task.delay(3.8, function()
+			if BreakdownToken == myToken then
+				breakdownCard.Visible = false
+			end
+		end)
+	end)
+
+	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		local wasIn = InTrainingZone
+		InTrainingZone = st.inZone == true
+		aimHud.Visible = InTrainingZone
+		local pb = st.pb
+		local pbG = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Gridshot) == "number" then (pb :: { [string]: number }).Gridshot else 0
+		local pbT = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Tracking) == "number" then (pb :: { [string]: number }).Tracking else 0
+		local pbH = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Headshot) == "number" then (pb :: { [string]: number }).Headshot else 0
+
+		if st.drillActive == true then
+			local modeStr = tostring(st.mode or "Gridshot")
+			local tl = if typeof(st.timeLeft) == "number" then st.timeLeft else 0
+			local sc = if typeof(st.score) == "number" then st.score else 0
+			local acc = if typeof(st.accuracy) == "number" then st.accuracy else 0
+			local combo = if typeof(st.combo) == "number" then st.combo else 0
+			aimStatsLbl.Text = `{modeStr} · {tl}s · {Localization.T(Lang, "aim_score")}: {sc} · {acc}% · x{combo}`
+		else
+			aimStatsLbl.Text = `{Localization.T(Lang, "aim_pb")}: G:{pbG} · T:{pbT} · H:{pbH}`
+		end
+
+		if wasIn ~= InTrainingZone and shopModal.Visible and ActiveTab == "Weapons" then
+			rebuildShop()
+		end
+	end)
+
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		if typeof(payload.isHost) == "boolean" then
+			IsPrivateHost = payload.isHost
+		end
+		if typeof(payload.rules) == "table" then
+			PrivateRules = MonetizationConfig.ClampPrivateServerRules(payload.rules :: { [string]: unknown })
+			refreshPrivateModal()
+		end
+	end)
+
+	Remotes.Get("MonetizationNotice").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local ev = raw :: { [string]: unknown }
+		local code = tostring(ev.code or "")
+		if code == "not_configured" then
+			showNotice(Localization.T(Lang, "purchase_not_configured"), THEME.gold)
+		elseif code == "gift_sent" then
+			showNotice(`{Localization.T(Lang, "gift_sent")} ({tostring(ev.target or "")})`, THEME.ok)
+		elseif code == "gift_received" then
+			showNotice(`{Localization.T(Lang, "gift_received")} ({tostring(ev.from or "")})`, THEME.gold)
+		elseif code == "gift_saved_credit" then
+			showNotice(Localization.T(Lang, "gift_saved_credit"), THEME.accent)
+		elseif code == "gift_already_owns" then
+			showNotice(Localization.T(Lang, "gift_already_owns"), THEME.orange)
+		elseif code == "gift_no_target" then
+			showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+		elseif code == "streak_shield_used" then
+			showNotice(Localization.T(Lang, "streak_shield_used"), THEME.ok)
+		elseif code == "ps_unauthorized" then
+			showNotice(Localization.T(Lang, "ps_unauthorized"), THEME.coral)
+		elseif code == "preset_vip_locked" then
+			showNotice(Localization.T(Lang, "preset_vip_locked"), THEME.gold)
+		elseif code == "server_boost_active" then
+			local rem = if typeof(ev.remainingSec) == "number" then ev.remainingSec else 1800
+			ServerBoostEndsAt = os.clock() + rem
+			showNotice(`{Localization.T(Lang, "server_boost_active")}!`, THEME.gold)
+		elseif code == "server_boost_ended" then
+			ServerBoostEndsAt = 0
+			boostPill.Visible = false
+		end
 	end)
 
 	Remotes.Get("EliminationEffect").OnClientEvent:Connect(function(raw: unknown)
@@ -16449,6 +19308,36 @@ function HUDController.Start()
 				subPhaseLbl.Text = `{rem}s`
 			end
 		end
+
+		local nowClock = os.clock()
+		if DamageIndicatorEndsAt > nowClock and LastAttackerPos ~= nil then
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				local toAttacker = LastAttackerPos - cam.CFrame.Position
+				local flatLook = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+				local flatDir = Vector3.new(toAttacker.X, 0, toAttacker.Z)
+				if flatLook.Magnitude > 0.01 and flatDir.Magnitude > 0.01 then
+					local fl = flatLook.Unit
+					local fd = flatDir.Unit
+					local dot = math.clamp(fl:Dot(fd), -1, 1)
+					local crossY = fl.X * fd.Z - fl.Z * fd.X
+					dmgRing.Rotation = math.deg(math.atan2(crossY, dot))
+				end
+			end
+			local alpha = math.clamp((DamageIndicatorEndsAt - nowClock) / 0.65, 0, 1)
+			dmgArc.BackgroundTransparency = 1 - alpha * 0.9
+			dmgRing.Visible = true
+		elseif dmgRing.Visible then
+			dmgRing.Visible = false
+		end
+
+		if ServerBoostEndsAt > nowClock then
+			local rem = math.ceil(ServerBoostEndsAt - nowClock)
+			boostPill.Visible = true
+			boostLbl.Text = `{Localization.T(Lang, "server_boost_active")} · {math.floor(rem / 60)}:{string.format("%02d", rem % 60)}`
+		elseif boostPill.Visible then
+			boostPill.Visible = false
+		end
 	end)
 
 	refreshHud()
@@ -16458,7 +19347,7 @@ return HUDController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">MovementController</string>
             <string name="Source"><![CDATA[--!strict
@@ -16481,6 +19370,7 @@ local MovementController = {}
 local LocalPlayer = Players.LocalPlayer
 local BaseFov = GameConfig.defaultSettings.fov
 local SpeedBonus = 0
+local PrivateSpeedMult = 1.0
 local AutoSprintEnabled = GameConfig.defaultSettings.autoSprint
 local CameraShakeEnabled = GameConfig.defaultSettings.cameraShake
 local ExtraJumpsAllowed = 0
@@ -16669,6 +19559,20 @@ function MovementController.Start()
 		end
 	end)
 
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local rules = payload.rules
+		if typeof(rules) == "table" then
+			local sm = (rules :: { [string]: unknown }).speedMult
+			if typeof(sm) == "number" and sm == sm then
+				PrivateSpeedMult = math.clamp(sm, 0.7, 2.0)
+			end
+		end
+	end)
+
 	Remotes.Get("StatusEffect").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
@@ -16771,7 +19675,7 @@ function MovementController.Start()
 			if now < SlowUntil then
 				buffMult -= SlowPct
 			end
-			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult)
+			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult * PrivateSpeedMult)
 			hum.WalkSpeed = targetSpd
 
 			if onIce then
@@ -16832,7 +19736,7 @@ return MovementController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">ViewmodelController</string>
             <string name="Source"><![CDATA[--!strict
@@ -16841,6 +19745,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -16860,6 +19765,9 @@ local CurrentWrapId = "none"
 local CurrentCharmId = "none"
 local RecoilZ = 0
 local RecoilPitch = 0
+local CamRecoilEnabled = true
+local CamRecoilTarget = 0
+local CamRecoilCurrent = 0
 local SwayX = 0
 local SwayY = 0
 local BobTime = 0
@@ -16910,9 +19818,71 @@ function ViewmodelController.SetAds(active: boolean)
 	IsAds = active
 end
 
+function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
+	CamRecoilEnabled = enabled
+end
+
 function ViewmodelController.KickRecoil(amount: number)
 	RecoilZ = math.min(0.65, RecoilZ + amount * 0.14)
 	RecoilPitch = math.min(14, RecoilPitch + amount * 2.8)
+	if CamRecoilEnabled then
+		CamRecoilTarget = math.min(0.06, CamRecoilTarget + amount * 0.0085)
+	end
+end
+
+function ViewmodelController.SpawnDamageNumber(
+	worldPos: Vector3,
+	damage: number,
+	isHeadshot: boolean,
+	isBackstab: boolean,
+	isSpecial: boolean
+)
+	local rounded = math.floor(damage + 0.5)
+	local anchor = Instance.new("Part")
+	anchor.Name = "HoloDmgPop"
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = worldPos + Vector3.new((math.random() - 0.5) * 0.9, 0.9, (math.random() - 0.5) * 0.9)
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Parent = Workspace
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(78, 30)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.MaxDistance = 240
+	bb.Parent = anchor
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.Text = if isSpecial and rounded <= 0
+		then "BLK"
+		elseif isHeadshot or isBackstab then `-{rounded}!`
+		else `-{rounded}`
+	lbl.TextColor3 = if isBackstab
+		then Color3.fromRGB(255, 84, 68)
+		elseif isHeadshot then Color3.fromRGB(255, 196, 36)
+		elseif isSpecial then Color3.fromRGB(0, 229, 255)
+		else Color3.fromRGB(244, 247, 252)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(10, 14, 22)
+	stroke.Thickness = 2
+	stroke.Parent = lbl
+	lbl.Parent = bb
+
+	local rise = TweenService:Create(
+		anchor,
+		TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
+	)
+	rise:Play()
+	Debris:AddItem(anchor, 0.62)
 end
 
 function ViewmodelController.PlayReloadAnim(duration: number)
@@ -17095,6 +20065,16 @@ function ViewmodelController.Start()
 
 		RecoilZ += (0 - RecoilZ) * math.min(1, dt * 16)
 		RecoilPitch += (0 - RecoilPitch) * math.min(1, dt * 14)
+
+		-- Smooth differential camera recoil kick & spring return without locking player aim
+		local prevCamPitch = CamRecoilCurrent
+		CamRecoilTarget += (0 - CamRecoilTarget) * math.min(1, dt * 11)
+		CamRecoilCurrent += (CamRecoilTarget - CamRecoilCurrent) * math.min(1, dt * 24)
+		local deltaPitch = CamRecoilCurrent - prevCamPitch
+		if math.abs(deltaPitch) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, 0)
+		end
+
 		EquipAnim = math.min(1, EquipAnim + dt * 6)
 		SwingAnim = math.max(0, SwingAnim - dt * 5)
 
@@ -17139,7 +20119,7 @@ return ViewmodelController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">WeaponController</string>
             <string name="Source"><![CDATA[--!strict
@@ -17174,8 +20154,11 @@ local Profile: ProfileLike? = nil
 local ActiveSlot: WeaponConfig.WeaponSlot = "Primary"
 local ForcedWeaponId: string? = nil
 local OverrideLoadout: WeaponConfig.Loadout? = nil
+local TrialLoadout: WeaponConfig.Loadout? = nil
 local IsRankedMatch = false
 local CooldownMult = 1.0
+local PrivateInfiniteAmmo = false
+local PrivateInstantCooldowns = false
 local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
@@ -17204,9 +20187,23 @@ function WeaponController.GetActiveSlot(): WeaponConfig.WeaponSlot
 	return ActiveSlot
 end
 
+function WeaponController.IsInfiniteAmmoMode(): boolean
+	return PrivateInfiniteAmmo
+end
+
+local function getEffectiveCooldownMult(): number
+	if PrivateInstantCooldowns then
+		return 0.05
+	end
+	return CooldownMult
+end
+
 function WeaponController.GetEffectiveLoadout(): WeaponConfig.Loadout
 	if OverrideLoadout ~= nil then
 		return OverrideLoadout
+	end
+	if TrialLoadout ~= nil then
+		return TrialLoadout
 	end
 	if Profile ~= nil then
 		return Profile.loadout
@@ -17316,6 +20313,7 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.ApplyLowGfx(newProfile.settings.lowGfx)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
+	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
 
 	if
 		prevSkin ~= newProfile.equippedSkin
@@ -17384,7 +20382,7 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 	if cam == nil then
 		return
 	end
-	local isInfinite = def.magSize <= 0
+	local isInfinite = def.magSize <= 0 or PrivateInfiniteAmmo
 	local box = LocalAmmo[def.id]
 	if not isInfinite then
 		if box == nil or box.mag <= 0 then
@@ -17456,7 +20454,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.ability == "Airblast" then
-		AbilityReadyAt[def.id] = now + def.abilityCooldown * CooldownMult
+		AbilityReadyAt[def.id] = now + def.abilityCooldown * getEffectiveCooldownMult()
 		Remotes.Get("FireWeapon"):FireServer({
 			origin = cam.CFrame.Position,
 			direction = cam.CFrame.LookVector,
@@ -17497,7 +20495,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Melee" then
-		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * CooldownMult
+		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
 		Remotes.Get("MeleeAction"):FireServer({ mode = "Ability", direction = cam.CFrame.LookVector })
 		if def.ability == "Dash" then
 			MovementController.TriggerScytheDash()
@@ -17516,7 +20514,7 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Utility" then
-		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * CooldownMult
+		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
 		Remotes.Get("ThrowUtility"):FireServer({ direction = cam.CFrame.LookVector })
 		ViewmodelController.PlayWeaponSound(def.soundCategory)
 		notifyChanged()
@@ -17548,7 +20546,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 			return
 		end
 		local box = LocalAmmo[def.id]
-		if def.magSize > 0 then
+		if def.magSize > 0 and not PrivateInfiniteAmmo then
 			if box == nil or box.mag <= 0 then
 				return
 			end
@@ -17567,7 +20565,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 
 	if def.fireMode == "Burst" then
 		local box = LocalAmmo[def.id]
-		if box == nil or box.mag <= 0 then
+		if not PrivateInfiniteAmmo and (box == nil or box.mag <= 0) then
 			WeaponController.Reload()
 			return
 		end
@@ -17579,7 +20577,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 					break
 				end
 				local b = LocalAmmo[def.id]
-				if b == nil or b.mag <= 0 then
+				if not PrivateInfiniteAmmo and (b == nil or b.mag <= 0) then
 					break
 				end
 				emitSingleShot(def, false, 1.0)
@@ -17658,6 +20656,67 @@ function WeaponController.Start()
 
 	WeaponController.ResetAmmo()
 	Remotes.Get("DeviceReport"):FireServer(if IsMobile then "Mobile" else "PC")
+
+	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local tl = payload.trialLoadout
+		local nextTrial: WeaponConfig.Loadout? = nil
+		if typeof(tl) == "table" then
+			local t = tl :: { [string]: unknown }
+			if
+				typeof(t.Primary) == "string"
+				and typeof(t.Secondary) == "string"
+				and typeof(t.Melee) == "string"
+				and typeof(t.Utility) == "string"
+			then
+				nextTrial = {
+					Primary = t.Primary,
+					Secondary = t.Secondary,
+					Melee = t.Melee,
+					Utility = t.Utility,
+				}
+			end
+		end
+
+		local changed = (TrialLoadout == nil) ~= (nextTrial == nil)
+		if not changed and TrialLoadout ~= nil and nextTrial ~= nil then
+			changed = TrialLoadout.Primary ~= nextTrial.Primary
+				or TrialLoadout.Secondary ~= nextTrial.Secondary
+				or TrialLoadout.Melee ~= nextTrial.Melee
+				or TrialLoadout.Utility ~= nextTrial.Utility
+		end
+		if changed then
+			TrialLoadout = nextTrial
+			if nextTrial ~= nil then
+				local ids = { nextTrial.Primary, nextTrial.Secondary, nextTrial.Melee, nextTrial.Utility }
+				for _, wid in ids do
+					local d = WeaponConfig.Get(wid)
+					if d ~= nil then
+						LocalAmmo[d.id] = { mag = d.magSize, reserve = d.reserveAmmo }
+					end
+				end
+			end
+			refreshEquippedVisuals()
+			notifyChanged()
+		end
+	end)
+
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local rules = payload.rules
+		if typeof(rules) == "table" then
+			local r = rules :: { [string]: unknown }
+			PrivateInfiniteAmmo = r.infiniteAmmo == true
+			PrivateInstantCooldowns = r.instantCooldowns == true
+			notifyChanged()
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
 		if gp then
@@ -17742,7 +20801,7 @@ return WeaponController
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="40">
+  <Item class="Workspace" referent="44">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>

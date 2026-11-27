@@ -56,6 +56,9 @@ export type WorldData = {
 	leaderboardGui: SurfaceGui?,
 	leaderboardGuis: LeaderboardGuis,
 	lightingEffects: LightingEffectNames,
+	trainingZone: BasePart,
+	aimTrainerBounds: BasePart,
+	aimTrainerScoreLabel: TextLabel,
 }
 
 export type ArchLayers = {

@@ -19,8 +19,11 @@ export type PlayerSettings = {
 }
 
 local GameConfig = {
-	schemaVersion = 3,
+	schemaVersion = 4,
 	gameTitle = "RISEVALS",
+	aimTrainerDurationSec = 30,
+	freePresetSlots = 3,
+	vipPresetSlots = 5,
 
 	-- Compliance guarantees (VNG Vietnam + Roblox Global)
 	vngVietnamSafe = true,

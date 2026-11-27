@@ -11,29 +11,39 @@ local ArcadeService = require(script.ArcadeService)
 local CombatService = require(script.CombatService)
 local DataService = require(script.DataService)
 local MatchService = require(script.MatchService)
+local MonetizationService = require(script.MonetizationService)
+local PrivateServerService = require(script.PrivateServerService)
 local RankedService = require(script.RankedService)
 local RollbackService = require(script.RollbackService)
 local ShopService = require(script.ShopService)
+local TrainingService = require(script.TrainingService)
 local WorldBuilder = require(script.WorldBuilder)
 
 -- Phase 1: Remote creation & Service Init
 Remotes.EnsureServer()
 DataService.Init()
+MonetizationService.Init()
+PrivateServerService.Init()
 RollbackService.Init()
 RankedService.Init()
 ArcadeService.Init()
 CombatService.Init()
+TrainingService.Init()
 MatchService.Init()
 ShopService.Init()
 
--- Phase 2: Build 18+1 Symmetrical Worlds & Start all 7 Services
+-- Phase 2: Build 18+1 Symmetrical Worlds & Start all 10 Services
 local worldData = WorldBuilder.BuildAll()
 DataService.Start()
+MonetizationService.Start()
+PrivateServerService.Start()
 RollbackService.Start()
 RankedService.Start()
 ArcadeService.Start()
 CombatService.Start()
 MatchService.Start(worldData)
+TrainingService.SetCallbacks(MatchService.IsPlayerInMatch, CombatService.SetTrainingTrialLoadout)
+TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldData.aimTrainerScoreLabel)
 ShopService.Start()
 
 local CharacterConns: { [Player]: RBXScriptConnection? } = {}
@@ -46,11 +56,14 @@ local function setupCharacter(player: Player, char: Model)
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
 		hum.JumpPower = GameConfig.jumpPower
 	end
+	PrivateServerService.ApplyToCharacter(char)
 	CombatService.ResetLoadoutAmmo(player)
 end
 
 local function onPlayerAdded(player: Player)
 	DataService.LoadAsync(player)
+	MonetizationService.OnPlayerJoinedAsync(player)
+	PrivateServerService.SyncToPlayer(player)
 	local existingConn = CharacterConns[player]
 	if existingConn ~= nil then
 		existingConn:Disconnect()

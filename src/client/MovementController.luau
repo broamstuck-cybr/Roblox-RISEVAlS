@@ -18,6 +18,7 @@ local MovementController = {}
 local LocalPlayer = Players.LocalPlayer
 local BaseFov = GameConfig.defaultSettings.fov
 local SpeedBonus = 0
+local PrivateSpeedMult = 1.0
 local AutoSprintEnabled = GameConfig.defaultSettings.autoSprint
 local CameraShakeEnabled = GameConfig.defaultSettings.cameraShake
 local ExtraJumpsAllowed = 0
@@ -206,6 +207,20 @@ function MovementController.Start()
 		end
 	end)
 
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		local rules = payload.rules
+		if typeof(rules) == "table" then
+			local sm = (rules :: { [string]: unknown }).speedMult
+			if typeof(sm) == "number" and sm == sm then
+				PrivateSpeedMult = math.clamp(sm, 0.7, 2.0)
+			end
+		end
+	end)
+
 	Remotes.Get("StatusEffect").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
@@ -308,7 +323,7 @@ function MovementController.Start()
 			if now < SlowUntil then
 				buffMult -= SlowPct
 			end
-			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult)
+			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult * PrivateSpeedMult)
 			hum.WalkSpeed = targetSpd
 
 			if onIce then

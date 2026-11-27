@@ -15,7 +15,10 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local ArcadeService = require(script.Parent.ArcadeService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local MonetizationService = require(script.Parent.MonetizationService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
 export type WorldData = {
@@ -26,6 +29,9 @@ export type WorldData = {
 	leaderboardGui: SurfaceGui?,
 	leaderboardGuis: { wins: SurfaceGui?, streak: SurfaceGui?, ranked: SurfaceGui? }?,
 	lightingEffects: { atmosphere: string, colorCorrection: string, bloom: string, sunRays: string }?,
+	trainingZone: BasePart?,
+	aimTrainerBounds: BasePart?,
+	aimTrainerScoreLabel: TextLabel?,
 }
 
 type MatchStatsRow = {
@@ -165,6 +171,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	if char == nil then
 		return
 	end
+	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
 		hum.MaxHealth = maxHp
@@ -347,9 +354,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 
 	for _, p in allParticipants(match) do
 		PlayerMatch[p] = match
+		TrainingService.ForceExitTraining(p)
+		CombatService.ResetDamageLog(p)
 	end
 
 	task.spawn(function()
+		local psRules = PrivateServerService.GetRules()
 		local mapPool = MapRegistry.Maps
 
 		-- Phase 0 (Ranked Only): Map Ban (1/team) + Weapon Ban (2/team)
@@ -370,10 +380,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			match.bannedWeapons = banSession.bannedWeapons
 		end
 
-		-- Phase 1: Map Voting (or forced spleef_grid arena for Spleef LTM)
+		-- Phase 1: Map Voting (or forced spleef_grid / Private Server forcedMapId)
 		local bestMap = MapRegistry.Maps[1].id
 		if isSpleef then
 			bestMap = MapRegistry.SpleefArena.id
+		elseif not isRanked and psRules.forcedMapId ~= nil and MapRegistry.ById[psRules.forcedMapId] ~= nil then
+			bestMap = psRules.forcedMapId
 		else
 			local candidates = pickVoteCandidates(mapPool, 5)
 			local voteDur = if isBotDuel then 4 else GameConfig.mapVoteSec
@@ -423,7 +435,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			then evDef.scoreLimit
 			elseif isGunGame then 1
 			else evDef.roundsToWin
-		local matchHp = evDef.hp
+		local matchHp = if not isRanked and psRules.maxHp ~= GameConfig.maxHp then psRules.maxHp else evDef.hp
 
 		-- Phase 3: Match Loop
 		while match.scoreA < targetScore and match.scoreB < targetScore do
@@ -453,6 +465,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamASpawns
 					local sp = spawns[((idx - 1) % #spawns) + 1]
+					CombatService.ResetDamageLog(p)
 					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
 					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
@@ -462,6 +475,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamBSpawns
 					local sp = spawns[((idx + #match.teamA - 1) % #spawns) + 1]
+					CombatService.ResetDamageLog(p)
 					teleportPlayerAsync(p, sp, matchHp)
 					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
 					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
@@ -656,7 +670,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						)
 					else
 						profile.losses += 1
-						profile.winStreak = 0
+						if profile.winStreak > 0 and MonetizationService.TryConsumeStreakShield(p) then
+							Remotes.Get("MonetizationNotice"):FireClient(p, {
+								code = "streak_shield_used",
+								streak = profile.winStreak,
+							})
+						else
+							profile.winStreak = 0
+						end
 						DataService.GrantRewards(
 							p,
 							GameConfig.rewards.matchLossKeys,
@@ -684,8 +705,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		for _, p in allParticipants(match) do
 			PlayerMatch[p] = nil
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {})
+			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
-				teleportPlayerAsync(p, wd.lobbySpawn, GameConfig.maxHp)
+				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",
 					scoreA = 0,
@@ -723,6 +745,10 @@ local function isCompatibleQueue(p1: Player, p2: Player): boolean
 		end
 	end
 	return true
+end
+
+function MatchService.IsPlayerInMatch(player: Player): boolean
+	return PlayerMatch[player] ~= nil
 end
 
 function MatchService.Init()

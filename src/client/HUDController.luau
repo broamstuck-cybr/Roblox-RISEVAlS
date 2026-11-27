@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
@@ -12,6 +13,7 @@ local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Localization = require(Shared:WaitForChild("Localization"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
@@ -21,7 +23,7 @@ local MovementController = require(script.Parent.MovementController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 local WeaponController = require(script.Parent.WeaponController)
 
-type ModalTab = "Weapons" | "Skins" | "Wraps" | "Charms" | "Shop" | "Pass" | "Events" | "Career"
+type ModalTab = "Weapons" | "Skins" | "Wraps" | "Charms" | "Shop" | "Pass" | "Events" | "Career" | "Robux"
 
 type ScoreboardRow = {
 	name: string,
@@ -58,6 +60,13 @@ type ClientProfile = {
 	seasonXp: number,
 	seasonTier: number,
 	claimedPassTiers: { [string]: boolean },
+	claimedPremiumPassTiers: { [string]: boolean }?,
+	hasVip: boolean?,
+	hasSeasonPassPremium: boolean?,
+	streakShields: number?,
+	pendingGiftCredits: { vip_pass: number, season_pass_premium: number }?,
+	presets: { WeaponConfig.Loadout }?,
+	aimTrainerPB: { Gridshot: number, Tracking: number, Headshot: number }?,
 	loginStreak: number,
 	claimedLoginDays: { [string]: boolean },
 	wins: number,
@@ -95,6 +104,15 @@ local MatchState: MatchSnapshot = { phase = "Lobby", scoreA = 0, scoreB = 0 }
 local Lang = "vi"
 local ActiveTab: ModalTab = "Weapons"
 local PhaseTimerEnd = 0
+local InTrainingZone = false
+local IsPrivateHost = false
+local PrivateRules: MonetizationConfig.PrivateServerRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
+local ServerBoostEndsAt = 0
+local SelectedGiftTargetUserId: number? = nil
+local DamageIndicatorEndsAt = 0
+local LastAttackerPos: Vector3? = nil
+local NoticeToken = 0
+local BreakdownToken = 0
 local Started = false
 
 local THEME = {
@@ -408,6 +426,191 @@ function HUDController.Start()
 	scopeV.BorderSizePixel = 0
 	scopeV.Parent = scopeOverlay
 
+	-- 4b. Directional Damage Indicator Arc (rotates toward incoming attacker)
+	local dmgRing = Instance.new("Frame")
+	dmgRing.Name = "DamageIndicatorRing"
+	dmgRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	dmgRing.Size = UDim2.fromOffset(92, 92)
+	dmgRing.Position = UDim2.fromScale(0.5, 0.5)
+	dmgRing.BackgroundTransparency = 1
+	dmgRing.Visible = false
+	dmgRing.Parent = gui
+
+	local dmgArc = Instance.new("Frame")
+	dmgArc.AnchorPoint = Vector2.new(0.5, 0)
+	dmgArc.Size = UDim2.fromOffset(36, 7)
+	dmgArc.Position = UDim2.new(0.5, 0, 0, 2)
+	dmgArc.BackgroundColor3 = THEME.coral
+	dmgArc.BorderSizePixel = 0
+	addCornerAndStroke(dmgArc, 4, Color3.fromRGB(255, 196, 180))
+	dmgArc.Parent = dmgRing
+
+	-- 4c. Toast Notice Banner (Robux / Gifting / Streak Shield / Private Server notices)
+	local noticeBanner = Instance.new("Frame")
+	noticeBanner.Name = "NoticeBanner"
+	noticeBanner.AnchorPoint = Vector2.new(0.5, 0)
+	noticeBanner.Size = UDim2.fromScale(0.42, 0.052)
+	noticeBanner.Position = UDim2.fromScale(0.5, 0.11)
+	noticeBanner.BackgroundColor3 = THEME.bg
+	noticeBanner.BackgroundTransparency = 0.08
+	noticeBanner.BorderSizePixel = 0
+	noticeBanner.Visible = false
+	addSizeBounds(noticeBanner, 260, 32, 540, 46)
+	addCornerAndStroke(noticeBanner, 8, THEME.gold)
+	noticeBanner.Parent = gui
+
+	local noticeLbl = Instance.new("TextLabel")
+	noticeLbl.Size = UDim2.fromScale(0.94, 0.90)
+	noticeLbl.Position = UDim2.fromScale(0.03, 0.05)
+	noticeLbl.BackgroundTransparency = 1
+	noticeLbl.Text = ""
+	noticeLbl.TextColor3 = THEME.gold
+	noticeLbl.Font = Enum.Font.GothamBold
+	addTextBounds(noticeLbl, 10, 14)
+	noticeLbl.Parent = noticeBanner
+
+	local function showNotice(text: string, accentCol: Color3?)
+		NoticeToken += 1
+		local myToken = NoticeToken
+		noticeLbl.Text = text
+		local col = accentCol or THEME.gold
+		noticeLbl.TextColor3 = col
+		local stroke = noticeBanner:FindFirstChildOfClass("UIStroke")
+		if stroke ~= nil then
+			stroke.Color = col
+		end
+		noticeBanner.Visible = true
+		task.delay(3.6, function()
+			if NoticeToken == myToken then
+				noticeBanner.Visible = false
+			end
+		end)
+	end
+
+	-- 4d. Top-Left Active Server 2x Boost Pill
+	local boostPill = Instance.new("Frame")
+	boostPill.Name = "ServerBoostPill"
+	boostPill.Size = UDim2.fromScale(0.24, 0.048)
+	boostPill.Position = UDim2.fromScale(0.015, 0.015)
+	boostPill.BackgroundColor3 = THEME.bg
+	boostPill.BackgroundTransparency = 0.10
+	boostPill.BorderSizePixel = 0
+	boostPill.Visible = false
+	addSizeBounds(boostPill, 180, 28, 300, 42)
+	addCornerAndStroke(boostPill, 8, THEME.gold)
+	boostPill.Parent = gui
+
+	local boostLbl = Instance.new("TextLabel")
+	boostLbl.Size = UDim2.fromScale(0.94, 1)
+	boostLbl.Position = UDim2.fromScale(0.03, 0)
+	boostLbl.BackgroundTransparency = 1
+	boostLbl.Text = ""
+	boostLbl.TextColor3 = THEME.gold
+	boostLbl.Font = Enum.Font.GothamBlack
+	addTextBounds(boostLbl, 9, 13)
+	boostLbl.Parent = boostPill
+
+	-- 4e. Interactive Aim-Trainer & Free 52-Weapon Trial HUD Bar (visible only inside TrainingZone)
+	local aimHud = Instance.new("Frame")
+	aimHud.Name = "AimTrainerHud"
+	aimHud.Size = UDim2.fromScale(0.31, 0.16)
+	aimHud.Position = UDim2.fromScale(0.015, 0.08)
+	aimHud.BackgroundColor3 = THEME.bg
+	aimHud.BackgroundTransparency = 0.10
+	aimHud.BorderSizePixel = 0
+	aimHud.Visible = false
+	addSizeBounds(aimHud, 250, 96, 400, 132)
+	addCornerAndStroke(aimHud, 10, THEME.ok)
+	aimHud.Parent = gui
+
+	local aimHeaderLbl = Instance.new("TextLabel")
+	aimHeaderLbl.Size = UDim2.fromScale(0.94, 0.28)
+	aimHeaderLbl.Position = UDim2.fromScale(0.03, 0.04)
+	aimHeaderLbl.BackgroundTransparency = 1
+	aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
+	aimHeaderLbl.TextColor3 = THEME.ok
+	aimHeaderLbl.Font = Enum.Font.GothamBlack
+	aimHeaderLbl.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(aimHeaderLbl, 9, 13)
+	aimHeaderLbl.Parent = aimHud
+
+	local aimStatsLbl = Instance.new("TextLabel")
+	aimStatsLbl.Size = UDim2.fromScale(0.94, 0.26)
+	aimStatsLbl.Position = UDim2.fromScale(0.03, 0.34)
+	aimStatsLbl.BackgroundTransparency = 1
+	aimStatsLbl.Text = "PB: G:0 · T:0 · H:0"
+	aimStatsLbl.TextColor3 = THEME.fg
+	aimStatsLbl.Font = Enum.Font.GothamBold
+	aimStatsLbl.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(aimStatsLbl, 9, 12)
+	aimStatsLbl.Parent = aimHud
+
+	local aimBtnRow = Instance.new("Frame")
+	aimBtnRow.Size = UDim2.fromScale(0.94, 0.32)
+	aimBtnRow.Position = UDim2.fromScale(0.03, 0.63)
+	aimBtnRow.BackgroundTransparency = 1
+	aimBtnRow.Parent = aimHud
+	local aimBtnLayout = Instance.new("UIListLayout")
+	aimBtnLayout.FillDirection = Enum.FillDirection.Horizontal
+	aimBtnLayout.Padding = UDim.new(0.016, 0)
+	aimBtnLayout.Parent = aimBtnRow
+
+	local gridBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_gridshot"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.accent, THEME.accent)
+	local trackBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_tracking"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.ok, THEME.ok)
+	local hsBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_headshot"), UDim2.fromScale(0.26, 1), UDim2.new(), THEME.surface, THEME.gold, THEME.gold)
+	local stopDrillBtn = makeButton(aimBtnRow, Localization.T(Lang, "aim_stop"), UDim2.fromScale(0.17, 1), UDim2.new(), THEME.surface, THEME.coral, THEME.coral)
+	gridBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Gridshot" })
+	end)
+	trackBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Tracking" })
+	end)
+	hsBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StartDrill", mode = "Headshot" })
+	end)
+	stopDrillBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TrainingAction"):FireServer({ action = "StopDrill" })
+	end)
+
+	-- 4f. Incoming Damage Breakdown Card (shown briefly upon elimination)
+	local breakdownCard = Instance.new("Frame")
+	breakdownCard.Name = "DamageBreakdownCard"
+	breakdownCard.AnchorPoint = Vector2.new(1, 0.5)
+	breakdownCard.Size = UDim2.fromScale(0.28, 0.24)
+	breakdownCard.Position = UDim2.fromScale(0.985, 0.60)
+	breakdownCard.BackgroundColor3 = THEME.bg
+	breakdownCard.BackgroundTransparency = 0.08
+	breakdownCard.BorderSizePixel = 0
+	breakdownCard.Visible = false
+	addAspect(breakdownCard, 1.55)
+	addSizeBounds(breakdownCard, 240, 120, 360, 210)
+	addCornerAndStroke(breakdownCard, 10, THEME.coral)
+	breakdownCard.Parent = gui
+
+	local breakdownTitle = Instance.new("TextLabel")
+	breakdownTitle.Size = UDim2.fromScale(0.94, 0.20)
+	breakdownTitle.Position = UDim2.fromScale(0.03, 0.04)
+	breakdownTitle.BackgroundTransparency = 1
+	breakdownTitle.Text = Localization.T(Lang, "dmg_breakdown_title")
+	breakdownTitle.TextColor3 = THEME.coral
+	breakdownTitle.Font = Enum.Font.GothamBlack
+	breakdownTitle.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(breakdownTitle, 9, 13)
+	breakdownTitle.Parent = breakdownCard
+
+	local breakdownList = Instance.new("Frame")
+	breakdownList.Size = UDim2.fromScale(0.94, 0.72)
+	breakdownList.Position = UDim2.fromScale(0.03, 0.25)
+	breakdownList.BackgroundTransparency = 1
+	breakdownList.Parent = breakdownCard
+	local breakdownLayout = Instance.new("UIListLayout")
+	breakdownLayout.Padding = UDim.new(0, 4)
+	breakdownLayout.Parent = breakdownList
+
 	-- 5. Bottom Center: HP + Ammo + 4-Slot Hotbar
 	local bottomWrap = Instance.new("Frame")
 	bottomWrap.Name = "BottomCombatBar"
@@ -608,7 +811,7 @@ function HUDController.Start()
 	tabBar.Parent = shopModal
 	local tabBarLayout = Instance.new("UIListLayout")
 	tabBarLayout.FillDirection = Enum.FillDirection.Horizontal
-	tabBarLayout.Padding = UDim.new(0.008, 0)
+	tabBarLayout.Padding = UDim.new(0.006, 0)
 	tabBarLayout.Parent = tabBar
 
 	local tabButtons: { [ModalTab]: TextButton? } = {}
@@ -621,6 +824,7 @@ function HUDController.Start()
 		{ id = "Pass", key = "tab_pass" },
 		{ id = "Events", key = "tab_events" },
 		{ id = "Career", key = "tab_career" },
+		{ id = "Robux", key = "tab_robux" },
 	}
 
 	local shopScroll = Instance.new("ScrollingFrame")
@@ -668,12 +872,72 @@ function HUDController.Start()
 		local prof = Profile
 
 		if ActiveTab == "Weapons" then
+			-- 5 Loadout Presets Strip (3 Free + 2 VIP)
+			local presetHeader = makeRow(30, THEME.gold)
+			local phLbl = Instance.new("TextLabel")
+			phLbl.Size = UDim2.fromScale(0.96, 1)
+			phLbl.Position = UDim2.fromScale(0.02, 0)
+			phLbl.BackgroundTransparency = 1
+			phLbl.Text = Localization.T(Lang, "preset_header")
+			phLbl.TextColor3 = THEME.gold
+			phLbl.Font = Enum.Font.GothamBlack
+			phLbl.TextXAlignment = Enum.TextXAlignment.Left
+			addTextBounds(phLbl, 9, 13)
+			phLbl.Parent = presetHeader
+
+			local presetBar = makeRow(40, THEME.border)
+			local hasVip = prof.hasVip == true
+			for slotIdx = 1, GameConfig.vipPresetSlots do
+				local allowed = MonetizationConfig.IsPresetSlotAllowed(slotIdx, hasVip)
+				local baseX = 0.01 + (slotIdx - 1) * 0.196
+				local loadTxt = if allowed then `P{slotIdx} {Localization.T(Lang, "preset_load")}` else `P{slotIdx} VIP`
+				local loadBtn = makeButton(
+					presetBar,
+					loadTxt,
+					UDim2.fromScale(0.115, 0.74),
+					UDim2.fromScale(baseX, 0.13),
+					if allowed then THEME.elevated else THEME.bg,
+					if allowed then THEME.accent else THEME.gold,
+					if allowed then THEME.accent else THEME.gold
+				)
+				loadBtn.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					if not allowed then
+						ActiveTab = "Robux"
+						rebuildShop()
+					else
+						Remotes.Get("PresetAction"):FireServer({ action = "Load", slotIndex = slotIdx })
+					end
+				end)
+				local saveBtn = makeButton(
+					presetBar,
+					Localization.T(Lang, "preset_save"),
+					UDim2.fromScale(0.072, 0.74),
+					UDim2.fromScale(baseX + 0.118, 0.13),
+					if allowed then THEME.surface else THEME.bg,
+					if allowed then THEME.ok else THEME.muted,
+					THEME.border
+				)
+				saveBtn.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					if not allowed then
+						ActiveTab = "Robux"
+						rebuildShop()
+					else
+						Remotes.Get("PresetAction"):FireServer({ action = "Save", slotIndex = slotIdx })
+					end
+				end)
+			end
+
 			for _, w in WeaponConfig.ListAll() do
 				local row = makeRow(46, nil)
 				local mastery = prof.weaponMastery[w.id]
 				local elims = if mastery ~= nil then mastery.elims else 0
+				local unlocked = prof.unlockedWeapons[w.id] == true
+				local showTrial = InTrainingZone and not unlocked
+
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.70, 1)
+				lbl.Size = UDim2.fromScale(if showTrial then 0.57 else 0.70, 1)
 				lbl.Position = UDim2.fromScale(0.02, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Text = `[{Localization.T(Lang, "slot_" .. w.slot)}] {Localization.T(Lang, w.nameKey)} · Dmg {math.floor(w.damage * w.pellets)} · M:{elims}`
@@ -683,7 +947,22 @@ function HUDController.Start()
 				addTextBounds(lbl, 9, 13)
 				lbl.Parent = row
 
-				local unlocked = prof.unlockedWeapons[w.id] == true
+				if showTrial then
+					local tryBtn = makeButton(
+						row,
+						Localization.T(Lang, "btn_try_free"),
+						UDim2.fromScale(0.14, 0.70),
+						UDim2.fromScale(0.605, 0.15),
+						THEME.ok,
+						THEME.bg,
+						nil
+					)
+					tryBtn.Activated:Connect(function()
+						AudioFX.Play("UiClick")
+						Remotes.Get("TrainingAction"):FireServer({ action = "TrialEquip", weaponId = w.id })
+					end)
+				end
+
 				local eqId = if w.slot == "Primary"
 					then prof.loadout.Primary
 					elseif w.slot == "Secondary" then prof.loadout.Secondary
@@ -933,19 +1212,48 @@ function HUDController.Start()
 				end)
 			end
 
-			-- 30-Tier Deterministic Season Pass
+			-- 30-Tier Deterministic Season Pass (Free + Premium Track)
+			local hasPremPass = prof.hasSeasonPassPremium == true
+			local premClaimedMap = prof.claimedPremiumPassTiers or {}
 			for _, sp in SkinsWrapsConfig.SeasonPass do
 				local row = makeRow(44, if prof.seasonXp >= sp.xpRequired then THEME.accent else THEME.border)
 				local lbl = Instance.new("TextLabel")
-				lbl.Size = UDim2.fromScale(0.70, 1)
+				lbl.Size = UDim2.fromScale(0.53, 1)
 				lbl.Position = UDim2.fromScale(0.02, 0)
 				lbl.BackgroundTransparency = 1
 				lbl.Text = `Tier {sp.tier} ({sp.xpRequired} XP) · {sp.label}`
 				lbl.TextColor3 = THEME.fg
 				lbl.Font = Enum.Font.GothamBold
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				addTextBounds(lbl, 10, 13)
+				addTextBounds(lbl, 9, 13)
 				lbl.Parent = row
+
+				local pClaimed = premClaimedMap[tostring(sp.tier)] == true
+				local pCanClaim = hasPremPass and (not pClaimed) and prof.seasonXp >= sp.xpRequired
+				local pTxt = if pClaimed
+					then Localization.T(Lang, "btn_claimed")
+					elseif pCanClaim then Localization.T(Lang, "btn_claim_premium")
+					elseif hasPremPass then "PRO"
+					else "PRO 199R$"
+				local pb = makeButton(
+					row,
+					pTxt,
+					UDim2.fromScale(0.18, 0.70),
+					UDim2.fromScale(0.565, 0.15),
+					if pCanClaim then THEME.gold else THEME.elevated,
+					if pCanClaim then THEME.bg else THEME.gold,
+					THEME.gold
+				)
+				pb.Activated:Connect(function()
+					if pCanClaim then
+						AudioFX.Play("Purchase")
+						Remotes.Get("PassClaim"):FireServer(sp.tier, "Premium")
+					elseif not hasPremPass then
+						AudioFX.Play("UiClick")
+						ActiveTab = "Robux"
+						rebuildShop()
+					end
+				end)
 
 				local claimed = prof.claimedPassTiers[tostring(sp.tier)] == true
 				local canClaim = (not claimed) and prof.seasonXp >= sp.xpRequired
@@ -953,7 +1261,7 @@ function HUDController.Start()
 				b.Activated:Connect(function()
 					if canClaim then
 						AudioFX.Play("Purchase")
-						Remotes.Get("PassClaim"):FireServer(sp.tier)
+						Remotes.Get("PassClaim"):FireServer(sp.tier, "Free")
 					end
 				end)
 			end
@@ -1017,11 +1325,185 @@ function HUDController.Start()
 				addTextBounds(lbl, 11, 16)
 				lbl.Parent = row
 			end
+		elseif ActiveTab == "Robux" then
+			-- Server 2x Boost live status banner
+			local boostRem = math.max(0, math.ceil(ServerBoostEndsAt - os.clock()))
+			if boostRem > 0 then
+				local bRow = makeRow(34, THEME.gold)
+				local bLbl = Instance.new("TextLabel")
+				bLbl.Size = UDim2.fromScale(0.96, 1)
+				bLbl.Position = UDim2.fromScale(0.02, 0)
+				bLbl.BackgroundTransparency = 1
+				bLbl.Text = `{Localization.T(Lang, "server_boost_active")} · {math.floor(boostRem / 60)}m {boostRem % 60}s`
+				bLbl.TextColor3 = THEME.gold
+				bLbl.Font = Enum.Font.GothamBlack
+				addTextBounds(bLbl, 10, 14)
+				bLbl.Parent = bRow
+			end
+
+			-- GamePasses (VIP Holo Pass 149 R$ & Season Pass Premium 199 R$)
+			for _, gpKey in MonetizationConfig.GamePassOrder do
+				local gp = MonetizationConfig.GamePasses[gpKey]
+				local owned = (gp.key == "vip_pass" and prof.hasVip == true)
+					or (gp.key == "season_pass_premium" and prof.hasSeasonPassPremium == true)
+				local row = makeRow(56, THEME.gold)
+				local titleLbl = Instance.new("TextLabel")
+				titleLbl.Size = UDim2.fromScale(0.72, 0.48)
+				titleLbl.Position = UDim2.fromScale(0.02, 0.06)
+				titleLbl.BackgroundTransparency = 1
+				titleLbl.Text = Localization.T(Lang, gp.nameKey)
+				titleLbl.TextColor3 = THEME.gold
+				titleLbl.Font = Enum.Font.GothamBlack
+				titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(titleLbl, 10, 14)
+				titleLbl.Parent = row
+
+				local descLbl = Instance.new("TextLabel")
+				descLbl.Size = UDim2.fromScale(0.72, 0.40)
+				descLbl.Position = UDim2.fromScale(0.02, 0.54)
+				descLbl.BackgroundTransparency = 1
+				descLbl.Text = Localization.T(Lang, gp.descKey)
+				descLbl.TextColor3 = THEME.muted
+				descLbl.Font = Enum.Font.GothamMedium
+				descLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(descLbl, 8, 11)
+				descLbl.Parent = row
+
+				local b = makeButton(
+					row,
+					if owned then Localization.T(Lang, "btn_owned") else `{gp.robuxPrice} R$`,
+					UDim2.fromScale(0.22, 0.68),
+					UDim2.fromScale(0.76, 0.16),
+					if owned then THEME.ok else THEME.gold,
+					THEME.bg,
+					nil
+				)
+				b.Activated:Connect(function()
+					if not owned then
+						AudioFX.Play("Purchase")
+						Remotes.Get("RequestPurchase"):FireServer({ kind = "GamePass", key = gp.key })
+					end
+				end)
+			end
+
+			-- Friend Target Selector for Gifting
+			local otherPlayers: { Player } = {}
+			for _, p in Players:GetPlayers() do
+				if p ~= LocalPlayer then
+					table.insert(otherPlayers, p)
+				end
+			end
+			local selectedPlayer: Player? = nil
+			for _, p in otherPlayers do
+				if p.UserId == SelectedGiftTargetUserId then
+					selectedPlayer = p
+					break
+				end
+			end
+			if selectedPlayer == nil and #otherPlayers > 0 then
+				local firstOther = otherPlayers[1]
+				selectedPlayer = firstOther
+				SelectedGiftTargetUserId = firstOther.UserId
+			elseif #otherPlayers == 0 then
+				SelectedGiftTargetUserId = nil
+			end
+
+			local giftBar = makeRow(40, THEME.accent)
+			local credits = prof.pendingGiftCredits or { vip_pass = 0, season_pass_premium = 0 }
+			local creditTxt = if credits.vip_pass > 0 or credits.season_pass_premium > 0
+				then ` · Credits: VIP({credits.vip_pass}) Pass({credits.season_pass_premium})`
+				else ""
+			local targetName = if selectedPlayer ~= nil then selectedPlayer.Name else Localization.T(Lang, "gift_no_target")
+			local giftTargetBtn = makeButton(
+				giftBar,
+				`{Localization.T(Lang, "btn_gift")}: {targetName}{creditTxt}`,
+				UDim2.fromScale(0.96, 0.76),
+				UDim2.fromScale(0.02, 0.12),
+				THEME.elevated,
+				THEME.accent,
+				THEME.accent
+			)
+			giftTargetBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				if #otherPlayers == 0 then
+					showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+					return
+				end
+				local nextIdx = 1
+				for i, p in otherPlayers do
+					if p.UserId == SelectedGiftTargetUserId then
+						nextIdx = (i % #otherPlayers) + 1
+						break
+					end
+				end
+				SelectedGiftTargetUserId = otherPlayers[nextIdx].UserId
+				rebuildShop()
+			end)
+
+			-- Developer Products (Gifts, Server 2x Boost, Streak Shield, Starter Cosmetic Bundle)
+			for _, dpKey in MonetizationConfig.DevProductOrder do
+				local dp = MonetizationConfig.DevProducts[dpKey]
+				local row = makeRow(56, if dp.isGift then THEME.accent else THEME.border)
+				local extra = if dp.key == "streak_shield"
+					then ` (x{prof.streakShields or 0})`
+					elseif dp.key == "gift_vip" and credits.vip_pass > 0 then ` (Free Credit x{credits.vip_pass})`
+					elseif dp.key == "gift_season_pass" and credits.season_pass_premium > 0 then ` (Free Credit x{credits.season_pass_premium})`
+					else ""
+
+				local titleLbl = Instance.new("TextLabel")
+				titleLbl.Size = UDim2.fromScale(0.72, 0.48)
+				titleLbl.Position = UDim2.fromScale(0.02, 0.06)
+				titleLbl.BackgroundTransparency = 1
+				titleLbl.Text = `{Localization.T(Lang, dp.nameKey)}{extra}`
+				titleLbl.TextColor3 = if dp.isGift then THEME.accent else THEME.fg
+				titleLbl.Font = Enum.Font.GothamBold
+				titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(titleLbl, 10, 14)
+				titleLbl.Parent = row
+
+				local descLbl = Instance.new("TextLabel")
+				descLbl.Size = UDim2.fromScale(0.72, 0.40)
+				descLbl.Position = UDim2.fromScale(0.02, 0.54)
+				descLbl.BackgroundTransparency = 1
+				descLbl.Text = Localization.T(Lang, dp.descKey)
+				descLbl.TextColor3 = THEME.muted
+				descLbl.Font = Enum.Font.GothamMedium
+				descLbl.TextXAlignment = Enum.TextXAlignment.Left
+				addTextBounds(descLbl, 8, 11)
+				descLbl.Parent = row
+
+				local btnTxt = if dp.isGift then `{Localization.T(Lang, "btn_gift")} {dp.robuxPrice} R$` else `{dp.robuxPrice} R$`
+				local b = makeButton(
+					row,
+					btnTxt,
+					UDim2.fromScale(0.22, 0.68),
+					UDim2.fromScale(0.76, 0.16),
+					if dp.isGift then THEME.accent else THEME.gold,
+					THEME.bg,
+					nil
+				)
+				b.Activated:Connect(function()
+					AudioFX.Play("Purchase")
+					if dp.isGift then
+						if SelectedGiftTargetUserId == nil then
+							showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+							return
+						end
+						Remotes.Get("RequestPurchase"):FireServer({
+							kind = "DevProduct",
+							key = dp.key,
+							targetUserId = SelectedGiftTargetUserId,
+						})
+					else
+						Remotes.Get("RequestPurchase"):FireServer({ kind = "DevProduct", key = dp.key })
+					end
+				end)
+			end
 		end
 	end
 
 	for _, td in tabDefs do
-		local tb = makeButton(tabBar, Localization.T(Lang, td.key), UDim2.fromScale(0.118, 1), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
+		local tb = makeButton(tabBar, Localization.T(Lang, td.key), UDim2.fromScale(0.104, 1), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
 		tb.Activated:Connect(function()
 			AudioFX.Play("UiClick")
 			ActiveTab = td.id
@@ -1146,6 +1628,146 @@ function HUDController.Start()
 	langBtn.Activated:Connect(function()
 		AudioFX.Play("UiClick")
 		Remotes.Get("SettingsUpdate"):FireServer("language", if Lang == "vi" then "en" else "vi")
+	end)
+
+	-- 8b. Private Server Pro Custom Rules Modal (Key P)
+	local psModal = Instance.new("Frame")
+	psModal.Name = "PrivateServerModal"
+	psModal.AnchorPoint = Vector2.new(0.5, 0.5)
+	psModal.Size = UDim2.fromScale(0.46, 0.68)
+	psModal.Position = UDim2.fromScale(0.5, 0.5)
+	psModal.BackgroundColor3 = THEME.bg
+	psModal.BorderSizePixel = 0
+	psModal.Visible = false
+	addAspect(psModal, 1.0)
+	addSizeBounds(psModal, 320, 340, 520, 520)
+	addCornerAndStroke(psModal, 12, THEME.gold)
+	psModal.Parent = gui
+
+	local psTitle = Instance.new("TextLabel")
+	psTitle.Size = UDim2.fromScale(0.80, 0.09)
+	psTitle.Position = UDim2.fromScale(0.04, 0.02)
+	psTitle.BackgroundTransparency = 1
+	psTitle.Text = Localization.T(Lang, "ps_title")
+	psTitle.TextColor3 = THEME.gold
+	psTitle.Font = Enum.Font.GothamBlack
+	psTitle.TextXAlignment = Enum.TextXAlignment.Left
+	addTextBounds(psTitle, 12, 17)
+	psTitle.Parent = psModal
+
+	local psClose = makeButton(psModal, "X", UDim2.fromScale(0.10, 0.075), UDim2.fromScale(0.86, 0.022), THEME.surface, THEME.fg, THEME.border)
+	psClose.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		psModal.Visible = false
+	end)
+
+	local psList = Instance.new("Frame")
+	psList.Size = UDim2.fromScale(0.92, 0.84)
+	psList.Position = UDim2.fromScale(0.04, 0.13)
+	psList.BackgroundTransparency = 1
+	psList.Parent = psModal
+	local psLayout = Instance.new("UIListLayout")
+	psLayout.Padding = UDim.new(0.018, 0)
+	psLayout.Parent = psList
+
+	local psHpBtn = makeButton(psList, "Max HP: 150", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
+	local psGravBtn = makeButton(psList, "Gravity: 196.2", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psSpdBtn = makeButton(psList, "Speed Mult: 1.0x", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.ok, THEME.border)
+	local psAmmoBtn = makeButton(psList, "Infinite Ammo: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psCdBtn = makeButton(psList, "Instant Cooldowns: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psHeadBtn = makeButton(psList, "Big Head Mode: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.orange, THEME.border)
+	local psMapBtn = makeButton(psList, "Map: Auto Vote", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psResetBtn = makeButton(psList, Localization.T(Lang, "ps_reset"), UDim2.fromScale(1, 0.105), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
+
+	local function refreshPrivateModal()
+		local onStr = Localization.T(Lang, "state_on")
+		local offStr = Localization.T(Lang, "state_off")
+		psTitle.Text = Localization.T(Lang, "ps_title")
+		psHpBtn.Text = `{Localization.T(Lang, "ps_max_hp")}: {PrivateRules.maxHp}`
+		psGravBtn.Text = `{Localization.T(Lang, "ps_gravity")}: {string.format("%.1f", PrivateRules.gravity)}`
+		psSpdBtn.Text = `{Localization.T(Lang, "ps_speed")}: {string.format("%.1fx", PrivateRules.speedMult)}`
+		psAmmoBtn.Text = `{Localization.T(Lang, "ps_inf_ammo")}: {if PrivateRules.infiniteAmmo then onStr else offStr}`
+		psCdBtn.Text = `{Localization.T(Lang, "ps_inst_cd")}: {if PrivateRules.instantCooldowns then onStr else offStr}`
+		psHeadBtn.Text = `{Localization.T(Lang, "ps_big_head")}: {if PrivateRules.bigHeadMode then onStr else offStr}`
+		if PrivateRules.forcedMapId ~= nil and MapRegistry.ById[PrivateRules.forcedMapId] ~= nil then
+			local mDef = MapRegistry.ById[PrivateRules.forcedMapId]
+			psMapBtn.Text = `{Localization.T(Lang, "ps_forced_map")}: {Localization.T(Lang, mDef.nameKey)}`
+		else
+			psMapBtn.Text = Localization.T(Lang, "ps_map_auto")
+		end
+		psResetBtn.Text = Localization.T(Lang, "ps_reset")
+	end
+
+	local function sendPsPatch(patch: { [string]: unknown })
+		AudioFX.Play("UiClick")
+		if not IsPrivateHost then
+			showNotice(Localization.T(Lang, "ps_unauthorized"), THEME.coral)
+			return
+		end
+		Remotes.Get("PrivateServerUpdate"):FireServer(patch)
+	end
+
+	psHpBtn.Activated:Connect(function()
+		local steps = { 50, 100, 150, 200, 300 }
+		local nxt = 150
+		for i, v in steps do
+			if PrivateRules.maxHp <= v then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ maxHp = nxt })
+	end)
+	psGravBtn.Activated:Connect(function()
+		local steps = { 35, 80, 120, 196.2 }
+		local nxt = 196.2
+		for i, v in steps do
+			if PrivateRules.gravity <= v + 0.5 then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ gravity = nxt })
+	end)
+	psSpdBtn.Activated:Connect(function()
+		local steps = { 0.7, 1.0, 1.3, 1.6, 2.0 }
+		local nxt = 1.0
+		for i, v in steps do
+			if PrivateRules.speedMult <= v + 0.05 then
+				nxt = steps[(i % #steps) + 1]
+				break
+			end
+		end
+		sendPsPatch({ speedMult = nxt })
+	end)
+	psAmmoBtn.Activated:Connect(function()
+		sendPsPatch({ infiniteAmmo = not PrivateRules.infiniteAmmo })
+	end)
+	psCdBtn.Activated:Connect(function()
+		sendPsPatch({ instantCooldowns = not PrivateRules.instantCooldowns })
+	end)
+	psHeadBtn.Activated:Connect(function()
+		sendPsPatch({ bigHeadMode = not PrivateRules.bigHeadMode })
+	end)
+	psMapBtn.Activated:Connect(function()
+		if PrivateRules.forcedMapId == nil then
+			sendPsPatch({ forcedMapId = MapRegistry.Maps[1].id })
+			return
+		end
+		for i, m in MapRegistry.Maps do
+			if m.id == PrivateRules.forcedMapId then
+				if i >= #MapRegistry.Maps then
+					sendPsPatch({ forcedMapId = "" })
+				else
+					sendPsPatch({ forcedMapId = MapRegistry.Maps[i + 1].id })
+				end
+				return
+			end
+		end
+		sendPsPatch({ forcedMapId = "" })
+	end)
+	psResetBtn.Activated:Connect(function()
+		sendPsPatch({ reset = true })
 	end)
 
 	-- 9. Dynamic 5-Map Vote Overlay (populated from server-sent 18-map candidate slice)
@@ -1349,7 +1971,7 @@ function HUDController.Start()
 
 		local mag, res, reloading = WeaponController.GetAmmoInfo()
 		local eqDef = WeaponController.GetEquippedDef()
-		if eqDef ~= nil and (eqDef.fireMode == "Beam" or eqDef.fireMode == "Stream") then
+		if WeaponController.IsInfiniteAmmoMode() or (eqDef ~= nil and (eqDef.fireMode == "Beam" or eqDef.fireMode == "Stream")) then
 			ammoLbl.Text = Localization.T(Lang, "infinite_ammo")
 		elseif eqDef ~= nil and eqDef.magSize > 0 then
 			ammoLbl.Text = if reloading then "..." else `{mag} / {res}`
@@ -1365,7 +1987,9 @@ function HUDController.Start()
 		if Profile ~= nil then
 			local prof = Profile
 			Lang = prof.settings.language or "vi"
-			statsLbl.Text = `K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
+			local vipPrefix = if prof.hasVip == true then `[{Localization.T(Lang, "vip_badge")}] ` else ""
+			statsLbl.Text = `{vipPrefix}K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
+			statsLbl.TextColor3 = if prof.hasVip == true then THEME.gold else THEME.fg
 			shopBtn.Text = Localization.T(Lang, "btn_armory")
 			setBtn.Text = Localization.T(Lang, "btn_settings")
 			shopTitle.Text = Localization.T(Lang, "shop_title")
@@ -1375,6 +1999,13 @@ function HUDController.Start()
 			banTitle.Text = Localization.T(Lang, "ranked_ban_title")
 			hintLbl.Text = Localization.T(Lang, "hint_controls")
 			importBtn.Text = Localization.T(Lang, "btn_import_code")
+			aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
+			gridBtn.Text = Localization.T(Lang, "aim_gridshot")
+			trackBtn.Text = Localization.T(Lang, "aim_tracking")
+			hsBtn.Text = Localization.T(Lang, "aim_headshot")
+			stopDrillBtn.Text = Localization.T(Lang, "aim_stop")
+			breakdownTitle.Text = Localization.T(Lang, "dmg_breakdown_title")
+			refreshPrivateModal()
 
 			local onStr = Localization.T(Lang, "state_on")
 			local offStr = Localization.T(Lang, "state_off")
@@ -1401,6 +2032,7 @@ function HUDController.Start()
 		AudioFX.Play("UiClick")
 		shopModal.Visible = not shopModal.Visible
 		setModal.Visible = false
+		psModal.Visible = false
 		if shopModal.Visible then
 			rebuildShop()
 		end
@@ -1409,6 +2041,7 @@ function HUDController.Start()
 		AudioFX.Play("UiClick")
 		setModal.Visible = not setModal.Visible
 		shopModal.Visible = false
+		psModal.Visible = false
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
@@ -1419,6 +2052,7 @@ function HUDController.Start()
 			AudioFX.Play("UiClick")
 			shopModal.Visible = not shopModal.Visible
 			setModal.Visible = false
+			psModal.Visible = false
 			if shopModal.Visible then
 				rebuildShop()
 			end
@@ -1426,6 +2060,15 @@ function HUDController.Start()
 			AudioFX.Play("UiClick")
 			setModal.Visible = not setModal.Visible
 			shopModal.Visible = false
+			psModal.Visible = false
+		elseif input.KeyCode == Enum.KeyCode.P then
+			AudioFX.Play("UiClick")
+			psModal.Visible = not psModal.Visible
+			shopModal.Visible = false
+			setModal.Visible = false
+			if psModal.Visible then
+				refreshPrivateModal()
+			end
 		elseif input.KeyCode == Enum.KeyCode.Tab then
 			rebuildScoreboard()
 			tabModal.Visible = true
@@ -1574,9 +2217,142 @@ function HUDController.Start()
 		end
 
 		ViewmodelController.PlayHitFeedbackSound(headshot, backstab, eliminated, deflected, blocked)
+		if typeof(info.pos) == "Vector3" and (dmg > 0 or deflected or blocked) then
+			ViewmodelController.SpawnDamageNumber(info.pos, dmg, headshot, backstab, deflected or blocked)
+		end
 		task.delay(0.55, function()
 			hitLbl.Text = ""
 		end)
+	end)
+
+	Remotes.Get("DamageTaken").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local info = raw :: { [string]: unknown }
+		if typeof(info.attackerPos) == "Vector3" then
+			LastAttackerPos = info.attackerPos
+			DamageIndicatorEndsAt = os.clock() + 0.65
+			dmgRing.Visible = true
+		end
+	end)
+
+	Remotes.Get("DamageBreakdown").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local info = raw :: { [string]: unknown }
+		local entries = info.entries
+		if typeof(entries) ~= "table" then
+			return
+		end
+		for _, ch in breakdownList:GetChildren() do
+			if ch:IsA("TextLabel") then
+				ch:Destroy()
+			end
+		end
+		local list = entries :: { { attackerName: string, weaponId: string, bodyHits: number, headHits: number, totalDamage: number } }
+		for i = 1, math.min(4, #list) do
+			local rec = list[i]
+			local wdef = WeaponConfig.Get(rec.weaponId)
+			local wname = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else rec.weaponId
+			local row = Instance.new("TextLabel")
+			row.Size = UDim2.new(1, 0, 0, 22)
+			row.BackgroundColor3 = THEME.surface
+			row.BorderSizePixel = 0
+			row.Text = ` {rec.attackerName} [{wname}] · {rec.bodyHits}B/{rec.headHits}H · -{rec.totalDamage}`
+			row.TextColor3 = if i == 1 then THEME.gold else THEME.fg
+			row.Font = Enum.Font.GothamBold
+			row.TextXAlignment = Enum.TextXAlignment.Left
+			addTextBounds(row, 8, 12)
+			addCornerAndStroke(row, 5, THEME.border)
+			row.Parent = breakdownList
+		end
+		BreakdownToken += 1
+		local myToken = BreakdownToken
+		breakdownCard.Visible = true
+		task.delay(3.8, function()
+			if BreakdownToken == myToken then
+				breakdownCard.Visible = false
+			end
+		end)
+	end)
+
+	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		local wasIn = InTrainingZone
+		InTrainingZone = st.inZone == true
+		aimHud.Visible = InTrainingZone
+		local pb = st.pb
+		local pbG = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Gridshot) == "number" then (pb :: { [string]: number }).Gridshot else 0
+		local pbT = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Tracking) == "number" then (pb :: { [string]: number }).Tracking else 0
+		local pbH = if typeof(pb) == "table" and typeof((pb :: { [string]: unknown }).Headshot) == "number" then (pb :: { [string]: number }).Headshot else 0
+
+		if st.drillActive == true then
+			local modeStr = tostring(st.mode or "Gridshot")
+			local tl = if typeof(st.timeLeft) == "number" then st.timeLeft else 0
+			local sc = if typeof(st.score) == "number" then st.score else 0
+			local acc = if typeof(st.accuracy) == "number" then st.accuracy else 0
+			local combo = if typeof(st.combo) == "number" then st.combo else 0
+			aimStatsLbl.Text = `{modeStr} · {tl}s · {Localization.T(Lang, "aim_score")}: {sc} · {acc}% · x{combo}`
+		else
+			aimStatsLbl.Text = `{Localization.T(Lang, "aim_pb")}: G:{pbG} · T:{pbT} · H:{pbH}`
+		end
+
+		if wasIn ~= InTrainingZone and shopModal.Visible and ActiveTab == "Weapons" then
+			rebuildShop()
+		end
+	end)
+
+	Remotes.Get("PrivateServerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local payload = raw :: { [string]: unknown }
+		if typeof(payload.isHost) == "boolean" then
+			IsPrivateHost = payload.isHost
+		end
+		if typeof(payload.rules) == "table" then
+			PrivateRules = MonetizationConfig.ClampPrivateServerRules(payload.rules :: { [string]: unknown })
+			refreshPrivateModal()
+		end
+	end)
+
+	Remotes.Get("MonetizationNotice").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local ev = raw :: { [string]: unknown }
+		local code = tostring(ev.code or "")
+		if code == "not_configured" then
+			showNotice(Localization.T(Lang, "purchase_not_configured"), THEME.gold)
+		elseif code == "gift_sent" then
+			showNotice(`{Localization.T(Lang, "gift_sent")} ({tostring(ev.target or "")})`, THEME.ok)
+		elseif code == "gift_received" then
+			showNotice(`{Localization.T(Lang, "gift_received")} ({tostring(ev.from or "")})`, THEME.gold)
+		elseif code == "gift_saved_credit" then
+			showNotice(Localization.T(Lang, "gift_saved_credit"), THEME.accent)
+		elseif code == "gift_already_owns" then
+			showNotice(Localization.T(Lang, "gift_already_owns"), THEME.orange)
+		elseif code == "gift_no_target" then
+			showNotice(Localization.T(Lang, "gift_no_target"), THEME.accent)
+		elseif code == "streak_shield_used" then
+			showNotice(Localization.T(Lang, "streak_shield_used"), THEME.ok)
+		elseif code == "ps_unauthorized" then
+			showNotice(Localization.T(Lang, "ps_unauthorized"), THEME.coral)
+		elseif code == "preset_vip_locked" then
+			showNotice(Localization.T(Lang, "preset_vip_locked"), THEME.gold)
+		elseif code == "server_boost_active" then
+			local rem = if typeof(ev.remainingSec) == "number" then ev.remainingSec else 1800
+			ServerBoostEndsAt = os.clock() + rem
+			showNotice(`{Localization.T(Lang, "server_boost_active")}!`, THEME.gold)
+		elseif code == "server_boost_ended" then
+			ServerBoostEndsAt = 0
+			boostPill.Visible = false
+		end
 	end)
 
 	Remotes.Get("EliminationEffect").OnClientEvent:Connect(function(raw: unknown)
@@ -1644,6 +2420,36 @@ function HUDController.Start()
 			then
 				subPhaseLbl.Text = `{rem}s`
 			end
+		end
+
+		local nowClock = os.clock()
+		if DamageIndicatorEndsAt > nowClock and LastAttackerPos ~= nil then
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				local toAttacker = LastAttackerPos - cam.CFrame.Position
+				local flatLook = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+				local flatDir = Vector3.new(toAttacker.X, 0, toAttacker.Z)
+				if flatLook.Magnitude > 0.01 and flatDir.Magnitude > 0.01 then
+					local fl = flatLook.Unit
+					local fd = flatDir.Unit
+					local dot = math.clamp(fl:Dot(fd), -1, 1)
+					local crossY = fl.X * fd.Z - fl.Z * fd.X
+					dmgRing.Rotation = math.deg(math.atan2(crossY, dot))
+				end
+			end
+			local alpha = math.clamp((DamageIndicatorEndsAt - nowClock) / 0.65, 0, 1)
+			dmgArc.BackgroundTransparency = 1 - alpha * 0.9
+			dmgRing.Visible = true
+		elseif dmgRing.Visible then
+			dmgRing.Visible = false
+		end
+
+		if ServerBoostEndsAt > nowClock then
+			local rem = math.ceil(ServerBoostEndsAt - nowClock)
+			boostPill.Visible = true
+			boostLbl.Text = `{Localization.T(Lang, "server_boost_active")} · {math.floor(rem / 60)}:{string.format("%02d", rem % 60)}`
+		elseif boostPill.Visible then
+			boostPill.Visible = false
 		end
 	end)
 
