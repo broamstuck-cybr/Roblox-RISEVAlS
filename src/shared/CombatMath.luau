@@ -1,0 +1,167 @@
+--!strict
+
+export type CombatWeaponStats = {
+	damage: number,
+	minDamage: number,
+	headshotMultiplier: number,
+	fireInterval: number,
+	dropoffStart: number,
+	dropoffEnd: number,
+	pellets: number,
+	allowMobileAutoShoot: boolean,
+	backstabMultiplier: number?,
+}
+
+export type Vec3Like = {
+	X: number,
+	Y: number,
+	Z: number,
+}
+
+local DEFAULT_MAX_LAG_REWIND_SEC = 0.25
+local DEFAULT_FIRE_RATE_TOLERANCE_SEC = 0.025
+local DEFAULT_MAX_ORIGIN_OFFSET_STUDS = 14
+local DEFAULT_MAX_LOOK_ANGLE_DOT = 0.65
+local DEFAULT_BACKSTAB_DOT_THRESHOLD = 0.55
+local DEFAULT_SHIELD_FRONT_DOT_THRESHOLD = -0.45
+
+local CombatMath = {
+	DEFAULT_MAX_LAG_REWIND_SEC = DEFAULT_MAX_LAG_REWIND_SEC,
+	DEFAULT_FIRE_RATE_TOLERANCE_SEC = DEFAULT_FIRE_RATE_TOLERANCE_SEC,
+	DEFAULT_MAX_ORIGIN_OFFSET_STUDS = DEFAULT_MAX_ORIGIN_OFFSET_STUDS,
+	DEFAULT_MAX_LOOK_ANGLE_DOT = DEFAULT_MAX_LOOK_ANGLE_DOT,
+	DEFAULT_BACKSTAB_DOT_THRESHOLD = DEFAULT_BACKSTAB_DOT_THRESHOLD,
+	DEFAULT_SHIELD_FRONT_DOT_THRESHOLD = DEFAULT_SHIELD_FRONT_DOT_THRESHOLD,
+}
+
+local function horizontalDot(a: Vec3Like, b: Vec3Like): number
+	local magA = math.sqrt(a.X * a.X + a.Z * a.Z)
+	local magB = math.sqrt(b.X * b.X + b.Z * b.Z)
+	if magA < 0.001 or magB < 0.001 then
+		return 0
+	end
+	return (a.X * b.X + a.Z * b.Z) / (magA * magB)
+end
+
+function CombatMath.ComputeFalloffDamage(weapon: CombatWeaponStats, distanceStuds: number, isHeadshot: boolean): number
+	local base = weapon.damage
+	if weapon.dropoffEnd > weapon.dropoffStart and distanceStuds > weapon.dropoffStart then
+		local t = math.clamp(
+			(distanceStuds - weapon.dropoffStart) / (weapon.dropoffEnd - weapon.dropoffStart),
+			0,
+			1
+		)
+		base = weapon.damage + (weapon.minDamage - weapon.damage) * t
+	end
+
+	if isHeadshot then
+		base *= weapon.headshotMultiplier
+	end
+	return math.max(0, math.floor(base + 0.5))
+end
+
+function CombatMath.ComputeAoEDamage(weapon: CombatWeaponStats, distanceStuds: number): number
+	if distanceStuds > weapon.dropoffEnd then
+		return 0
+	end
+	if distanceStuds <= weapon.dropoffStart then
+		return math.max(0, math.floor(weapon.damage + 0.5))
+	end
+	local span = math.max(weapon.dropoffEnd - weapon.dropoffStart, 0.01)
+	local t = math.clamp((distanceStuds - weapon.dropoffStart) / span, 0, 1)
+	local raw = weapon.damage + (weapon.minDamage - weapon.damage) * t
+	return math.max(0, math.floor(raw + 0.5))
+end
+
+-- Backstab triggers when attacker's strike direction aligns with the victim's facing direction (striking from behind)
+function CombatMath.ComputeBackstabDamage(
+	weapon: CombatWeaponStats,
+	baseDamage: number,
+	attackerStrikeDir: Vec3Like,
+	victimLookDir: Vec3Like,
+	dotThreshold: number?
+): (number, boolean)
+	local mult = weapon.backstabMultiplier or 1.0
+	if mult <= 1.0 then
+		return baseDamage, false
+	end
+	local threshold = dotThreshold or DEFAULT_BACKSTAB_DOT_THRESHOLD
+	local dot = horizontalDot(attackerStrikeDir, victimLookDir)
+	if dot >= threshold then
+		return math.floor(baseDamage * mult + 0.5), true
+	end
+	return baseDamage, false
+end
+
+-- Riot-Aegis directional front shield blocks incoming projectiles traveling opposite to victim's facing vector
+function CombatMath.ComputeShieldMitigation(
+	incomingDamage: number,
+	incomingShotDir: Vec3Like,
+	victimLookDir: Vec3Like,
+	shieldActive: boolean,
+	damageReduction: number?,
+	frontDotThreshold: number?
+): (number, boolean)
+	if not shieldActive or incomingDamage <= 0 then
+		return incomingDamage, false
+	end
+	local threshold = frontDotThreshold or DEFAULT_SHIELD_FRONT_DOT_THRESHOLD
+	local dot = horizontalDot(incomingShotDir, victimLookDir)
+	if dot <= threshold then
+		local reduction = math.clamp(damageReduction or 0.85, 0, 1)
+		local remaining = math.max(0, math.floor(incomingDamage * (1 - reduction) + 0.5))
+		return remaining, true
+	end
+	return incomingDamage, false
+end
+
+function CombatMath.ValidateFireTiming(
+	lastFireTime: number,
+	nowTime: number,
+	weaponOrInterval: CombatWeaponStats | number,
+	toleranceSec: number?
+): boolean
+	if lastFireTime <= 0 then
+		return true
+	end
+	local fireInterval = if type(weaponOrInterval) == "number" then weaponOrInterval else weaponOrInterval.fireInterval
+	local tol = toleranceSec or DEFAULT_FIRE_RATE_TOLERANCE_SEC
+	local minElapsed = math.max(0.02, fireInterval - tol)
+	return (nowTime - lastFireTime) >= minElapsed
+end
+
+function CombatMath.ClampLagRewind(clientTimestamp: number, serverNow: number, maxRewindSec: number?): number
+	if clientTimestamp ~= clientTimestamp or math.abs(clientTimestamp) >= math.huge then
+		return 0
+	end
+	local rawDelay = serverNow - clientTimestamp
+	if rawDelay < 0 or rawDelay ~= rawDelay then
+		return 0
+	end
+	return math.min(rawDelay, maxRewindSec or DEFAULT_MAX_LAG_REWIND_SEC)
+end
+
+function CombatMath.ValidateOriginDistance(originDistFromHead: number, maxOffsetStuds: number?): boolean
+	if originDistFromHead ~= originDistFromHead or math.abs(originDistFromHead) >= math.huge then
+		return false
+	end
+	return originDistFromHead <= (maxOffsetStuds or DEFAULT_MAX_ORIGIN_OFFSET_STUDS)
+end
+
+function CombatMath.ValidateLookAlignment(dotProduct: number, minDot: number?): boolean
+	if dotProduct ~= dotProduct or math.abs(dotProduct) >= math.huge then
+		return false
+	end
+	return dotProduct >= (minDot or DEFAULT_MAX_LOOK_ANGLE_DOT)
+end
+
+function CombatMath.IsMobileAutoShootAllowed(weapon: CombatWeaponStats): boolean
+	return weapon.allowMobileAutoShoot
+end
+
+-- Deterministic UTC day index for Daily Rotating Shop (transparent direct purchase, zero randomness/lootboxes)
+function CombatMath.GetUtcDayIndex(unixTimeSec: number): number
+	return math.floor(math.max(0, unixTimeSec) / 86400)
+end
+
+return table.freeze(CombatMath)

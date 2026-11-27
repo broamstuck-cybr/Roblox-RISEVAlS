@@ -1,0 +1,65 @@
+# Internal agent, IDE, and studio workspace artifacts (never publish)
+.studio/
+.gemini/
+.claude/
+.cursor/
+.cursorrules
+.agents/
+.codex/
+.opencode/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+STUDIO.md
+SOUL.md
+STATE.md
+HANDOFF.md
+ORCHESTRATION.md
+IO_CONTRACT.md
+PROJECTS_INDEX.md
+loop-*.md
+transcript*.jsonl
+*.local.json
+
+# Secrets, keys, and local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+secrets/
+
+# Roblox / Rojo / Wally / Luau-LSP generated and cache files
+sourcemap.json
+Packages/
+ServerPackages/
+DevPackages/
+globalTypes.d.luau
+api-docs.json
+trace.json
+wally-package-types.log
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+*.rbxmx.lock
+
+# Note: risevals.rbxlx (~149 KB XML place file) is intentionally kept tracked
+# for direct opening in Roblox Studio. Ignore lockfiles and scratch copies only.
+*.tmp.rbxl
+*.tmp.rbxlx
+
+# Blender backups and Python caches
+*.blend1
+*.blend2
+__pycache__/
+*.py[cod]
+
+# Node / Editor / OS artifacts
+node_modules/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/*.log

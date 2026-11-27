@@ -1,0 +1,16 @@
+{
+  "name": "risevals",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "PATH=\"$HOME/.rokit/bin:$PATH\" rojo build -o risevals.rbxlx",
+    "serve": "PATH=\"$HOME/.rokit/bin:$PATH\" rojo serve",
+    "sourcemap": "PATH=\"$HOME/.rokit/bin:$PATH\" rojo sourcemap default.project.json --output sourcemap.json",
+    "typecheck": "PATH=\"$HOME/.rokit/bin:$PATH\" rojo sourcemap default.project.json --output sourcemap.json && PATH=\"$HOME/.rokit/bin:$PATH\" luau-lsp analyze --platform roblox --definitions=\"$HOME/.rokit/cache/globalTypes.d.luau\" --sourcemap=sourcemap.json src/",
+    "test": "PATH=\"$HOME/.rokit/bin:$PATH\" lune run tests/run_tests.luau",
+    "assets:build": "\"$HOME/.local/bin/blender\" --background --python scripts/build_weapons_blender.py",
+    "studio": "flatpak --user run org.vinegarhq.Vinegar",
+    "mcp:doctor": "\"$HOME/.local/bin/rbxmcp\" doctor",
+    "mcp:clean": "\"$HOME/.local/bin/rbxmcp\" clean"
+  }
+}

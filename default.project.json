@@ -1,0 +1,52 @@
+{
+  "name": "RISEVALS",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      },
+      "$properties": {
+        "CharacterWalkSpeed": 19,
+        "CharacterJumpPower": 52,
+        "AutoJumpEnabled": false,
+        "CameraMaxZoomDistance": 0.5,
+        "CameraMinZoomDistance": 0.5
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "FilteringEnabled": true
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.22, 0.25, 0.32],
+        "OutdoorAmbient": [0.38, 0.42, 0.50],
+        "Brightness": 2.6,
+        "ClockTime": 13.5,
+        "GlobalShadows": true,
+        "EnvironmentDiffuseScale": 0.65,
+        "EnvironmentSpecularScale": 0.75,
+        "Technology": "Future"
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    }
+  }
+}
