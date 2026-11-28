@@ -87,6 +87,14 @@ export type SoundCategory =
 	| "MatchPoint"
 	| "RankUp"
 	| "Emote"
+	| "BulletWhiz"
+	| "LowAmmoClick"
+	| "ShellBounce"
+	| "KillClassicDing"
+	| "KillCrystalChime"
+	| "KillLaserSnap"
+	| "KillBassThump"
+	| "KillRetroCoin"
 
 type SoundPreset = {
 	id: string,
@@ -150,6 +158,22 @@ local PRESETS: { [SoundCategory]: SoundPreset } = {
 	MatchPoint = { id = "rbxassetid://9114127078", volume = 0.65, basePitch = 0.88, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.5 },
 	RankUp = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.22, minJitter = 0.97, maxJitter = 1.03, lifetimeSec = 1.8 },
 	Emote = { id = "rbxassetid://9119713951", volume = 0.52, basePitch = 1.10, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.4 },
+	BulletWhiz = { id = "rbxassetid://9114488653", volume = 0.36, basePitch = 1.88, minJitter = 0.92, maxJitter = 1.12, lifetimeSec = 0.45 },
+	LowAmmoClick = { id = "rbxassetid://9114488653", volume = 0.34, basePitch = 1.65, minJitter = 0.98, maxJitter = 1.02, lifetimeSec = 0.35 },
+	ShellBounce = { id = "rbxassetid://9114488653", volume = 0.16, basePitch = 2.15, minJitter = 0.90, maxJitter = 1.14, lifetimeSec = 0.35 },
+	KillClassicDing = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.04, minJitter = 0.97, maxJitter = 1.04, lifetimeSec = 1.4 },
+	KillCrystalChime = { id = "rbxassetid://9114127078", volume = 0.68, basePitch = 1.62, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.2 },
+	KillLaserSnap = { id = "rbxassetid://9114127078", volume = 0.64, basePitch = 1.28, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.0 },
+	KillBassThump = { id = "rbxassetid://9125402735", volume = 0.74, basePitch = 0.52, minJitter = 0.95, maxJitter = 1.04, lifetimeSec = 1.3 },
+	KillRetroCoin = { id = "rbxassetid://9119713951", volume = 0.70, basePitch = 1.44, minJitter = 0.98, maxJitter = 1.03, lifetimeSec = 1.2 },
+}
+
+local KILL_SOUND_MAP: { [string]: SoundCategory } = {
+	classic_ding = "KillClassicDing",
+	crystal_chime = "KillCrystalChime",
+	laser_snap = "KillLaserSnap",
+	bass_thump = "KillBassThump",
+	retro_coin = "KillRetroCoin",
 }
 
 local Rng = Random.new()
@@ -179,6 +203,34 @@ function AudioFX.Play(category: SoundCategory, parent: Instance?, volumeScale: n
 	return sound
 end
 
+function AudioFX.PlayWithPitch(category: SoundCategory, pitch: number, parent: Instance?, volumeScale: number?): Sound?
+	local preset = PRESETS[category]
+	if preset == nil then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = `SFX_{category}`
+	sound.SoundId = preset.id
+	sound.Volume = preset.volume * (volumeScale or 1.0)
+	sound.PlaybackSpeed = math.clamp(pitch, 0.35, 3.0)
+	sound.RollOffMaxDistance = 120
+	sound.RollOffMinDistance = 10
+	sound.Parent = parent or SoundService
+	sound:Play()
+	Debris:AddItem(sound, preset.lifetimeSec)
+	return sound
+end
+
+function AudioFX.PlayKillSound(killSoundId: string?, volumeScale: number?): Sound?
+	if killSoundId == "mute" then
+		return nil
+	end
+	local cat: SoundCategory = if killSoundId ~= nil and KILL_SOUND_MAP[killSoundId] ~= nil
+		then KILL_SOUND_MAP[killSoundId]
+		else "KillClassicDing"
+	return AudioFX.Play(cat, nil, volumeScale)
+end
+
 function AudioFX.PlayAtPosition(category: SoundCategory, worldPos: Vector3, volumeScale: number?)
 	local preset = PRESETS[category]
 	if preset == nil then
@@ -204,6 +256,568 @@ return table.freeze(AudioFX)
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">BallisticsConfig</string>
+          <string name="Source"><![CDATA[--!strict
+
+export type RecoilPattern = {
+	pitchDeg: number,
+	yawAmpDeg: number,
+	firstShotMult: number,
+	adsMult: number,
+	recoveryRate: number,
+	yawPattern: { number },
+}
+
+export type ProjectileVisualKind = "Arrow" | "Bolt" | "Rocket" | "PaintOrb" | "Ricochet" | "AccelOrb" | "BounceGrenade"
+
+export type ProjectileVisualSpec = {
+	kind: ProjectileVisualKind,
+	speed: number,
+	accel: number,
+	gravity: number,
+	size: { number },
+	bounces: number,
+	lifeSec: number,
+}
+
+export type KillSoundDef = {
+	id: string,
+	nameKey: string,
+	audioCategory: string?,
+}
+
+export type ColorblindPalette = {
+	id: string,
+	nameKey: string,
+	allyRgb: { number },
+	enemyRgb: { number },
+	headshotRgb: { number },
+	accentRgb: { number },
+}
+
+export type Vec3Like = {
+	X: number,
+	Y: number,
+	Z: number,
+}
+
+local PATTERNS: { [string]: RecoilPattern } = {
+	Auto = {
+		pitchDeg = 0.85,
+		yawAmpDeg = 0.34,
+		firstShotMult = 0.35,
+		adsMult = 0.72,
+		recoveryRate = 12.5,
+		yawPattern = { 0, 0.3, -0.45, 0.65, -0.75, 0.85, -0.6, 0.45, -0.35, 0.55 },
+	},
+	Burst = {
+		pitchDeg = 0.95,
+		yawAmpDeg = 0.18,
+		firstShotMult = 0.4,
+		adsMult = 0.68,
+		recoveryRate = 14.0,
+		yawPattern = { 0, 0.25, -0.25 },
+	},
+	SMG = {
+		pitchDeg = 0.58,
+		yawAmpDeg = 0.46,
+		firstShotMult = 0.45,
+		adsMult = 0.75,
+		recoveryRate = 15.0,
+		yawPattern = { 0, -0.4, 0.55, -0.65, 0.7, -0.5, 0.6, -0.45 },
+	},
+	Shotgun = {
+		pitchDeg = 3.2,
+		yawAmpDeg = 0.12,
+		firstShotMult = 1.0,
+		adsMult = 0.82,
+		recoveryRate = 9.5,
+		yawPattern = { 0, 0.1, -0.1 },
+	},
+	Sniper = {
+		pitchDeg = 4.2,
+		yawAmpDeg = 0.05,
+		firstShotMult = 1.0,
+		adsMult = 0.78,
+		recoveryRate = 7.5,
+		yawPattern = { 0 },
+	},
+	Semi = {
+		pitchDeg = 1.35,
+		yawAmpDeg = 0.2,
+		firstShotMult = 0.55,
+		adsMult = 0.74,
+		recoveryRate = 13.0,
+		yawPattern = { 0, 0.25, -0.25, 0.2 },
+	},
+	Revolver = {
+		pitchDeg = 2.45,
+		yawAmpDeg = 0.14,
+		firstShotMult = 0.7,
+		adsMult = 0.76,
+		recoveryRate = 10.5,
+		yawPattern = { 0, 0.15, -0.15 },
+	},
+	SpinupAuto = {
+		pitchDeg = 0.48,
+		yawAmpDeg = 0.42,
+		firstShotMult = 0.6,
+		adsMult = 0.8,
+		recoveryRate = 14.0,
+		yawPattern = { 0, 0.5, -0.5, 0.7, -0.7, 0.4, -0.4 },
+	},
+	Beam = {
+		pitchDeg = 0.18,
+		yawAmpDeg = 0.06,
+		firstShotMult = 0.5,
+		adsMult = 0.7,
+		recoveryRate = 18.0,
+		yawPattern = { 0, 0.1, -0.1 },
+	},
+	Stream = {
+		pitchDeg = 0.22,
+		yawAmpDeg = 0.12,
+		firstShotMult = 0.6,
+		adsMult = 0.85,
+		recoveryRate = 16.0,
+		yawPattern = { 0, 0.2, -0.2 },
+	},
+	Projectile = {
+		pitchDeg = 1.8,
+		yawAmpDeg = 0.12,
+		firstShotMult = 0.8,
+		adsMult = 0.78,
+		recoveryRate = 11.0,
+		yawPattern = { 0, 0.15, -0.15 },
+	},
+	ChargeBow = {
+		pitchDeg = 1.25,
+		yawAmpDeg = 0.05,
+		firstShotMult = 0.8,
+		adsMult = 0.7,
+		recoveryRate = 12.0,
+		yawPattern = { 0 },
+	},
+	Gunblade = {
+		pitchDeg = 1.1,
+		yawAmpDeg = 0.18,
+		firstShotMult = 0.55,
+		adsMult = 0.75,
+		recoveryRate = 13.0,
+		yawPattern = { 0, 0.2, -0.2 },
+	},
+}
+
+local WEAPON_PATTERN_OVERRIDES: { [string]: string } = {
+	lynx_smg = "SMG",
+	uzi_flux = "SMG",
+	vector_spray = "SMG",
+	apex_revolver = "Revolver",
+	rail_x50 = "Sniper",
+	prism_cannon = "Sniper",
+}
+
+local PROJECTILE_SPECS: { [string]: ProjectileVisualSpec } = {
+	arc_bow = { kind = "Arrow", speed = 215, accel = 0, gravity = 36, size = { 0.12, 0.12, 2.2 }, bounces = 0, lifeSec = 1.8 },
+	bolt_xbow = { kind = "Bolt", speed = 265, accel = 0, gravity = 16, size = { 0.14, 0.14, 1.8 }, bounces = 0, lifeSec = 1.5 },
+	nova_rpg = { kind = "Rocket", speed = 138, accel = 24, gravity = 0, size = { 0.42, 0.42, 2.1 }, bounces = 0, lifeSec = 2.4 },
+	chroma_marker = { kind = "PaintOrb", speed = 195, accel = 0, gravity = 24, size = { 0.48, 0.48, 0.48 }, bounces = 0, lifeSec = 1.4 },
+	prism_rifle = { kind = "Ricochet", speed = 340, accel = 0, gravity = 0, size = { 0.16, 0.16, 2.8 }, bounces = 2, lifeSec = 1.1 },
+	kinetic_sling = { kind = "Ricochet", speed = 240, accel = 0, gravity = 18, size = { 0.34, 0.34, 0.34 }, bounces = 2, lifeSec = 1.5 },
+	scepter_nova = { kind = "AccelOrb", speed = 78, accel = 260, gravity = 0, size = { 0.62, 0.62, 0.62 }, bounces = 0, lifeSec = 1.9 },
+	arc_launcher = { kind = "BounceGrenade", speed = 128, accel = 0, gravity = 64, size = { 0.52, 0.52, 0.52 }, bounces = 2, lifeSec = 1.8 },
+	ember_flare = { kind = "PaintOrb", speed = 175, accel = 0, gravity = 28, size = { 0.38, 0.38, 0.9 }, bounces = 0, lifeSec = 1.6 },
+}
+
+local KillSounds: { KillSoundDef } = {
+	{ id = "classic_ding", nameKey = "killsound_classic_ding", audioCategory = "KillClassicDing" },
+	{ id = "crystal_chime", nameKey = "killsound_crystal_chime", audioCategory = "KillCrystalChime" },
+	{ id = "laser_snap", nameKey = "killsound_laser_snap", audioCategory = "KillLaserSnap" },
+	{ id = "bass_thump", nameKey = "killsound_bass_thump", audioCategory = "KillBassThump" },
+	{ id = "retro_coin", nameKey = "killsound_retro_coin", audioCategory = "KillRetroCoin" },
+	{ id = "mute", nameKey = "killsound_mute", audioCategory = nil },
+}
+
+local KillSoundById: { [string]: KillSoundDef } = {}
+for _, ks in KillSounds do
+	KillSoundById[ks.id] = ks
+end
+
+local ColorblindPalettes: { ColorblindPalette } = {
+	{
+		id = "Default",
+		nameKey = "cb_default",
+		allyRgb = { 0, 229, 255 },
+		enemyRgb = { 255, 84, 68 },
+		headshotRgb = { 255, 196, 36 },
+		accentRgb = { 54, 242, 154 },
+	},
+	{
+		id = "Deuteranopia",
+		nameKey = "cb_deuteranopia",
+		allyRgb = { 56, 189, 248 },
+		enemyRgb = { 245, 158, 11 },
+		headshotRgb = { 248, 250, 252 },
+		accentRgb = { 96, 165, 250 },
+	},
+	{
+		id = "Protanopia",
+		nameKey = "cb_protanopia",
+		allyRgb = { 14, 165, 233 },
+		enemyRgb = { 250, 204, 21 },
+		headshotRgb = { 232, 121, 249 },
+		accentRgb = { 56, 189, 248 },
+	},
+	{
+		id = "Tritanopia",
+		nameKey = "cb_tritanopia",
+		allyRgb = { 20, 184, 166 },
+		enemyRgb = { 244, 63, 94 },
+		headshotRgb = { 253, 224, 71 },
+		accentRgb = { 45, 212, 191 },
+	},
+}
+
+local PaletteById: { [string]: ColorblindPalette } = {}
+for _, pal in ColorblindPalettes do
+	PaletteById[pal.id] = pal
+end
+
+local KeybindActions: { string } = {
+	"Slide",
+	"Reload",
+	"QuickMelee",
+	"Ability",
+	"Inspect",
+	"Emote",
+	"ToggleThirdPerson",
+	"Scoreboard",
+	"Shop",
+	"Settings",
+	"PrivateHost",
+	"Slot1",
+	"Slot2",
+	"Slot3",
+	"Slot4",
+}
+
+local DefaultKeybinds: { [string]: string } = {
+	Slide = "C",
+	Reload = "R",
+	QuickMelee = "F",
+	Ability = "Q",
+	Inspect = "G",
+	Emote = "E",
+	ToggleThirdPerson = "V",
+	Scoreboard = "Tab",
+	Shop = "B",
+	Settings = "M",
+	PrivateHost = "P",
+	Slot1 = "One",
+	Slot2 = "Two",
+	Slot3 = "Three",
+	Slot4 = "Four",
+}
+
+local AllowedKeyNames: { [string]: boolean } = {
+	A = true,
+	B = true,
+	C = true,
+	D = true,
+	E = true,
+	F = true,
+	G = true,
+	H = true,
+	I = true,
+	J = true,
+	K = true,
+	L = true,
+	M = true,
+	N = true,
+	O = true,
+	P = true,
+	Q = true,
+	R = true,
+	S = true,
+	T = true,
+	U = true,
+	V = true,
+	W = true,
+	X = true,
+	Y = true,
+	Z = true,
+	One = true,
+	Two = true,
+	Three = true,
+	Four = true,
+	Five = true,
+	Six = true,
+	Seven = true,
+	Eight = true,
+	Nine = true,
+	Zero = true,
+	Tab = true,
+	LeftShift = true,
+	LeftControl = true,
+	LeftAlt = true,
+	Space = true,
+	Backquote = true,
+}
+
+local BallisticsConfig = {
+	KillSounds = KillSounds,
+	KillSoundById = KillSoundById,
+	ColorblindPalettes = ColorblindPalettes,
+	PaletteById = PaletteById,
+	KeybindActions = KeybindActions,
+	DefaultKeybinds = DefaultKeybinds,
+	AllowedKeyNames = AllowedKeyNames,
+	BulletWhizThresholdStuds = 6.0,
+	MaxImpactDecals = 40,
+	ImpactDecalLifetimeSec = 8.0,
+	LowAmmoThresholdRatio = 0.25,
+}
+
+local function isFinite(n: number): boolean
+	return n == n and math.abs(n) < math.huge
+end
+
+function BallisticsConfig.GetRecoilPattern(weaponId: string, fireMode: string): RecoilPattern
+	local overrideKey = WEAPON_PATTERN_OVERRIDES[weaponId]
+	if overrideKey ~= nil and PATTERNS[overrideKey] ~= nil then
+		return PATTERNS[overrideKey]
+	end
+	return PATTERNS[fireMode] or PATTERNS.Auto
+end
+
+function BallisticsConfig.SampleRecoilKick(
+	weaponId: string,
+	fireMode: string,
+	shotIndex: number,
+	isAds: boolean
+): (number, number, number)
+	local pat = BallisticsConfig.GetRecoilPattern(weaponId, fireMode)
+	local idx = if isFinite(shotIndex) then math.max(1, math.floor(shotIndex)) else 1
+	local adsScale = if isAds then pat.adsMult else 1.0
+	local firstScale = if idx == 1 then pat.firstShotMult else 1.0
+	local climbMult = if idx == 1 then firstScale else math.min(1.45, 0.85 + (idx - 1) * 0.08)
+
+	local pitchDeg = pat.pitchDeg * climbMult * adsScale
+	local yawCoeff = if idx == 1
+		then 0
+		else pat.yawPattern[((idx - 1) % #pat.yawPattern) + 1]
+	local yawDeg = pat.yawAmpDeg * yawCoeff * adsScale
+	return pitchDeg, yawDeg, pat.recoveryRate
+end
+
+function BallisticsConfig.StepRecoilRecovery(
+	curPitch: number,
+	curYaw: number,
+	recoveryRate: number,
+	dt: number
+): (number, number)
+	if not isFinite(curPitch) or not isFinite(curYaw) or not isFinite(recoveryRate) or not isFinite(dt) or dt <= 0 then
+		return 0, 0
+	end
+	local alpha = math.min(1, math.max(0.5, recoveryRate) * dt)
+	local nextPitch = curPitch + (0 - curPitch) * alpha
+	local nextYaw = curYaw + (0 - curYaw) * alpha
+	if math.abs(nextPitch) < 1e-4 then
+		nextPitch = 0
+	end
+	if math.abs(nextYaw) < 1e-4 then
+		nextYaw = 0
+	end
+	return nextPitch, nextYaw
+end
+
+function BallisticsConfig.GetProjectileSpec(weaponId: string): ProjectileVisualSpec?
+	return PROJECTILE_SPECS[weaponId]
+end
+
+function BallisticsConfig.IsThirdPersonAllowed(isRankedMatch: boolean): boolean
+	return not isRankedMatch
+end
+
+function BallisticsConfig.ComputeEffectiveAimAssist(strengthPct: number, isRankedMatch: boolean): number
+	if not isFinite(strengthPct) then
+		return 0
+	end
+	local clamped = math.clamp(strengthPct, 0, 100) / 100
+	if isRankedMatch then
+		return clamped * 0.5
+	end
+	return clamped
+end
+
+function BallisticsConfig.ShouldMobileAutoShoot(
+	allowWeaponAutoShoot: boolean,
+	autoShootToggle: boolean,
+	isMobile: boolean
+): boolean
+	return isMobile and autoShootToggle and allowWeaponAutoShoot
+end
+
+function BallisticsConfig.IsLowAmmoShot(magRemaining: number, magSize: number): (boolean, number)
+	if not isFinite(magRemaining) or not isFinite(magSize) or magSize < 4 or magRemaining <= 0 then
+		return false, 0
+	end
+	local cutoff = math.max(1, math.floor(magSize * BallisticsConfig.LowAmmoThresholdRatio))
+	if magRemaining > cutoff then
+		return false, 0
+	end
+	local urgency = math.clamp(1 - ((magRemaining - 1) / math.max(1, cutoff)), 0, 1)
+	return true, urgency
+end
+
+function BallisticsConfig.ComputePointToSegmentDistance(point: Vec3Like, segA: Vec3Like, segB: Vec3Like): number
+	local abX = segB.X - segA.X
+	local abY = segB.Y - segA.Y
+	local abZ = segB.Z - segA.Z
+	local lenSq = abX * abX + abY * abY + abZ * abZ
+	if lenSq < 1e-6 or not isFinite(lenSq) then
+		local dx = point.X - segA.X
+		local dy = point.Y - segA.Y
+		local dz = point.Z - segA.Z
+		return math.sqrt(dx * dx + dy * dy + dz * dz)
+	end
+	local apX = point.X - segA.X
+	local apY = point.Y - segA.Y
+	local apZ = point.Z - segA.Z
+	local t = math.clamp((apX * abX + apY * abY + apZ * abZ) / lenSq, 0, 1)
+	local cX = segA.X + abX * t
+	local cY = segA.Y + abY * t
+	local cZ = segA.Z + abZ * t
+	local dX = point.X - cX
+	local dY = point.Y - cY
+	local dZ = point.Z - cZ
+	return math.sqrt(dX * dX + dY * dY + dZ * dZ)
+end
+
+function BallisticsConfig.ShouldPlayBulletWhiz(
+	camPos: Vec3Like,
+	shotStart: Vec3Like,
+	shotEnd: Vec3Like,
+	thresholdStuds: number?
+): boolean
+	local thresh = thresholdStuds or BallisticsConfig.BulletWhizThresholdStuds
+	local distFromMuzzle = BallisticsConfig.ComputePointToSegmentDistance(camPos, shotStart, shotStart)
+	if distFromMuzzle < 4.5 then
+		return false
+	end
+	local closest = BallisticsConfig.ComputePointToSegmentDistance(camPos, shotStart, shotEnd)
+	return closest <= thresh and closest >= 0.4
+end
+
+function BallisticsConfig.StepCharmPendulum(
+	angleX: number,
+	angleZ: number,
+	velX: number,
+	velZ: number,
+	driveX: number,
+	driveZ: number,
+	dt: number
+): (number, number, number, number)
+	if not isFinite(dt) or dt <= 0 then
+		return 0, 0, 0, 0
+	end
+	local step = math.clamp(dt, 0.001, 0.05)
+	local stiffness = 78.0
+	local damping = 6.8
+	local maxRad = math.rad(32)
+
+	local ax = -stiffness * angleX - damping * velX + driveX
+	local az = -stiffness * angleZ - damping * velZ + driveZ
+	local nextVelX = math.clamp(velX + ax * step, -14, 14)
+	local nextVelZ = math.clamp(velZ + az * step, -14, 14)
+	local nextAngX = math.clamp(angleX + nextVelX * step, -maxRad, maxRad)
+	local nextAngZ = math.clamp(angleZ + nextVelZ * step, -maxRad, maxRad)
+	return nextAngX, nextAngZ, nextVelX, nextVelZ
+end
+
+function BallisticsConfig.GetPalette(paletteId: string?): ColorblindPalette
+	if paletteId ~= nil and PaletteById[paletteId] ~= nil then
+		return PaletteById[paletteId]
+	end
+	return ColorblindPalettes[1]
+end
+
+function BallisticsConfig.GetKillSound(killSoundId: string?): KillSoundDef
+	if killSoundId ~= nil and KillSoundById[killSoundId] ~= nil then
+		return KillSoundById[killSoundId]
+	end
+	return KillSounds[1]
+end
+
+function BallisticsConfig.CloneDefaultKeybinds(): { [string]: string }
+	return table.clone(DefaultKeybinds)
+end
+
+function BallisticsConfig.IsValidAction(action: string): boolean
+	return DefaultKeybinds[action] ~= nil
+end
+
+function BallisticsConfig.IsValidKeyName(keyName: string): boolean
+	return AllowedKeyNames[keyName] == true
+end
+
+function BallisticsConfig.SanitizeKeybinds(raw: unknown): { [string]: string }
+	local out = table.clone(DefaultKeybinds)
+	if typeof(raw) ~= "table" then
+		return out
+	end
+	local used: { [string]: string } = {}
+	for act, keyName in out do
+		used[keyName] = act
+	end
+	local src = raw :: { [string]: unknown }
+	for _, action in KeybindActions do
+		local cand = src[action]
+		if typeof(cand) == "string" and AllowedKeyNames[cand] then
+			local prevKey = out[action]
+			local owner = used[cand]
+			if owner ~= nil and owner ~= action then
+				out[owner] = prevKey
+				used[prevKey] = owner
+			else
+				used[prevKey] = nil
+			end
+			out[action] = cand
+			used[cand] = action
+		end
+	end
+	return out
+end
+
+function BallisticsConfig.ApplyKeybindRemap(
+	currentMap: { [string]: string },
+	action: string,
+	newKeyName: string
+): ({ [string]: string }, boolean)
+	local out = BallisticsConfig.SanitizeKeybinds(currentMap)
+	if not BallisticsConfig.IsValidAction(action) or not BallisticsConfig.IsValidKeyName(newKeyName) then
+		return out, false
+	end
+	local prevKey = out[action]
+	if prevKey == newKeyName then
+		return out, true
+	end
+	for otherAct, otherKey in out do
+		if otherAct ~= action and otherKey == newKeyName then
+			out[otherAct] = prevKey
+			break
+		end
+	end
+	out[action] = newKeyName
+	return out, true
+end
+
+return table.freeze(BallisticsConfig)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
         <Properties>
           <string name="Name">CombatMath</string>
           <string name="Source"><![CDATA[--!strict
@@ -510,7 +1124,7 @@ return table.freeze(CombatMath)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">CrosshairCode</string>
           <string name="Source"><![CDATA[--!strict
@@ -592,7 +1206,7 @@ return table.freeze(CrosshairCode)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">EventsTasksConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -789,7 +1403,7 @@ return table.freeze(EventsTasksConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">GameConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -810,10 +1424,19 @@ export type PlayerSettings = {
 	autoSprint: boolean,
 	easySlide: boolean,
 	cameraShake: boolean,
+	aimAssistStrength: number,
+	mobileAutoShoot: boolean,
+	adsMode: string,
+	invertY: boolean,
+	autoReload: boolean,
+	damageNumberStyle: string,
+	killSound: string,
+	colorblindMode: string,
+	keybinds: { [string]: string },
 }
 
 local GameConfig = {
-	schemaVersion = 4,
+	schemaVersion = 5,
 	gameTitle = "RISEVALS",
 	aimTrainerDurationSec = 30,
 	freePresetSlots = 3,
@@ -916,6 +1539,31 @@ local GameConfig = {
 		autoSprint = true,
 		easySlide = true,
 		cameraShake = true,
+		aimAssistStrength = 50,
+		mobileAutoShoot = true,
+		adsMode = "Hold",
+		invertY = false,
+		autoReload = true,
+		damageNumberStyle = "Pop",
+		killSound = "classic_ding",
+		colorblindMode = "Default",
+		keybinds = {
+			Slide = "C",
+			Reload = "R",
+			QuickMelee = "F",
+			Ability = "Q",
+			Inspect = "G",
+			Emote = "E",
+			ToggleThirdPerson = "V",
+			Scoreboard = "Tab",
+			Shop = "B",
+			Settings = "M",
+			PrivateHost = "P",
+			Slot1 = "One",
+			Slot2 = "Two",
+			Slot3 = "Three",
+			Slot4 = "Four",
+		},
 	} :: PlayerSettings,
 }
 
@@ -923,7 +1571,7 @@ return table.freeze(GameConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Localization</string>
           <string name="Source"><![CDATA[--!strict
@@ -1326,6 +1974,52 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		tower_enemy_holo_aegis = "Vệ Binh Aegis",
 		tower_enemy_mini_boss_warden = "Thủ Vệ Tháp",
 		tower_enemy_boss_nexus_overlord = "Chúa Tể Nexus",
+		pro_btn = "Phím / Pro",
+		pro_title = "CÀI ĐẶT PRO & PHÍM TẮT",
+		pro_tab_aim = "Ngắm & Âm Thanh",
+		pro_tab_keys = "Phím Tắt (15)",
+		pro_aim_assist = "Hỗ Trợ Ngắm",
+		pro_aim_assist_ranked_note = "(Giảm 50% trong Hạng)",
+		pro_mobile_autoshoot = "Tự Bắn Mobile",
+		pro_ads_mode = "Kiểu Ngắm ADS",
+		pro_ads_hold = "Giữ",
+		pro_ads_toggle = "Bật/Tắt",
+		pro_invert_y = "Đảo Trục Y",
+		pro_auto_reload = "Tự Nạp Đạn",
+		pro_dmg_style = "Số Sát Thương",
+		pro_dmg_pop = "Nảy Rời",
+		pro_dmg_stack = "Cộng Dồn",
+		pro_kill_sound = "Âm Hạ Gục",
+		pro_colorblind = "Bảng Màu Đội",
+		pro_third_person = "Góc Nhìn Thứ 3",
+		pro_tp_locked_ranked = "Khóa Góc Nhìn 1 Trong Xếp Hạng",
+		pro_press_key = "Nhấn 1 phím...",
+		pro_reset_keys = "Đặt Lại Mặc Định",
+		killsound_classic_ding = "Chuông Cổ Điển",
+		killsound_crystal_chime = "Pha Lê Ngân",
+		killsound_laser_snap = "Tia Laser Sắc",
+		killsound_bass_thump = "Trầm Mạnh",
+		killsound_retro_coin = "Xu Cổ Điển",
+		killsound_mute = "Tắt Tiếng",
+		cb_default = "Mặc Định",
+		cb_deuteranopia = "Mù Xanh Lá",
+		cb_protanopia = "Mù Đỏ",
+		cb_tritanopia = "Mù Xanh Dương",
+		key_Slide = "Trượt (Slide)",
+		key_Reload = "Nạp Đạn",
+		key_QuickMelee = "Cận Chiến Nhanh",
+		key_Ability = "Kỹ Năng",
+		key_Inspect = "Soi Vũ Khí",
+		key_Emote = "Điệu Bộ",
+		key_ToggleThirdPerson = "Đổi Góc Nhìn 3",
+		key_Scoreboard = "Bảng Điểm",
+		key_Shop = "Kho & Cửa Hàng",
+		key_Settings = "Cài Đặt",
+		key_PrivateHost = "Phòng Riêng Pro",
+		key_Slot1 = "Vũ Khí Chính",
+		key_Slot2 = "Vũ Khí Phụ",
+		key_Slot3 = "Cận Chiến",
+		key_Slot4 = "Tiện Ích",
 		wrap_arctic_hex = "Ngụy Trang Tuyết",
 		wrap_aurora_prism = "Cực Quang Lăng Kính",
 		wrap_aurum_plate = "Tấm Vàng Ròng",
@@ -1752,6 +2446,52 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		tower_enemy_holo_aegis = "Holo-Aegis",
 		tower_enemy_mini_boss_warden = "Holo-Warden",
 		tower_enemy_boss_nexus_overlord = "Nexus Overlord",
+		pro_btn = "Pro / Keys",
+		pro_title = "PRO SETTINGS & KEYBINDS",
+		pro_tab_aim = "Aim & Combat",
+		pro_tab_keys = "Keybinds (15)",
+		pro_aim_assist = "Aim Assist",
+		pro_aim_assist_ranked_note = "(Halved in Ranked)",
+		pro_mobile_autoshoot = "Mobile Auto-Shoot",
+		pro_ads_mode = "ADS Mode",
+		pro_ads_hold = "Hold",
+		pro_ads_toggle = "Toggle",
+		pro_invert_y = "Invert Y-Axis",
+		pro_auto_reload = "Auto-Reload",
+		pro_dmg_style = "Damage Numbers",
+		pro_dmg_pop = "Pop",
+		pro_dmg_stack = "Stack",
+		pro_kill_sound = "Kill Sound",
+		pro_colorblind = "Colorblind Palette",
+		pro_third_person = "Third-Person Cam",
+		pro_tp_locked_ranked = "First-Person Locked in Ranked",
+		pro_press_key = "Press any key...",
+		pro_reset_keys = "Reset Defaults",
+		killsound_classic_ding = "Classic Ding",
+		killsound_crystal_chime = "Crystal Chime",
+		killsound_laser_snap = "Laser Snap",
+		killsound_bass_thump = "Bass Thump",
+		killsound_retro_coin = "Retro Coin",
+		killsound_mute = "Mute",
+		cb_default = "Default",
+		cb_deuteranopia = "Deuteranopia",
+		cb_protanopia = "Protanopia",
+		cb_tritanopia = "Tritanopia",
+		key_Slide = "Slide",
+		key_Reload = "Reload",
+		key_QuickMelee = "Quick Melee",
+		key_Ability = "Weapon Ability",
+		key_Inspect = "Inspect Weapon",
+		key_Emote = "Victory Emote",
+		key_ToggleThirdPerson = "Toggle 3rd-Person",
+		key_Scoreboard = "Scoreboard",
+		key_Shop = "Armory & Shop",
+		key_Settings = "Settings",
+		key_PrivateHost = "Private Host",
+		key_Slot1 = "Primary Slot",
+		key_Slot2 = "Secondary Slot",
+		key_Slot3 = "Melee Slot",
+		key_Slot4 = "Utility Slot",
 		wrap_arctic_hex = "Arctic Camo",
 		wrap_aurora_prism = "Aurora Prism",
 		wrap_aurum_plate = "Aurum Plate",
@@ -1800,7 +2540,7 @@ return table.freeze(Localization)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">MapRegistry</string>
           <string name="Source"><![CDATA[--!strict
@@ -2393,7 +3133,7 @@ return table.freeze(MapRegistry)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">MonetizationConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -2717,7 +3457,7 @@ return table.freeze(MonetizationConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">PartyMath</string>
           <string name="Source"><![CDATA[--!strict
@@ -2838,7 +3578,7 @@ return table.freeze(PartyMath)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">RankedConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -2921,7 +3661,7 @@ return table.freeze(RankedConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -3011,7 +3751,7 @@ return table.freeze(Remotes)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">SeasonalThemesConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3314,7 +4054,7 @@ return table.freeze(SeasonalThemesConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">SkinsWrapsConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3692,7 +4432,7 @@ return table.freeze(SkinsWrapsConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">TowerConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3871,7 +4611,7 @@ return table.freeze(TowerConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">WeaponConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -8074,7 +8814,7 @@ return table.freeze(WeaponConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">WeaponModelSpecs</string>
           <string name="Source"><![CDATA[--!strict
@@ -8782,8 +9522,14 @@ function WeaponModelSpecs.BuildCharm(parent: Folder, anchorCf: CFrame, charmId: 
 	local metal = Color3.fromRGB(168, 178, 196)
 	local dark = Color3.fromRGB(22, 27, 38)
 
-	-- Swivel mounting rail ring + hanging bail link
+	-- Swivel mounting rail ring (fixed) + invisible AnimCharm pendulum pivot + hanging bail link
 	makeCharmPart(parent, "CharmMountLoop", Vector3.new(0.055, 0.045, 0.045), anchorCf, metal, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local pivotCf = anchorCf * CFrame.new(0.025, -0.012, 0)
+	local pivot = makeCharmPart(parent, "AnimCharm", Vector3.new(0.02, 0.02, 0.02), pivotCf, metal, Enum.Material.SmoothPlastic)
+	pivot.Transparency = 1
+	pivot:SetAttribute("CharmPivot", pivotCf)
+	pivot:SetAttribute("CharmBaseOffset", anchorCf)
+
 	local dropCf = anchorCf * CFrame.new(0.035, -0.09, 0)
 	makeCharmPart(parent, "CharmLink", Vector3.new(0.016, 0.075, 0.016), anchorCf * CFrame.new(0.025, -0.04, 0), metal, Enum.Material.Metal)
 
@@ -8829,7 +9575,57 @@ function WeaponModelSpecs.BuildCharm(parent: Folder, anchorCf: CFrame, charmId: 
 		makeCharmPart(parent, "CrestDiamond", Vector3.new(0.034, 0.125, 0.095), dropCf * CFrame.Angles(math.rad(45), 0, 0), col, Enum.Material.Neon)
 		makeCharmPart(parent, "CrestFrame", Vector3.new(0.026, 0.145, 0.115), dropCf, Color3.fromRGB(250, 204, 21), Enum.Material.Metal)
 	end
+
+	-- Tag all hanging charm parts (excluding fixed rail loop & pivot) into AnimCharm pendulum group
+	for _, child in parent:GetChildren() do
+		if child:IsA("BasePart") and child.Name ~= "CharmMountLoop" and child.Name ~= "AnimCharm" then
+			child:SetAttribute("AnimGroup", "AnimCharm")
+		end
+	end
 end
+
+-- ============================================================================
+-- EXACT SIGHT-LINE ADS ANCHORS & RIGHT-SIDE SHELL EJECTION PORTS (ALL 55 WEAPONS)
+-- ============================================================================
+
+export type SightEjectSpec = {
+	sightPos: Vector3,
+	ejectPos: Vector3?,
+}
+
+WeaponModelSpecs.SightAndEject = {
+	-- 17 Primaries (exact optic lens / iron-sight centerline + right-side ejection port)
+	akv_pulse = { sightPos = Vector3.new(0, 0.44, -0.08), ejectPos = Vector3.new(0.14, 0.14, -0.22) },
+	burst_vx = { sightPos = Vector3.new(0, 0.56, -0.06), ejectPos = Vector3.new(0.13, 0.16, 0.44) },
+	breach_12 = { sightPos = Vector3.new(0, 0.36, 0.18), ejectPos = Vector3.new(0.16, 0.11, -0.22) },
+	rail_x50 = { sightPos = Vector3.new(0, 0.44, -0.16), ejectPos = Vector3.new(0.15, 0.12, 0.02) },
+	arc_bow = { sightPos = Vector3.new(0.11, 0.20, -0.48), ejectPos = nil },
+	bolt_xbow = { sightPos = Vector3.new(0, 0.44, 0.02), ejectPos = nil },
+	hybrid_edge = { sightPos = Vector3.new(0, 0.44, -0.06), ejectPos = Vector3.new(0.13, 0.16, -0.18) },
+	nova_rpg = { sightPos = Vector3.new(-0.26, 0.24, -0.32), ejectPos = nil },
+	lynx_smg = { sightPos = Vector3.new(0, 0.40, -0.10), ejectPos = Vector3.new(0.12, 0.16, -0.18) },
+	prism_rifle = { sightPos = Vector3.new(0, 0.43, 0.08), ejectPos = Vector3.new(0.13, 0.14, 0.12) },
+	solar_stream = { sightPos = Vector3.new(0, 0.44, -0.12), ejectPos = nil },
+	arc_launcher = { sightPos = Vector3.new(0, 0.40, -0.10), ejectPos = Vector3.new(0.16, 0.12, -0.12) },
+	titan_gatling = { sightPos = Vector3.new(0, 0.46, 0.10), ejectPos = Vector3.new(0.24, 0.06, 0.22) },
+	chroma_marker = { sightPos = Vector3.new(0, 0.34, -0.10), ejectPos = Vector3.new(0.10, 0.14, -0.12) },
+	vortex_pulse = { sightPos = Vector3.new(0, 0.38, -0.08), ejectPos = Vector3.new(0.14, 0.14, 0.08) },
+	cryo_carbine = { sightPos = Vector3.new(0, 0.36, -0.02), ejectPos = Vector3.new(0.13, 0.14, -0.14) },
+	scepter_nova = { sightPos = Vector3.new(0, 0.30, -0.82), ejectPos = nil },
+	-- 12 Secondaries
+	volt_19 = { sightPos = Vector3.new(0, 0.28, 0.06), ejectPos = Vector3.new(0.11, 0.19, -0.20) },
+	uzi_flux = { sightPos = Vector3.new(0, 0.36, -0.46), ejectPos = Vector3.new(0.13, 0.18, -0.18) },
+	apex_revolver = { sightPos = Vector3.new(0, 0.31, -0.20), ejectPos = Vector3.new(0.12, 0.10, -0.03) },
+	ion_beam = { sightPos = Vector3.new(0, 0.36, -0.04), ejectPos = Vector3.new(0.12, 0.16, -0.08) },
+	twin_darts = { sightPos = Vector3.new(0, 0.16, -0.20), ejectPos = nil },
+	ember_flare = { sightPos = Vector3.new(0, 0.34, -0.32), ejectPos = Vector3.new(0.11, 0.17, 0.04) },
+	stub_12 = { sightPos = Vector3.new(0, 0.26, -0.30), ejectPos = Vector3.new(0.16, 0.15, 0.06) },
+	vector_spray = { sightPos = Vector3.new(0, 0.34, -0.06), ejectPos = Vector3.new(0.11, 0.18, -0.14) },
+	exo_blaster = { sightPos = Vector3.new(0, 0.34, 0.04), ejectPos = Vector3.new(0.13, 0.16, -0.04) },
+	kinetic_sling = { sightPos = Vector3.new(0, 0.50, -0.14), ejectPos = nil },
+	phase_warper = { sightPos = Vector3.new(0, 0.42, 0.06), ejectPos = nil },
+	prism_cannon = { sightPos = Vector3.new(0, 0.32, -0.24), ejectPos = Vector3.new(0.12, 0.17, 0.02) },
+} :: { [string]: SightEjectSpec }
 
 -- ============================================================================
 -- STYLIZED HOLO-SPORT FIRST-PERSON ARTICULATED ARMS RIG (ANALYTICAL 2-BONE IK)
@@ -8949,7 +9745,7 @@ return table.freeze(WeaponModelSpecs)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">WeaponModels</string>
           <string name="Source"><![CDATA[--!strict
@@ -9719,6 +10515,7 @@ local ANIM_CANONICAL_NAMES: { [string]: boolean } = {
 	AnimCylinder = true,
 	AnimBarrelSpin = true,
 	AnimString = true,
+	AnimCharm = true,
 }
 
 local function makeAnchorPart(parent: Instance, name: string, pos: Vector3, size: Vector3): Part
@@ -9922,8 +10719,29 @@ function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?, 
 	makeAnchorPart(model, "LeftGrip", leftGripPos, Vector3.new(0.06, 0.06, 0.06))
 	makeAnchorPart(model, "RightGrip", rightGripPos, Vector3.new(0.06, 0.06, 0.06))
 
-	-- Direct-child CharmAnchor + CharmAssembly folder mounting physical 3D Charms!
+	-- Direct-child SightAnchor (True Sight-Line ADS Alignment) & EjectPort (3D Shell Casing Ejection)
+	local sightSpec = WeaponModelSpecs.SightAndEject[weaponId]
+	local sightPos = if sightSpec ~= nil then sightSpec.sightPos else Vector3.new(0, 0.28, -0.10)
+	local sightCf = CFrame.new(sightPos)
+	makeAnchorPart(model, "SightAnchor", sightPos, Vector3.new(0.04, 0.04, 0.04))
+	model:SetAttribute("SightAnchor", sightCf)
+
+	if sightSpec ~= nil and sightSpec.ejectPos ~= nil then
+		local ejectCf = CFrame.new(sightSpec.ejectPos) * CFrame.Angles(math.rad(16), math.rad(-14), 0)
+		local ejectPort = makeAnchorPart(model, "EjectPort", sightSpec.ejectPos, Vector3.new(0.05, 0.05, 0.05))
+		ejectPort.CFrame = ejectCf
+		model:SetAttribute("EjectPortOffset", ejectCf)
+	end
+
+	-- Direct-child CharmAnchor + CharmPivot / CharmBaseOffset + CharmAssembly folder mounting physical 3D Charms!
 	local charmAnchor = makeAnchorPart(model, "CharmAnchor", charmPos, Vector3.new(0.05, 0.05, 0.05))
+	local charmBaseCf = CFrame.new(charmPos)
+	local charmPivotCf = CFrame.new(charmPos + Vector3.new(0.025, -0.012, 0))
+	charmAnchor:SetAttribute("CharmBaseOffset", charmBaseCf)
+	charmAnchor:SetAttribute("CharmPivot", charmPivotCf)
+	model:SetAttribute("CharmBaseOffset", charmBaseCf)
+	model:SetAttribute("CharmPivot", charmPivotCf)
+
 	local charmAtt = Instance.new("Attachment")
 	charmAtt.Name = "CharmAttachment"
 	charmAtt.Parent = charmAnchor
@@ -10050,6 +10868,8 @@ function WeaponModels.GetAnimParts(model: Model): { [string]: BasePart }
 				or desc.Name == "CharmAnchor"
 				or desc.Name == "LeftGrip"
 				or desc.Name == "RightGrip"
+				or desc.Name == "SightAnchor"
+				or desc.Name == "EjectPort"
 			then
 				out[desc.Name] = desc
 			end
@@ -10103,17 +10923,40 @@ function WeaponModels.GetMuzzleWorldPosition(model: Model): Vector3?
 	return nil
 end
 
+function WeaponModels.GetSightAnchorOffset(model: Model): CFrame
+	local sight = model:FindFirstChild("SightAnchor")
+	if sight ~= nil and sight:IsA("BasePart") then
+		local off = sight:GetAttribute("LocalOffset")
+		if typeof(off) == "CFrame" then
+			return off
+		end
+	end
+	local attr = model:GetAttribute("SightAnchor")
+	if typeof(attr) == "CFrame" then
+		return attr
+	end
+	return CFrame.new(0, 0.28, -0.10)
+end
+
+function WeaponModels.GetEjectPortWorldCFrame(model: Model): CFrame?
+	local eject = model:FindFirstChild("EjectPort")
+	if eject ~= nil and eject:IsA("BasePart") then
+		return eject.CFrame
+	end
+	return nil
+end
+
 return table.freeze(WeaponModels)
 ]]></string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="20">
+  <Item class="ServerScriptService" referent="21">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="21">
+    <Item class="Script" referent="22">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -10230,7 +11073,7 @@ for _, existing in Players:GetPlayers() do
 end
 ]]></string>
       </Properties>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">ArcadeService</string>
           <string name="Source"><![CDATA[--!strict
@@ -10367,7 +11210,7 @@ return ArcadeService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">CombatService</string>
           <string name="Source"><![CDATA[--!strict
@@ -11504,6 +12347,8 @@ local function handleFire(player: Player, rawPayload: unknown)
 
 	ReplicationService.BroadcastAction(player, {
 		kind = "FireTracer",
+		weaponId = weapon.id,
+		chargeRatio = chargeRatio,
 		startPos = origin,
 		endPos = lastEndPos,
 		color = weapon.accentColor,
@@ -12290,7 +13135,7 @@ return CombatService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -12300,6 +13145,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -12590,7 +13436,11 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		weeklyIndex = weekIdx,
 		lastLoginDay = 0,
 		dailyRushTokensEarned = 0,
-		settings = table.clone(GameConfig.defaultSettings),
+		settings = (function(): GameConfig.PlayerSettings
+			local s = table.clone(GameConfig.defaultSettings)
+			s.keybinds = BallisticsConfig.CloneDefaultKeybinds()
+			return s
+		end)(),
 		_sessionLock = {
 			sessionId = SESSION_ID,
 			acquiredAt = nowUnix,
@@ -12887,6 +13737,33 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 		if typeof(ss.cameraShake) == "boolean" then
 			def.settings.cameraShake = ss.cameraShake
+		end
+		if isFiniteNumber(ss.aimAssistStrength) then
+			def.settings.aimAssistStrength = math.clamp(math.floor(ss.aimAssistStrength :: number), 0, 100)
+		end
+		if typeof(ss.mobileAutoShoot) == "boolean" then
+			def.settings.mobileAutoShoot = ss.mobileAutoShoot
+		end
+		if ss.adsMode == "Hold" or ss.adsMode == "Toggle" then
+			def.settings.adsMode = ss.adsMode
+		end
+		if typeof(ss.invertY) == "boolean" then
+			def.settings.invertY = ss.invertY
+		end
+		if typeof(ss.autoReload) == "boolean" then
+			def.settings.autoReload = ss.autoReload
+		end
+		if ss.damageNumberStyle == "Pop" or ss.damageNumberStyle == "Stack" then
+			def.settings.damageNumberStyle = ss.damageNumberStyle
+		end
+		if typeof(ss.killSound) == "string" and BallisticsConfig.KillSoundById[ss.killSound] ~= nil then
+			def.settings.killSound = ss.killSound
+		end
+		if typeof(ss.colorblindMode) == "string" and BallisticsConfig.PaletteById[ss.colorblindMode] ~= nil then
+			def.settings.colorblindMode = ss.colorblindMode
+		end
+		if typeof(ss.keybinds) == "table" then
+			def.settings.keybinds = BallisticsConfig.SanitizeKeybinds(ss.keybinds)
 		end
 	end
 
@@ -13266,7 +14143,7 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">EventDirectorService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13402,7 +14279,7 @@ return EventDirectorService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">GlobalLeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13625,11 +14502,11 @@ return GlobalLeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="27">
+      <Item class="Folder" referent="28">
         <Properties>
           <string name="Name">Maps</string>
         </Properties>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">ArchKit</string>
             <string name="Source"><![CDATA[--!strict
@@ -14243,7 +15120,7 @@ return table.freeze(ArchKit)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">MapHoloTower</string>
             <string name="Source"><![CDATA[--!strict
@@ -14427,7 +15304,7 @@ return table.freeze(MapHoloTower)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">MapsBigAndExp</string>
             <string name="Source"><![CDATA[--!strict
@@ -15158,7 +16035,7 @@ return table.freeze(MapsBigAndExp)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">MapsCore5</string>
             <string name="Source"><![CDATA[--!strict
@@ -15617,7 +16494,7 @@ return table.freeze(MapsCore5)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">MapsEasy</string>
             <string name="Source"><![CDATA[--!strict
@@ -16019,7 +16896,7 @@ return table.freeze(MapsEasy)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">MapsHard</string>
             <string name="Source"><![CDATA[--!strict
@@ -16321,7 +17198,7 @@ return table.freeze(MapsHard)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">MapsMedium</string>
             <string name="Source"><![CDATA[--!strict
@@ -16683,7 +17560,7 @@ return table.freeze(MapsMedium)
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17917,7 +18794,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -18342,7 +19219,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">PartyService</string>
           <string name="Source"><![CDATA[--!strict
@@ -18622,7 +19499,7 @@ return PartyService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">PrivateServerService</string>
           <string name="Source"><![CDATA[--!strict
@@ -18789,7 +19666,7 @@ return PrivateServerService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">RankedService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19033,7 +19910,7 @@ return RankedService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">ReplicationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19173,7 +20050,7 @@ return ReplicationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">RollbackService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19348,7 +20225,7 @@ return RollbackService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ShopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19357,6 +20234,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
@@ -19857,6 +20735,36 @@ function ShopService.Start()
 			profile.settings.easySlide = value
 		elseif key == "cameraShake" and typeof(value) == "boolean" then
 			profile.settings.cameraShake = value
+		elseif key == "aimAssistStrength" and isFiniteNumber(value) then
+			profile.settings.aimAssistStrength = math.clamp(math.floor(value :: number), 0, 100)
+		elseif key == "mobileAutoShoot" and typeof(value) == "boolean" then
+			profile.settings.mobileAutoShoot = value
+		elseif key == "adsMode" and (value == "Hold" or value == "Toggle") then
+			profile.settings.adsMode = value
+		elseif key == "invertY" and typeof(value) == "boolean" then
+			profile.settings.invertY = value
+		elseif key == "autoReload" and typeof(value) == "boolean" then
+			profile.settings.autoReload = value
+		elseif key == "damageNumberStyle" and (value == "Pop" or value == "Stack") then
+			profile.settings.damageNumberStyle = value
+		elseif key == "killSound" and typeof(value) == "string" and BallisticsConfig.KillSoundById[value] ~= nil then
+			profile.settings.killSound = value
+		elseif key == "colorblindMode" and typeof(value) == "string" and BallisticsConfig.PaletteById[value] ~= nil then
+			profile.settings.colorblindMode = value
+		elseif key == "keybind" and typeof(value) == "table" then
+			local req = value :: { [string]: unknown }
+			if typeof(req.action) == "string" and typeof(req.key) == "string" then
+				local nextMap, ok = BallisticsConfig.ApplyKeybindRemap(profile.settings.keybinds, req.action, req.key)
+				if ok then
+					profile.settings.keybinds = nextMap
+				else
+					return
+				end
+			else
+				return
+			end
+		elseif key == "resetKeybinds" then
+			profile.settings.keybinds = BallisticsConfig.CloneDefaultKeybinds()
 		else
 			return
 		end
@@ -19872,7 +20780,7 @@ return ShopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">TowerService</string>
           <string name="Source"><![CDATA[--!strict
@@ -20874,7 +21782,7 @@ return TowerService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">TrainingService</string>
           <string name="Source"><![CDATA[--!strict
@@ -21290,7 +22198,7 @@ return TrainingService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -21975,13 +22883,13 @@ return table.freeze(WorldBuilder)
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="46">
+  <Item class="SoundService" referent="47">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="47">
+  <Item class="StarterPlayer" referent="48">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -21990,18 +22898,20 @@ return table.freeze(WorldBuilder)
       <float name="CharacterJumpPower">52</float>
       <float name="CharacterWalkSpeed">19</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="48">
+    <Item class="StarterPlayerScripts" referent="49">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="49">
+      <Item class="LocalScript" referent="50">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
 
 local HUDController = require(script.HUDController)
+local KeybindController = require(script.KeybindController)
 local MovementController = require(script.MovementController)
 local PartySpectateUI = require(script.UI.PartySpectateUI)
+local ProSettingsUI = require(script.UI.ProSettingsUI)
 local ReplicationController = require(script.ReplicationController)
 local SpectateController = require(script.SpectateController)
 local TowerHUD = require(script.UI.TowerHUD)
@@ -22009,7 +22919,8 @@ local VFXController = require(script.VFXController)
 local ViewmodelController = require(script.ViewmodelController)
 local WeaponController = require(script.WeaponController)
 
--- Phase 1: Init all 9 Client Controllers
+-- Phase 1: Init all 11 Client Controllers
+KeybindController.Init()
 MovementController.Init()
 ViewmodelController.Init()
 VFXController.Init()
@@ -22019,8 +22930,10 @@ SpectateController.Init()
 HUDController.Init()
 PartySpectateUI.Init()
 TowerHUD.Init()
+ProSettingsUI.Init()
 
--- Phase 2: Start all 9 Client Controllers
+-- Phase 2: Start all 11 Client Controllers
+KeybindController.Start()
 MovementController.Start()
 ViewmodelController.Start()
 VFXController.Start()
@@ -22030,9 +22943,10 @@ SpectateController.Start()
 HUDController.Start()
 PartySpectateUI.Start()
 TowerHUD.Start()
+ProSettingsUI.Start()
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">HUDController</string>
             <string name="Source"><![CDATA[--!strict
@@ -22045,6 +22959,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -22057,6 +22972,7 @@ local SeasonalThemesConfig = require(Shared:WaitForChild("SeasonalThemesConfig")
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 local WeaponController = require(script.Parent.WeaponController)
@@ -24046,6 +24962,9 @@ function HUDController.Start()
 		if Profile ~= nil then
 			local prof = Profile
 			Lang = prof.settings.language or "vi"
+			local pal = BallisticsConfig.GetPalette(prof.settings.colorblindMode)
+			scoreALbl.TextColor3 = Color3.fromRGB(pal.allyRgb[1], pal.allyRgb[2], pal.allyRgb[3])
+			scoreBLbl.TextColor3 = Color3.fromRGB(pal.enemyRgb[1], pal.enemyRgb[2], pal.enemyRgb[3])
 			local vipPrefix = if prof.hasVip == true then `[{Localization.T(Lang, "vip_badge")}] ` else ""
 			statsLbl.Text = `{vipPrefix}K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
 			statsLbl.TextColor3 = if prof.hasVip == true then THEME.gold else THEME.fg
@@ -24104,10 +25023,10 @@ function HUDController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.B then
+		if KeybindController.Matches("Shop", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			shopModal.Visible = not shopModal.Visible
 			setModal.Visible = false
@@ -24115,12 +25034,12 @@ function HUDController.Start()
 			if shopModal.Visible then
 				rebuildShop()
 			end
-		elseif input.KeyCode == Enum.KeyCode.M then
+		elseif KeybindController.Matches("Settings", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			setModal.Visible = not setModal.Visible
 			shopModal.Visible = false
 			psModal.Visible = false
-		elseif input.KeyCode == Enum.KeyCode.P then
+		elseif KeybindController.Matches("PrivateHost", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			psModal.Visible = not psModal.Visible
 			shopModal.Visible = false
@@ -24128,19 +25047,22 @@ function HUDController.Start()
 			if psModal.Visible then
 				refreshPrivateModal()
 			end
-		elseif input.KeyCode == Enum.KeyCode.Tab then
+		elseif KeybindController.Matches("Scoreboard", input.KeyCode) then
 			rebuildScoreboard()
 			tabModal.Visible = true
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.Tab then
+		if KeybindController.Matches("Scoreboard", input.KeyCode) then
 			tabModal.Visible = false
 		end
 	end)
 
 	WeaponController.SetStateListener(refreshHud)
+	WeaponController.SetRankedLockNoticeListener(function()
+		showNotice(Localization.T(Lang, "pro_tp_locked_ranked"), THEME.gold)
+	end)
 
 	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
@@ -24520,7 +25442,171 @@ return HUDController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
+          <Properties>
+            <string name="Name">KeybindController</string>
+            <string name="Source"><![CDATA[--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local KEY_NAME_TO_ENUM: { [string]: Enum.KeyCode } = {
+	A = Enum.KeyCode.A,
+	B = Enum.KeyCode.B,
+	C = Enum.KeyCode.C,
+	D = Enum.KeyCode.D,
+	E = Enum.KeyCode.E,
+	F = Enum.KeyCode.F,
+	G = Enum.KeyCode.G,
+	H = Enum.KeyCode.H,
+	I = Enum.KeyCode.I,
+	J = Enum.KeyCode.J,
+	K = Enum.KeyCode.K,
+	L = Enum.KeyCode.L,
+	M = Enum.KeyCode.M,
+	N = Enum.KeyCode.N,
+	O = Enum.KeyCode.O,
+	P = Enum.KeyCode.P,
+	Q = Enum.KeyCode.Q,
+	R = Enum.KeyCode.R,
+	S = Enum.KeyCode.S,
+	T = Enum.KeyCode.T,
+	U = Enum.KeyCode.U,
+	V = Enum.KeyCode.V,
+	W = Enum.KeyCode.W,
+	X = Enum.KeyCode.X,
+	Y = Enum.KeyCode.Y,
+	Z = Enum.KeyCode.Z,
+	One = Enum.KeyCode.One,
+	Two = Enum.KeyCode.Two,
+	Three = Enum.KeyCode.Three,
+	Four = Enum.KeyCode.Four,
+	Five = Enum.KeyCode.Five,
+	Six = Enum.KeyCode.Six,
+	Seven = Enum.KeyCode.Seven,
+	Eight = Enum.KeyCode.Eight,
+	Nine = Enum.KeyCode.Nine,
+	Zero = Enum.KeyCode.Zero,
+	Tab = Enum.KeyCode.Tab,
+	LeftShift = Enum.KeyCode.LeftShift,
+	LeftControl = Enum.KeyCode.LeftControl,
+	LeftAlt = Enum.KeyCode.LeftAlt,
+	Space = Enum.KeyCode.Space,
+	Backquote = Enum.KeyCode.Backquote,
+}
+
+local ENUM_TO_KEY_NAME: { [Enum.KeyCode]: string } = {}
+for name, code in KEY_NAME_TO_ENUM do
+	ENUM_TO_KEY_NAME[code] = name
+end
+
+local KeybindController = {}
+
+local CurrentBindings: { [string]: string } = BallisticsConfig.CloneDefaultKeybinds()
+local Capturing = false
+local Listeners: { () -> () } = {}
+local Started = false
+
+local function notifyListeners()
+	for _, fn in Listeners do
+		fn()
+	end
+end
+
+function KeybindController.OnChanged(fn: () -> ())
+	table.insert(Listeners, fn)
+end
+
+function KeybindController.SetCapturing(active: boolean)
+	Capturing = active
+end
+
+function KeybindController.IsCapturing(): boolean
+	return Capturing
+end
+
+function KeybindController.SyncFromSettings(raw: unknown)
+	if raw == nil then
+		return
+	end
+	CurrentBindings = BallisticsConfig.SanitizeKeybinds(raw)
+	notifyListeners()
+end
+
+function KeybindController.GetKeyName(action: string): string
+	return CurrentBindings[action] or BallisticsConfig.DefaultKeybinds[action] or ""
+end
+
+function KeybindController.GetKeyCode(action: string): Enum.KeyCode?
+	local name = KeybindController.GetKeyName(action)
+	return KEY_NAME_TO_ENUM[name]
+end
+
+function KeybindController.GetKeyNameFromEnum(kc: Enum.KeyCode): string?
+	return ENUM_TO_KEY_NAME[kc]
+end
+
+function KeybindController.Matches(action: string, kc: Enum.KeyCode): boolean
+	if Capturing then
+		return false
+	end
+	local bound = KeybindController.GetKeyCode(action)
+	return bound ~= nil and kc == bound
+end
+
+function KeybindController.RequestRebind(action: string, newKeyName: string): boolean
+	local nextMap, ok = BallisticsConfig.ApplyKeybindRemap(CurrentBindings, action, newKeyName)
+	if not ok then
+		return false
+	end
+	CurrentBindings = nextMap
+	notifyListeners()
+	Remotes.Get("SettingsUpdate"):FireServer("keybind", {
+		action = action,
+		key = newKeyName,
+	})
+	return true
+end
+
+function KeybindController.RequestResetDefaults()
+	CurrentBindings = BallisticsConfig.CloneDefaultKeybinds()
+	notifyListeners()
+	Remotes.Get("SettingsUpdate"):FireServer("resetKeybinds", true)
+end
+
+function KeybindController.Init()
+	-- Lifecycle hook for Controller Registry
+end
+
+function KeybindController.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local prof = raw :: { [string]: unknown }
+		local settingsTbl = prof.settings
+		if typeof(settingsTbl) == "table" then
+			local kb = (settingsTbl :: { [string]: unknown }).keybinds
+			if typeof(kb) == "table" then
+				KeybindController.SyncFromSettings(kb)
+			end
+		end
+	end)
+end
+
+return KeybindController
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">MovementController</string>
             <string name="Source"><![CDATA[--!strict
@@ -24540,6 +25626,7 @@ local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
@@ -24902,10 +25989,10 @@ function MovementController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
+		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
 			MovementController.TrySlide()
 		elseif input.KeyCode == Enum.KeyCode.Space then
 			local now = os.clock()
@@ -25049,7 +26136,9 @@ function MovementController.Start()
 		else
 			ShakeIntensity = 0
 		end
-		hum.CameraOffset = Vector3.new(shakeX, CameraDipOffset + shakeY, 0)
+		local tpOffsetX = if ViewmodelController.IsThirdPerson() then 2.15 else 0
+		local tpOffsetY = if ViewmodelController.IsThirdPerson() then 0.72 else 0
+		hum.CameraOffset = Vector3.new(shakeX + tpOffsetX, CameraDipOffset + shakeY + tpOffsetY, 0)
 
 		TargetFovOffset += (0 - TargetFovOffset) * math.min(1, dt * 6)
 		local goalFov = if IsAds then AdsFov else (BaseFov + TargetFovOffset)
@@ -25062,7 +26151,7 @@ return MovementController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">ReplicationController</string>
             <string name="Source"><![CDATA[--!strict
@@ -25077,6 +26166,8 @@ local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
+
+local VFXController = require(script.Parent.VFXController)
 
 type RemoteVisualState = {
 	userId: number,
@@ -25385,13 +26476,25 @@ function ReplicationController.Start()
 						startPos = mPos
 					end
 				end
-				spawnNeonBeam(startPos, ev.endPos :: Vector3, col, 0.08, 0.075)
+				local endPos = ev.endPos :: Vector3
+				local wid = if typeof(ev.weaponId) == "string" then ev.weaponId else ""
+				local charge = if typeof(ev.chargeRatio) == "number" then ev.chargeRatio else 1.0
+				local rgbList: { number } = if typeof(ev.color) == "table" then (ev.color :: { number }) else { 0, 229, 255 }
+				local spawnedProj = if wid ~= "" and (endPos - startPos).Magnitude > 0.2
+					then VFXController.SpawnBallisticProjectile(wid, startPos, (endPos - startPos).Unit, rgbList, charge)
+					else false
+				if not spawnedProj then
+					spawnNeonBeam(startPos, endPos, col, 0.08, 0.075)
+				end
+				VFXController.CheckBulletWhiz(startPos, endPos)
 			end
 		elseif kind == "SurfaceImpact" and typeof(ev.pos) == "Vector3" and typeof(ev.normal) == "Vector3" then
 			local mat = if typeof(ev.materialName) == "string" then ev.materialName else "SmoothPlastic"
 			spawnImpactSparks(ev.pos, ev.normal, mat, col)
+			VFXController.SpawnImpactDecal(ev.pos, ev.normal, false, nil)
 		elseif kind == "PaintSplatter" and typeof(ev.pos) == "Vector3" and typeof(ev.normal) == "Vector3" then
 			spawnPaintSplatter(ev.pos, ev.normal, col)
+			VFXController.SpawnImpactDecal(ev.pos, ev.normal, true, nil)
 		elseif kind == "SlideTrail" and typeof(ev.pos) == "Vector3" then
 			local spark = Instance.new("Part")
 			spark.Name = "SlideFloorSpark"
@@ -25479,7 +26582,7 @@ return ReplicationController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">SpectateController</string>
             <string name="Source"><![CDATA[--!strict
@@ -25620,11 +26723,11 @@ return SpectateController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="54">
+        <Item class="Folder" referent="56">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">PartySpectateUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -26152,7 +27255,541 @@ return PartySpectateUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="58">
+            <Properties>
+              <string name="Name">ProSettingsUI</string>
+              <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local Localization = require(Shared:WaitForChild("Localization"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local KeybindController = require(script.Parent.Parent.KeybindController)
+local ViewmodelController = require(script.Parent.Parent.ViewmodelController)
+
+local ProSettingsUI = {}
+
+local LocalPlayer = Players.LocalPlayer
+local Lang = "vi"
+local Settings: GameConfig.PlayerSettings = table.clone(GameConfig.defaultSettings)
+local ActiveTab: "Aim" | "Keys" = "Aim"
+local CapturingAction: string? = nil
+local Started = false
+
+local THEME = {
+	bg = Color3.fromRGB(14, 18, 26),
+	surface = Color3.fromRGB(22, 28, 40),
+	elevated = Color3.fromRGB(30, 38, 54),
+	border = Color3.fromRGB(52, 64, 86),
+	fg = Color3.fromRGB(244, 247, 252),
+	muted = Color3.fromRGB(154, 166, 188),
+	accent = Color3.fromRGB(0, 229, 255),
+	gold = Color3.fromRGB(255, 196, 36),
+	ok = Color3.fromRGB(54, 242, 154),
+	coral = Color3.fromRGB(255, 84, 68),
+}
+
+local function styleBox(inst: GuiObject, radius: number, strokeCol: Color3?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+	if strokeCol ~= nil then
+		local s = Instance.new("UIStroke")
+		s.Color = strokeCol
+		s.Thickness = 1.5
+		s.Parent = inst
+	end
+end
+
+local function styleText(inst: TextLabel | TextButton, minSz: number, maxSz: number)
+	(inst :: TextLabel).TextScaled = true
+	local tc = Instance.new("UITextSizeConstraint")
+	tc.MinTextSize = minSz
+	tc.MaxTextSize = maxSz
+	tc.Parent = inst
+end
+
+local function makeBtn(
+	parent: Instance,
+	text: string,
+	size: UDim2,
+	pos: UDim2,
+	bg: Color3,
+	fg: Color3,
+	strokeCol: Color3?
+): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = bg
+	b.Text = text
+	b.TextColor3 = fg
+	b.Font = Enum.Font.GothamBold
+	b.BorderSizePixel = 0
+	styleText(b, 9, 13)
+	styleBox(b, 8, strokeCol or THEME.border)
+	b.Parent = parent
+	return b
+end
+
+local function cycleKillSound(current: string): string
+	local list = BallisticsConfig.KillSounds
+	for i, def in list do
+		if def.id == current then
+			return list[(i % #list) + 1].id
+		end
+	end
+	return list[1].id
+end
+
+local function cyclePalette(current: string): string
+	local list = BallisticsConfig.ColorblindPalettes
+	for i, pal in list do
+		if pal.id == current then
+			return list[(i % #list) + 1].id
+		end
+	end
+	return list[1].id
+end
+
+function ProSettingsUI.Init()
+	-- Lifecycle hook for Controller Registry
+end
+
+function ProSettingsUI.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "RISEVALS_PRO_SETTINGS"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 14
+	gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Compact Top-Left Pro/Keybinds Pill (placed cleanly right beside SocialQuickBar)
+	local openBtn = makeBtn(
+		gui,
+		`{Localization.T(Lang, "pro_btn")} (K)`,
+		UDim2.fromScale(0.092, 0.046),
+		UDim2.fromScale(0.205, 0.015),
+		THEME.bg,
+		THEME.gold,
+		THEME.gold
+	)
+	local btnSz = Instance.new("UISizeConstraint")
+	btnSz.MinSize = Vector2.new(90, 30)
+	btnSz.MaxSize = Vector2.new(136, 42)
+	btnSz.Parent = openBtn
+
+	-- Main Pro Settings & Keybinds Modal
+	local modal = Instance.new("Frame")
+	modal.Name = "ProSettingsModal"
+	modal.AnchorPoint = Vector2.new(0.5, 0.5)
+	modal.Size = UDim2.fromScale(0.56, 0.72)
+	modal.Position = UDim2.fromScale(0.5, 0.5)
+	modal.BackgroundColor3 = THEME.bg
+	modal.BorderSizePixel = 0
+	modal.Visible = false
+	local ar = Instance.new("UIAspectRatioConstraint")
+	ar.AspectRatio = 1.24
+	ar.AspectType = Enum.AspectType.FitWithinMaxSize
+	ar.Parent = modal
+	local sz = Instance.new("UISizeConstraint")
+	sz.MinSize = Vector2.new(340, 290)
+	sz.MaxSize = Vector2.new(660, 540)
+	sz.Parent = modal
+	styleBox(modal, 12, THEME.accent)
+	modal.Parent = gui
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Size = UDim2.fromScale(0.76, 0.085)
+	titleLbl.Position = UDim2.fromScale(0.04, 0.02)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Text = Localization.T(Lang, "pro_title")
+	titleLbl.TextColor3 = THEME.accent
+	titleLbl.Font = Enum.Font.GothamBlack
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	styleText(titleLbl, 12, 18)
+	titleLbl.Parent = modal
+
+	local closeBtn = makeBtn(modal, "X", UDim2.fromScale(0.085, 0.075), UDim2.fromScale(0.885, 0.025), THEME.surface, THEME.fg, THEME.border)
+
+	-- 2 Modular Tabs: Aim & Combat | Keybinds (15)
+	local tabAimBtn = makeBtn(modal, Localization.T(Lang, "pro_tab_aim"), UDim2.fromScale(0.44, 0.075), UDim2.fromScale(0.04, 0.115), THEME.accent, THEME.bg, nil)
+	local tabKeysBtn = makeBtn(modal, Localization.T(Lang, "pro_tab_keys"), UDim2.fromScale(0.44, 0.075), UDim2.fromScale(0.52, 0.115), THEME.surface, THEME.fg, THEME.border)
+
+	local bodyScroll = Instance.new("ScrollingFrame")
+	bodyScroll.Name = "ProBodyScroll"
+	bodyScroll.Size = UDim2.fromScale(0.92, 0.76)
+	bodyScroll.Position = UDim2.fromScale(0.04, 0.21)
+	bodyScroll.BackgroundTransparency = 1
+	bodyScroll.BorderSizePixel = 0
+	bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	bodyScroll.CanvasSize = UDim2.new()
+	bodyScroll.ScrollBarThickness = 5
+	bodyScroll.Parent = modal
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 7)
+	listLayout.Parent = bodyScroll
+
+	local function stopCapture()
+		CapturingAction = nil
+		KeybindController.SetCapturing(false)
+	end
+
+	local function sendSetting(key: string, value: unknown)
+		Remotes.Get("SettingsUpdate"):FireServer(key, value)
+	end
+
+	local function clearRows()
+		for _, ch in bodyScroll:GetChildren() do
+			if ch:IsA("Frame") or ch:IsA("TextButton") then
+				ch:Destroy()
+			end
+		end
+	end
+
+	local function makeRow(height: number, strokeCol: Color3?): Frame
+		local r = Instance.new("Frame")
+		r.Size = UDim2.new(1, -8, 0, height)
+		r.BackgroundColor3 = THEME.surface
+		r.BorderSizePixel = 0
+		styleBox(r, 8, strokeCol or THEME.border)
+		r.Parent = bodyScroll
+		return r
+	end
+
+	local function addRowLabel(parent: Frame, text: string, widthScale: number, col: Color3?)
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(widthScale, 0.86)
+		lbl.Position = UDim2.fromScale(0.03, 0.07)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = text
+		lbl.TextColor3 = col or THEME.fg
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		styleText(lbl, 10, 14)
+		lbl.Parent = parent
+	end
+
+	local rebuildBody: () -> ()
+	rebuildBody = function()
+		clearRows()
+		openBtn.Text = `{Localization.T(Lang, "pro_btn")} (K)`
+		titleLbl.Text = Localization.T(Lang, "pro_title")
+		tabAimBtn.Text = Localization.T(Lang, "pro_tab_aim")
+		tabKeysBtn.Text = Localization.T(Lang, "pro_tab_keys")
+
+		tabAimBtn.BackgroundColor3 = if ActiveTab == "Aim" then THEME.accent else THEME.surface
+		tabAimBtn.TextColor3 = if ActiveTab == "Aim" then THEME.bg else THEME.fg
+		tabKeysBtn.BackgroundColor3 = if ActiveTab == "Keys" then THEME.accent else THEME.surface
+		tabKeysBtn.TextColor3 = if ActiveTab == "Keys" then THEME.bg else THEME.fg
+
+		local onStr = Localization.T(Lang, "state_on")
+		local offStr = Localization.T(Lang, "state_off")
+
+		if ActiveTab == "Aim" then
+			-- 1. Aim Assist Strength Slider (0-100%, auto-halved in Ranked)
+			local aaRow = makeRow(46, THEME.accent)
+			local aaVal = Settings.aimAssistStrength or 50
+			addRowLabel(aaRow, `{Localization.T(Lang, "pro_aim_assist")}: {aaVal}% {Localization.T(Lang, "pro_aim_assist_ranked_note")}`, 0.64, THEME.accent)
+			local minusBtn = makeBtn(aaRow, "-10%", UDim2.fromScale(0.14, 0.72), UDim2.fromScale(0.68, 0.14), THEME.elevated, THEME.fg, THEME.border)
+			local plusBtn = makeBtn(aaRow, "+10%", UDim2.fromScale(0.14, 0.72), UDim2.fromScale(0.84, 0.14), THEME.elevated, THEME.accent, THEME.accent)
+			minusBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.aimAssistStrength = math.clamp(aaVal - 10, 0, 100)
+				sendSetting("aimAssistStrength", Settings.aimAssistStrength)
+				rebuildBody()
+			end)
+			plusBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.aimAssistStrength = math.clamp(aaVal + 10, 0, 100)
+				sendSetting("aimAssistStrength", Settings.aimAssistStrength)
+				rebuildBody()
+			end)
+
+			-- 2. Mobile Auto-Shoot Toggle
+			local asRow = makeRow(42, nil)
+			addRowLabel(asRow, Localization.T(Lang, "pro_mobile_autoshoot"), 0.66, THEME.fg)
+			local asBtn = makeBtn(
+				asRow,
+				if Settings.mobileAutoShoot then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if Settings.mobileAutoShoot then THEME.ok else THEME.elevated,
+				if Settings.mobileAutoShoot then THEME.bg else THEME.fg,
+				nil
+			)
+			asBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.mobileAutoShoot = not Settings.mobileAutoShoot
+				sendSetting("mobileAutoShoot", Settings.mobileAutoShoot)
+				rebuildBody()
+			end)
+
+			-- 3. ADS Mode (Hold / Toggle)
+			local adsRow = makeRow(42, nil)
+			addRowLabel(adsRow, Localization.T(Lang, "pro_ads_mode"), 0.66, THEME.fg)
+			local adsText = if Settings.adsMode == "Toggle" then Localization.T(Lang, "pro_ads_toggle") else Localization.T(Lang, "pro_ads_hold")
+			local adsBtn = makeBtn(adsRow, adsText, UDim2.fromScale(0.26, 0.72), UDim2.fromScale(0.71, 0.14), THEME.elevated, THEME.accent, THEME.accent)
+			adsBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.adsMode = if Settings.adsMode == "Hold" then "Toggle" else "Hold"
+				sendSetting("adsMode", Settings.adsMode)
+				rebuildBody()
+			end)
+
+			-- 4. Invert Y-Axis
+			local invRow = makeRow(42, nil)
+			addRowLabel(invRow, Localization.T(Lang, "pro_invert_y"), 0.66, THEME.fg)
+			local invBtn = makeBtn(
+				invRow,
+				if Settings.invertY then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if Settings.invertY then THEME.gold else THEME.elevated,
+				if Settings.invertY then THEME.bg else THEME.fg,
+				nil
+			)
+			invBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.invertY = not Settings.invertY
+				ViewmodelController.SetInvertY(Settings.invertY)
+				sendSetting("invertY", Settings.invertY)
+				rebuildBody()
+			end)
+
+			-- 5. Auto-Reload Toggle
+			local arRow = makeRow(42, nil)
+			addRowLabel(arRow, Localization.T(Lang, "pro_auto_reload"), 0.66, THEME.fg)
+			local arBtn = makeBtn(
+				arRow,
+				if Settings.autoReload then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if Settings.autoReload then THEME.ok else THEME.elevated,
+				if Settings.autoReload then THEME.bg else THEME.fg,
+				nil
+			)
+			arBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.autoReload = not Settings.autoReload
+				sendSetting("autoReload", Settings.autoReload)
+				rebuildBody()
+			end)
+
+			-- 6. Damage Number Style (Pop vs Stack)
+			local dmgRow = makeRow(42, nil)
+			addRowLabel(dmgRow, Localization.T(Lang, "pro_dmg_style"), 0.66, THEME.fg)
+			local dmgTxt = if Settings.damageNumberStyle == "Stack" then Localization.T(Lang, "pro_dmg_stack") else Localization.T(Lang, "pro_dmg_pop")
+			local dmgBtn = makeBtn(dmgRow, dmgTxt, UDim2.fromScale(0.26, 0.72), UDim2.fromScale(0.71, 0.14), THEME.elevated, THEME.gold, THEME.gold)
+			dmgBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.damageNumberStyle = if Settings.damageNumberStyle == "Pop" then "Stack" else "Pop"
+				ViewmodelController.SetDamageNumberStyle(Settings.damageNumberStyle)
+				sendSetting("damageNumberStyle", Settings.damageNumberStyle)
+				rebuildBody()
+			end)
+
+			-- 7. Kill Sound Selector (6 Options with Instant Audio Preview!)
+			local ksRow = makeRow(44, THEME.gold)
+			local ksDef = BallisticsConfig.GetKillSound(Settings.killSound)
+			addRowLabel(ksRow, Localization.T(Lang, "pro_kill_sound"), 0.56, THEME.gold)
+			local ksBtn = makeBtn(ksRow, Localization.T(Lang, ksDef.nameKey), UDim2.fromScale(0.36, 0.72), UDim2.fromScale(0.61, 0.14), THEME.elevated, THEME.gold, THEME.gold)
+			ksBtn.Activated:Connect(function()
+				local nxt = cycleKillSound(Settings.killSound)
+				Settings.killSound = nxt
+				ViewmodelController.SetKillSound(nxt)
+				AudioFX.PlayKillSound(nxt, 0.75)
+				sendSetting("killSound", nxt)
+				rebuildBody()
+			end)
+
+			-- 8. Colorblind Team Palette Selector (4 Palettes with Live Color Swatch)
+			local cbRow = makeRow(44, nil)
+			local pal = BallisticsConfig.GetPalette(Settings.colorblindMode)
+			addRowLabel(cbRow, Localization.T(Lang, "pro_colorblind"), 0.46, THEME.fg)
+			local swAlly = Instance.new("Frame")
+			swAlly.Size = UDim2.fromScale(0.045, 0.55)
+			swAlly.Position = UDim2.fromScale(0.50, 0.225)
+			swAlly.BackgroundColor3 = Color3.fromRGB(pal.allyRgb[1], pal.allyRgb[2], pal.allyRgb[3])
+			swAlly.BorderSizePixel = 0
+			styleBox(swAlly, 4, nil)
+			swAlly.Parent = cbRow
+			local swEnemy = Instance.new("Frame")
+			swEnemy.Size = UDim2.fromScale(0.045, 0.55)
+			swEnemy.Position = UDim2.fromScale(0.555, 0.225)
+			swEnemy.BackgroundColor3 = Color3.fromRGB(pal.enemyRgb[1], pal.enemyRgb[2], pal.enemyRgb[3])
+			swEnemy.BorderSizePixel = 0
+			styleBox(swEnemy, 4, nil)
+			swEnemy.Parent = cbRow
+			local cbBtn = makeBtn(cbRow, Localization.T(Lang, pal.nameKey), UDim2.fromScale(0.35, 0.72), UDim2.fromScale(0.62, 0.14), THEME.elevated, THEME.fg, THEME.border)
+			cbBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				local nxt = cyclePalette(Settings.colorblindMode)
+				Settings.colorblindMode = nxt
+				ViewmodelController.SetColorblindMode(nxt)
+				sendSetting("colorblindMode", nxt)
+				rebuildBody()
+			end)
+
+			-- 9. Third-Person Quick Toggle (disabled in Ranked)
+			local tpRow = makeRow(42, nil)
+			addRowLabel(tpRow, `{Localization.T(Lang, "pro_third_person")} ({KeybindController.GetKeyName("ToggleThirdPerson")})`, 0.66, THEME.fg)
+			local tpBtn = makeBtn(
+				tpRow,
+				if ViewmodelController.IsThirdPerson() then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if ViewmodelController.IsThirdPerson() then THEME.accent else THEME.elevated,
+				if ViewmodelController.IsThirdPerson() then THEME.bg else THEME.fg,
+				nil
+			)
+			tpBtn.Activated:Connect(function()
+				ViewmodelController.ToggleThirdPerson()
+				rebuildBody()
+			end)
+		else
+			-- Custom Keybinds (All 15 Actions + Conflict Swap + Reset Defaults)
+			local resetBtn = makeBtn(bodyScroll, Localization.T(Lang, "pro_reset_keys"), UDim2.new(1, -8, 0, 38), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
+			resetBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				stopCapture()
+				KeybindController.RequestResetDefaults()
+				rebuildBody()
+			end)
+
+			for _, action in BallisticsConfig.KeybindActions do
+				local isListening = CapturingAction == action
+				local row = makeRow(40, if isListening then THEME.gold else THEME.border)
+				addRowLabel(row, Localization.T(Lang, `key_{action}`), 0.62, if isListening then THEME.gold else THEME.fg)
+				local keyLabel = if isListening then Localization.T(Lang, "pro_press_key") else KeybindController.GetKeyName(action)
+				local kbBtn = makeBtn(
+					row,
+					keyLabel,
+					UDim2.fromScale(0.32, 0.72),
+					UDim2.fromScale(0.65, 0.14),
+					if isListening then THEME.gold else THEME.elevated,
+					if isListening then THEME.bg else THEME.accent,
+					if isListening then nil else THEME.accent
+				)
+				kbBtn.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					if CapturingAction == action then
+						stopCapture()
+					else
+						CapturingAction = action
+						KeybindController.SetCapturing(true)
+					end
+					rebuildBody()
+				end)
+			end
+		end
+	end
+
+	openBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		modal.Visible = not modal.Visible
+		if not modal.Visible then
+			stopCapture()
+		else
+			rebuildBody()
+		end
+	end)
+
+	closeBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		stopCapture()
+		modal.Visible = false
+	end)
+
+	tabAimBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		stopCapture()
+		ActiveTab = "Aim"
+		rebuildBody()
+	end)
+
+	tabKeysBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		stopCapture()
+		ActiveTab = "Keys"
+		rebuildBody()
+	end)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
+		if CapturingAction ~= nil then
+			if input.UserInputType == Enum.UserInputType.Keyboard then
+				if input.KeyCode == Enum.KeyCode.Escape then
+					stopCapture()
+					rebuildBody()
+					return
+				end
+				local keyName = KeybindController.GetKeyNameFromEnum(input.KeyCode)
+				if keyName ~= nil then
+					local act = CapturingAction
+					stopCapture()
+					KeybindController.RequestRebind(act, keyName)
+					AudioFX.Play("UiClick")
+					rebuildBody()
+				end
+			end
+			return
+		end
+		if gp then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.K then
+			AudioFX.Play("UiClick")
+			modal.Visible = not modal.Visible
+			if modal.Visible then
+				rebuildBody()
+			end
+		end
+	end)
+
+	KeybindController.OnChanged(function()
+		if modal.Visible then
+			rebuildBody()
+		end
+	end)
+
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local prof = raw :: { [string]: unknown }
+		local s = prof.settings
+		if typeof(s) == "table" then
+			local st = s :: GameConfig.PlayerSettings
+			Settings = table.clone(st)
+			if st.language == "en" or st.language == "vi" then
+				Lang = st.language
+			end
+			openBtn.Text = `{Localization.T(Lang, "pro_btn")} (K)`
+			if modal.Visible then
+				rebuildBody()
+			end
+		end
+	end)
+end
+
+return ProSettingsUI
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">TowerHUD</string>
               <string name="Source"><![CDATA[--!strict
@@ -26537,21 +28174,48 @@ return TowerHUD
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">VFXController</string>
             <string name="Source"><![CDATA[--!strict
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+type ActiveProjectile = {
+	part: Part,
+	pos: Vector3,
+	vel: Vector3,
+	accel: number,
+	gravity: number,
+	bouncesLeft: number,
+	kind: BallisticsConfig.ProjectileVisualKind,
+	accent: Color3,
+	expiresAt: number,
+}
+
+type ActiveShell = {
+	part: Part,
+	pos: Vector3,
+	vel: Vector3,
+	rotVel: Vector3,
+	bounced: boolean,
+	expiresAt: number,
+}
+
 local VFXController = {}
+
+local MAX_LIVE_PROJECTILES = 36
+local MAX_LIVE_SHELLS = 24
 
 local LocalPlayer = Players.LocalPlayer
 local LowGfxEnabled = false
@@ -26564,7 +28228,19 @@ local ActiveMoodColor = Color3.fromRGB(0, 229, 255)
 local ActiveMoodName = "None"
 local MoodEmitterPart: BasePart? = nil
 local MoodEmitter: ParticleEmitter? = nil
+local ActiveProjectiles: { ActiveProjectile } = {}
+local ActiveShells: { ActiveShell } = {}
+local ImpactDecalRing: { BasePart } = {}
+local LastBulletWhizAt = 0
 local Started = false
+
+local PAINT_PALETTE = {
+	Color3.fromRGB(0, 229, 255),
+	Color3.fromRGB(54, 242, 154),
+	Color3.fromRGB(255, 196, 36),
+	Color3.fromRGB(255, 102, 178),
+	Color3.fromRGB(167, 139, 250),
+}
 
 function VFXController.SetLowGfx(enabled: boolean)
 	LowGfxEnabled = enabled
@@ -26576,6 +28252,190 @@ end
 function VFXController.PulseSpeedLines(intensity: number, durationSec: number)
 	SpeedLineIntensity = math.clamp(math.max(SpeedLineIntensity, intensity), 0, 1)
 	SpeedLineEndsAt = math.max(SpeedLineEndsAt, os.clock() + math.clamp(durationSec, 0.15, 2.5))
+end
+
+-- Persistent Bullet Impact Scorch / Paintball Decals (ring-buffered max 40, auto-fade after 8s!)
+function VFXController.SpawnImpactDecal(pos: Vector3, normal: Vector3, isPaint: boolean, accentRgb: { number }?)
+	if LowGfxEnabled and not isPaint then
+		return
+	end
+	if #ImpactDecalRing >= BallisticsConfig.MaxImpactDecals then
+		local oldest = table.remove(ImpactDecalRing, 1)
+		if oldest ~= nil and oldest.Parent ~= nil then
+			oldest:Destroy()
+		end
+	end
+
+	local decal = Instance.new("Part")
+	decal.Name = if isPaint then "ChromaPaintDecal" else "BulletScorchDecal"
+	decal.Shape = Enum.PartType.Cylinder
+	local diam = if isPaint then math.random(18, 32) * 0.1 else math.random(5, 9) * 0.1
+	decal.Size = Vector3.new(0.06, diam, diam)
+	local safeNormal = if normal.Magnitude > 0.01 then normal.Unit else Vector3.yAxis
+	decal.CFrame = CFrame.lookAt(pos + safeNormal * 0.04, pos + safeNormal * 2) * CFrame.Angles(0, math.rad(90), 0)
+	decal.Anchored = true
+	decal.CanCollide = false
+	decal.CanQuery = false
+	decal.CanTouch = false
+	decal.CastShadow = false
+	if isPaint then
+		local baseCol = if accentRgb ~= nil
+			then Color3.fromRGB(accentRgb[1] or 0, accentRgb[2] or 229, accentRgb[3] or 255)
+			else PAINT_PALETTE[math.random(1, #PAINT_PALETTE)]
+		decal.Color = if math.random() < 0.7 then PAINT_PALETTE[math.random(1, #PAINT_PALETTE)] else baseCol
+		decal.Material = Enum.Material.Neon
+		decal.Transparency = 0.16
+	else
+		decal.Color = Color3.fromRGB(16, 20, 28)
+		decal.Material = Enum.Material.SmoothPlastic
+		decal.Transparency = 0.22
+	end
+	decal.Parent = Workspace
+	table.insert(ImpactDecalRing, decal)
+
+	local life = BallisticsConfig.ImpactDecalLifetimeSec
+	task.delay(life - 1.4, function()
+		if decal.Parent ~= nil then
+			TweenService:Create(decal, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Transparency = 1,
+			}):Play()
+		end
+	end)
+	Debris:AddItem(decal, life)
+end
+
+-- Visible Client Ballistic Projectiles (Arrow, Bolt, Rocket, PaintOrb, Ricochet, AccelOrb, BounceGrenade)
+function VFXController.SpawnBallisticProjectile(
+	weaponId: string,
+	startPos: Vector3,
+	aimDir: Vector3,
+	accentRgb: { number },
+	chargeRatio: number?
+): boolean
+	local spec = BallisticsConfig.GetProjectileSpec(weaponId)
+	if spec == nil then
+		return false
+	end
+	if #ActiveProjectiles >= MAX_LIVE_PROJECTILES then
+		local old = table.remove(ActiveProjectiles, 1)
+		if old ~= nil and old.part.Parent ~= nil then
+			old.part:Destroy()
+		end
+	end
+
+	local dir = if aimDir.Magnitude > 0.01 then aimDir.Unit else Vector3.new(0, 0, -1)
+	local speedMult = if weaponId == "arc_bow" and chargeRatio ~= nil then (0.55 + 0.45 * math.clamp(chargeRatio, 0, 1)) else 1.0
+	local col = Color3.fromRGB(accentRgb[1] or 0, accentRgb[2] or 229, accentRgb[3] or 255)
+
+	local part = Instance.new("Part")
+	part.Name = `BallisticProj_{spec.kind}`
+	if spec.kind == "PaintOrb" or spec.kind == "AccelOrb" or spec.kind == "BounceGrenade" then
+		part.Shape = Enum.PartType.Ball
+	end
+	part.Size = Vector3.new(spec.size[1] or 0.3, spec.size[2] or 0.3, spec.size[3] or 1.2)
+	part.CFrame = CFrame.lookAt(startPos, startPos + dir * 10)
+	part.Color = if spec.kind == "PaintOrb" then PAINT_PALETTE[math.random(1, #PAINT_PALETTE)] else col
+	part.Material = Enum.Material.Neon
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = Workspace
+
+	-- Crisp glowing trail on rockets, arrows, ricochets & accelerating orbs
+	if not LowGfxEnabled then
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, part.Size.Y * 0.4, 0)
+		a0.Parent = part
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -part.Size.Y * 0.4, 0)
+		a1.Parent = part
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Lifetime = if spec.kind == "Rocket" then 0.28 elseif spec.kind == "AccelOrb" then 0.24 else 0.14
+		trail.Color = ColorSequence.new(part.Color)
+		trail.Transparency = NumberSequence.new(0.15, 1)
+		trail.LightEmission = 1
+		trail.Parent = part
+	end
+
+	table.insert(ActiveProjectiles, {
+		part = part,
+		pos = startPos,
+		vel = dir * (spec.speed * speedMult),
+		accel = spec.accel,
+		gravity = spec.gravity,
+		bouncesLeft = spec.bounces,
+		kind = spec.kind,
+		accent = col,
+		expiresAt = os.clock() + spec.lifeSec,
+	})
+	return true
+end
+
+-- 3D Energy Shell Casings ejecting from EjectPort (auto-disabled in Low GFX!)
+function VFXController.SpawnShellCasing(ejectCf: CFrame, accentRgb: { number })
+	if LowGfxEnabled then
+		return
+	end
+	if #ActiveShells >= MAX_LIVE_SHELLS then
+		local old = table.remove(ActiveShells, 1)
+		if old ~= nil and old.part.Parent ~= nil then
+			old.part:Destroy()
+		end
+	end
+
+	local shell = Instance.new("Part")
+	shell.Name = "EnergyShellCasing"
+	shell.Shape = Enum.PartType.Cylinder
+	shell.Size = Vector3.new(0.24, 0.08, 0.08)
+	shell.CFrame = ejectCf
+	shell.Color = Color3.fromRGB(accentRgb[1] or 255, accentRgb[2] or 200, accentRgb[3] or 64):Lerp(Color3.fromRGB(240, 198, 92), 0.55)
+	shell.Material = Enum.Material.Neon
+	shell.Anchored = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	shell.Parent = Workspace
+
+	local ejectVel = ejectCf.RightVector * (7.5 + math.random() * 3.5)
+		+ ejectCf.UpVector * (4.5 + math.random() * 2.5)
+		- ejectCf.LookVector * (1.8 + math.random() * 1.4)
+
+	table.insert(ActiveShells, {
+		part = shell,
+		pos = ejectCf.Position,
+		vel = ejectVel,
+		rotVel = Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-18, 18)),
+		bounced = false,
+		expiresAt = os.clock() + 1.25,
+	})
+end
+
+-- Bullet Whiz Near-Miss Audio when enemy shots zip within 6 studs of local camera!
+function VFXController.CheckBulletWhiz(shotStart: Vector3, shotEnd: Vector3)
+	local cam = Workspace.CurrentCamera
+	if cam == nil then
+		return
+	end
+	local now = os.clock()
+	if (now - LastBulletWhizAt) < 0.09 then
+		return
+	end
+	local camPos = cam.CFrame.Position
+	local hit = BallisticsConfig.ShouldPlayBulletWhiz(
+		{ X = camPos.X, Y = camPos.Y, Z = camPos.Z },
+		{ X = shotStart.X, Y = shotStart.Y, Z = shotStart.Z },
+		{ X = shotEnd.X, Y = shotEnd.Y, Z = shotEnd.Z },
+		BallisticsConfig.BulletWhizThresholdStuds
+	)
+	if hit then
+		LastBulletWhizAt = now
+		AudioFX.Play("BulletWhiz", nil, 0.72)
+	end
 end
 
 local function ensureMoodEmitter()
@@ -26639,7 +28499,7 @@ function VFXController.Start()
 	flashFrame.Visible = false
 	flashFrame.Parent = gui
 
-	-- 2. Cryo Freeze Frost Border (4 perimeter cyan glass bars)
+	-- 2. Cryo Freeze Frost Border
 	local frostGroup = Instance.new("Frame")
 	frostGroup.Name = "CryoFrostBorder"
 	frostGroup.Size = UDim2.fromScale(1, 1)
@@ -26652,7 +28512,7 @@ function VFXController.Start()
 	frostStroke.Transparency = 0.28
 	frostStroke.Parent = frostGroup
 
-	-- 3. Bloodless Low-HP Holo-Shield Warning Edge Vignette (4 thin edge bars)
+	-- 3. Bloodless Low-HP Holo-Shield Warning Edge Vignette
 	local lowHpGroup = Instance.new("Frame")
 	lowHpGroup.Name = "LowHpShieldWarning"
 	lowHpGroup.Size = UDim2.fromScale(1, 1)
@@ -26726,6 +28586,84 @@ function VFXController.Start()
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = os.clock()
 		pulseClock += dt
+		local safeDt = math.min(dt, 0.05)
+
+		-- Step visible client ballistic projectiles
+		if #ActiveProjectiles > 0 then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			for i = #ActiveProjectiles, 1, -1 do
+				local proj = ActiveProjectiles[i]
+				if now >= proj.expiresAt or proj.part.Parent == nil then
+					if proj.part.Parent ~= nil then
+						proj.part:Destroy()
+					end
+					table.remove(ActiveProjectiles, i)
+					continue
+				end
+				if proj.accel > 0 and proj.vel.Magnitude > 0.1 then
+					proj.vel = proj.vel + proj.vel.Unit * (proj.accel * safeDt)
+				end
+				if proj.gravity > 0 then
+					proj.vel = proj.vel - Vector3.new(0, proj.gravity * safeDt, 0)
+				end
+				local step = proj.vel * safeDt
+				local hit = Workspace:Raycast(proj.pos, step, rp)
+				if hit ~= nil then
+					if proj.bouncesLeft > 0 then
+						proj.bouncesLeft -= 1
+						local n = hit.Normal
+						proj.vel = (proj.vel - 2 * proj.vel:Dot(n) * n) * (if proj.kind == "BounceGrenade" then 0.65 else 0.92)
+						proj.pos = hit.Position + n * 0.22
+					else
+						VFXController.SpawnImpactDecal(hit.Position, hit.Normal, proj.kind == "PaintOrb", nil)
+						proj.part:Destroy()
+						table.remove(ActiveProjectiles, i)
+						continue
+					end
+				else
+					proj.pos = proj.pos + step
+				end
+				if proj.vel.Magnitude > 0.2 then
+					proj.part.CFrame = CFrame.lookAt(proj.pos, proj.pos + proj.vel)
+				end
+			end
+		end
+
+		-- Step 3D Energy Shell Casings (physics arc + single floor bounce)
+		if #ActiveShells > 0 then
+			local srp = RaycastParams.new()
+			srp.FilterType = Enum.RaycastFilterType.Exclude
+			srp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			for i = #ActiveShells, 1, -1 do
+				local sh = ActiveShells[i]
+				if now >= sh.expiresAt or sh.part.Parent == nil then
+					if sh.part.Parent ~= nil then
+						sh.part:Destroy()
+					end
+					table.remove(ActiveShells, i)
+					continue
+				end
+				sh.vel = sh.vel - Vector3.new(0, 42 * safeDt, 0)
+				local step = sh.vel * safeDt
+				local hit = Workspace:Raycast(sh.pos, step, srp)
+				if hit ~= nil then
+					local n = hit.Normal
+					sh.pos = hit.Position + n * 0.08
+					sh.vel = (sh.vel - 2 * sh.vel:Dot(n) * n) * 0.42
+					sh.rotVel = sh.rotVel * 0.5
+					if not sh.bounced then
+						sh.bounced = true
+						AudioFX.PlayAtPosition("ShellBounce", sh.pos, 0.55)
+					end
+				else
+					sh.pos = sh.pos + step
+				end
+				local rotStep = CFrame.Angles(sh.rotVel.X * safeDt, sh.rotVel.Y * safeDt, sh.rotVel.Z * safeDt)
+				sh.part.CFrame = CFrame.new(sh.pos) * sh.part.CFrame.Rotation * rotStep
+			end
+		end
 
 		-- Smooth Flashbang fade
 		if FlashAlpha > 0.005 then
@@ -26789,7 +28727,7 @@ return VFXController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">ViewmodelAnimator</string>
             <string name="Source"><![CDATA[--!strict
@@ -26797,6 +28735,7 @@ return VFXController
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local PartyMath = require(Shared:WaitForChild("PartyMath"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
@@ -26811,6 +28750,7 @@ export type AnimInputs = {
 	bowCharge: number,
 	isSpinningUp: boolean,
 	weaponId: string,
+	sightAnchorOffset: Vector3?,
 }
 
 export type AnimOutput = {
@@ -26851,6 +28791,10 @@ type AnimatorState = {
 	landVel: number,
 	wasGrounded: boolean,
 	prevWeaponId: string,
+	charmAngleX: number,
+	charmAngleZ: number,
+	charmVelX: number,
+	charmVelZ: number,
 }
 
 local ViewmodelAnimator = {}
@@ -26887,6 +28831,10 @@ local State: AnimatorState = {
 	landVel = 0,
 	wasGrounded = true,
 	prevWeaponId = "akv_pulse",
+	charmAngleX = 0,
+	charmAngleZ = 0,
+	charmVelX = 0,
+	charmVelZ = 0,
 }
 
 function ViewmodelAnimator.TriggerEquip(weaponId: string)
@@ -26903,6 +28851,7 @@ end
 function ViewmodelAnimator.TriggerFire(weaponId: string, recoilAmount: number)
 	State.recoilZ = math.min(0.68, State.recoilZ + recoilAmount * 0.14)
 	State.recoilPitch = math.min(15, State.recoilPitch + recoilAmount * 2.8)
+	State.charmVelX = math.clamp(State.charmVelX - recoilAmount * 2.6, -12, 12)
 	State.isInspecting = false
 	local def = WeaponConfig.Get(weaponId)
 	if def ~= nil then
@@ -27177,20 +29126,53 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 		end
 	end
 
-	-- Base hip vs ADS offset
+	-- 11. Damped 2-Axis 3D Charm Pendulum Sway Physics (AnimCharm around CharmPivot!)
+	local moveDrive = math.sin(State.bobPhase) * math.clamp(inputs.moveSpeed / 20, 0, 1.4) * 14
+	local driveX = math.clamp(inputs.mouseDeltaY * 0.45, -18, 18) + (if inputs.isSliding then -14 else 0) + State.landVel * 5.5
+	local driveZ = math.clamp(-inputs.mouseDeltaX * 0.55, -22, 22) + moveDrive + (if inputs.isSliding then 16 else 0)
+	local cAngX, cAngZ, cVelX, cVelZ = BallisticsConfig.StepCharmPendulum(
+		State.charmAngleX,
+		State.charmAngleZ,
+		State.charmVelX,
+		State.charmVelZ,
+		driveX,
+		driveZ,
+		dt
+	)
+	State.charmAngleX = cAngX
+	State.charmAngleZ = cAngZ
+	State.charmVelX = cVelX
+	State.charmVelZ = cVelZ
+	subParts.AnimCharm = CFrame.Angles(cAngX, 0, cAngZ)
+
+	-- True Sight-Line ADS Alignment using WeaponModels.GetSightAnchorOffset (optic reticle -> dead screen center!)
 	local hideForScope = inputs.isAds and def ~= nil and def.adsFov <= 40
 	local isShield = inputs.weaponId == "aegis_shield"
 	local hipOffset = if isShield then Vector3.new(0.25, -0.45, -1.25) else Vector3.new(0.82, -0.64, -1.45)
-	local adsOffset = if hideForScope then Vector3.new(0, -10, 0) else Vector3.new(0.0, -0.34, -1.15)
+	local adsOffset: Vector3
+	if hideForScope then
+		adsOffset = Vector3.new(0, -10, 0)
+	elseif inputs.sightAnchorOffset ~= nil then
+		local sa = inputs.sightAnchorOffset
+		local eyeReliefZ = if slot == "Secondary" then -0.96 else -0.78
+		adsOffset = Vector3.new(-sa.X, -sa.Y, eyeReliefZ - sa.Z)
+	else
+		adsOffset = Vector3.new(0.0, -0.34, -1.15)
+	end
 	local basePos = hipOffset:Lerp(adsOffset, State.adsAlpha)
 
 	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt
 	local slideRoll = math.rad(-26) * State.slideAlpha
 	local sprintYaw = math.rad(14) * State.sprintAlpha * (1 - State.adsAlpha)
 	local sprintPitch = math.rad(-9) * State.sprintAlpha * (1 - State.adsAlpha)
+	local adsStability = 1 - State.adsAlpha * 0.88
 
 	local totalPos = basePos
-		+ Vector3.new(State.swayX + bobX + breathX, State.swayY - bobY + breathY + State.landDip, State.recoilZ)
+		+ Vector3.new(
+			State.swayX * adsStability + bobX + breathX,
+			State.swayY * adsStability - bobY + breathY + State.landDip * adsStability,
+			State.recoilZ
+		)
 		+ equipPos
 		+ reloadPos
 		+ meleePos
@@ -27198,7 +29180,7 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 		+ throwPos
 		+ inspectPos
 
-	local totalRot = CFrame.Angles(math.rad(State.recoilPitch) + sprintPitch, sprintYaw, slideRoll + State.swayX * 1.4)
+	local totalRot = CFrame.Angles(math.rad(State.recoilPitch) + sprintPitch, sprintYaw, slideRoll + State.swayX * 1.4 * adsStability)
 		* equipRot
 		* reloadRot
 		* meleeRot
@@ -27218,7 +29200,7 @@ return ViewmodelAnimator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">ViewmodelController</string>
             <string name="Source"><![CDATA[--!strict
@@ -27233,29 +29215,118 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 
+local VFXController = require(script.Parent.VFXController)
 local ViewmodelAnimator = require(script.Parent.ViewmodelAnimator)
+
+type StackedDmgRecord = {
+	anchor: Part,
+	label: TextLabel,
+	accum: number,
+	pos: Vector3,
+	expiresAt: number,
+	token: number,
+}
 
 local ViewmodelController = {}
 
 local LocalPlayer = Players.LocalPlayer
 local CurrentModel: Model? = nil
+local CurrentSightAnchorOffset: Vector3? = nil
 local CurrentWeaponId = "akv_pulse"
 local CurrentSkinId = "default_sport"
 local CurrentWrapId = "none"
 local CurrentCharmId = "none"
 local CamRecoilEnabled = true
-local CamRecoilTarget = 0
-local CamRecoilCurrent = 0
+local CamRecoilPitchTarget = 0
+local CamRecoilPitchCurrent = 0
+local CamRecoilYawTarget = 0
+local CamRecoilYawCurrent = 0
+local CamRecoilRecoveryRate = 12.0
 local CamRollCurrent = 0
 local IsAds = false
 local IsSlidingNow = false
 local BowChargeRatio = 0
 local IsSpinningUp = false
+local ThirdPersonActive = false
+local IsRankedMode = false
+local InvertYEnabled = false
+local DamageNumberStyle = "Pop"
+local CurrentKillSound = "classic_ding"
+local CurrentColorblindMode = "Default"
+local StackRecord: StackedDmgRecord? = nil
+local StackToken = 0
 local Started = false
+
+local function applyCameraPerspective()
+	if ThirdPersonActive and BallisticsConfig.IsThirdPersonAllowed(IsRankedMode) then
+		LocalPlayer.CameraMode = Enum.CameraMode.Classic
+		LocalPlayer.CameraMinZoomDistance = 8.0
+		LocalPlayer.CameraMaxZoomDistance = 10.0
+		if CurrentModel ~= nil then
+			CurrentModel.Parent = nil
+		end
+	else
+		ThirdPersonActive = false
+		LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+		LocalPlayer.CameraMinZoomDistance = 0.5
+		LocalPlayer.CameraMaxZoomDistance = 0.5
+		local cam = Workspace.CurrentCamera
+		if CurrentModel ~= nil and cam ~= nil then
+			CurrentModel.Parent = cam
+		end
+	end
+end
+
+function ViewmodelController.IsThirdPerson(): boolean
+	return ThirdPersonActive and BallisticsConfig.IsThirdPersonAllowed(IsRankedMode)
+end
+
+function ViewmodelController.SetRankedMode(isRanked: boolean)
+	IsRankedMode = isRanked
+	if not BallisticsConfig.IsThirdPersonAllowed(isRanked) and ThirdPersonActive then
+		ThirdPersonActive = false
+		applyCameraPerspective()
+	end
+end
+
+function ViewmodelController.ToggleThirdPerson(): (boolean, boolean)
+	if not BallisticsConfig.IsThirdPersonAllowed(IsRankedMode) then
+		ThirdPersonActive = false
+		applyCameraPerspective()
+		return false, true
+	end
+	ThirdPersonActive = not ThirdPersonActive
+	applyCameraPerspective()
+	AudioFX.Play("UiClick", nil, 0.65)
+	return ThirdPersonActive, false
+end
+
+function ViewmodelController.SetInvertY(enabled: boolean)
+	InvertYEnabled = enabled
+end
+
+function ViewmodelController.SetDamageNumberStyle(style: string)
+	if style == "Stack" or style == "Pop" then
+		DamageNumberStyle = style
+	end
+end
+
+function ViewmodelController.SetKillSound(soundId: string)
+	if BallisticsConfig.KillSoundById[soundId] ~= nil then
+		CurrentKillSound = soundId
+	end
+end
+
+function ViewmodelController.SetColorblindMode(mode: string)
+	if BallisticsConfig.PaletteById[mode] ~= nil then
+		CurrentColorblindMode = mode
+	end
+end
 
 function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: string?, charmId: string?)
 	CurrentWeaponId = weaponId
@@ -27282,7 +29353,8 @@ function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: st
 		then Color3.fromRGB(def.accentColor[1], def.accentColor[2], def.accentColor[3])
 		else Color3.fromRGB(0, 229, 255)
 	WeaponModels.AttachFirstPersonArms(model, accent)
-	model.Parent = cam
+	CurrentSightAnchorOffset = WeaponModels.GetSightAnchorOffset(model).Position
+	model.Parent = if ViewmodelController.IsThirdPerson() then nil else cam
 	CurrentModel = model
 	ViewmodelAnimator.TriggerEquip(weaponId)
 	AudioFX.Play("Equip", nil, 0.75)
@@ -27332,11 +29404,39 @@ function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
 	CamRecoilEnabled = enabled
 end
 
-function ViewmodelController.KickRecoil(amount: number)
+function ViewmodelController.KickRecoil(amount: number, pitchDeg: number?, yawDeg: number?, recoveryRate: number?)
 	ViewmodelAnimator.TriggerFire(CurrentWeaponId, amount)
 	if CamRecoilEnabled then
-		CamRecoilTarget = math.min(0.06, CamRecoilTarget + amount * 0.0085)
+		local pRad = if pitchDeg ~= nil then math.rad(pitchDeg) else (amount * 0.0085)
+		local yRad = if yawDeg ~= nil then math.rad(yawDeg) else 0
+		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + pRad, -0.02, 0.14)
+		CamRecoilYawTarget = math.clamp(CamRecoilYawTarget + yRad, -0.07, 0.07)
+		CamRecoilRecoveryRate = recoveryRate or 12.0
 	end
+end
+
+function ViewmodelController.EjectShellCasing(accentRgb: { number })
+	if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
+		return
+	end
+	local ejectCf = WeaponModels.GetEjectPortWorldCFrame(CurrentModel)
+	if ejectCf ~= nil then
+		VFXController.SpawnShellCasing(ejectCf, accentRgb)
+	end
+end
+
+function ViewmodelController.GetMuzzleWorldPosition(): Vector3?
+	if CurrentModel ~= nil and not ViewmodelController.IsThirdPerson() then
+		local pos = WeaponModels.GetMuzzleWorldPosition(CurrentModel)
+		if pos ~= nil then
+			return pos
+		end
+	end
+	local cam = Workspace.CurrentCamera
+	if cam ~= nil then
+		return cam.CFrame.Position + cam.CFrame.RightVector * 0.6 - cam.CFrame.UpVector * 0.4 + cam.CFrame.LookVector * 1.4
+	end
+	return nil
 end
 
 function ViewmodelController.PlayReloadAnim(duration: number)
@@ -27356,6 +29456,44 @@ function ViewmodelController.SpawnDamageNumber(
 	isSpecial: boolean
 )
 	local rounded = math.floor(damage + 0.5)
+	local pal = BallisticsConfig.GetPalette(CurrentColorblindMode)
+	local hsCol = Color3.fromRGB(pal.headshotRgb[1], pal.headshotRgb[2], pal.headshotRgb[3])
+	local enemyCol = Color3.fromRGB(pal.enemyRgb[1], pal.enemyRgb[2], pal.enemyRgb[3])
+	local accentCol = Color3.fromRGB(pal.allyRgb[1], pal.allyRgb[2], pal.allyRgb[3])
+
+	local textColor = if isBackstab
+		then enemyCol
+		elseif isHeadshot then hsCol
+		elseif isSpecial then accentCol
+		else Color3.fromRGB(244, 247, 252)
+
+	-- Stack Mode: accumulate rapid consecutive damage into a single crisp rolling counter!
+	if DamageNumberStyle == "Stack" and rounded > 0 and not isSpecial then
+		local now = os.clock()
+		local rec = StackRecord
+		if rec ~= nil and rec.anchor.Parent ~= nil and now < rec.expiresAt and (rec.pos - worldPos).Magnitude <= 9.0 then
+			rec.accum += rounded
+			rec.pos = worldPos
+			rec.expiresAt = now + 1.15
+			StackToken += 1
+			local myTok = StackToken
+			rec.token = myTok
+			rec.anchor.Position = worldPos + Vector3.new(0, 1.4, 0)
+			rec.label.Text = if isHeadshot or isBackstab then `-{rec.accum}!` else `-{rec.accum}`
+			rec.label.TextColor3 = textColor
+			task.delay(1.18, function()
+				local cur = StackRecord
+				if cur ~= nil and cur.token == myTok then
+					if cur.anchor.Parent ~= nil then
+						cur.anchor:Destroy()
+					end
+					StackRecord = nil
+				end
+			end)
+			return
+		end
+	end
+
 	local anchor = Instance.new("Part")
 	anchor.Name = "HoloDmgPop"
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
@@ -27368,7 +29506,7 @@ function ViewmodelController.SpawnDamageNumber(
 	anchor.Parent = Workspace
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(78, 30)
+	bb.Size = UDim2.fromOffset(82, 32)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.MaxDistance = 240
@@ -27383,28 +29521,46 @@ function ViewmodelController.SpawnDamageNumber(
 		then "BLK"
 		elseif isHeadshot or isBackstab then `-{rounded}!`
 		else `-{rounded}`
-	lbl.TextColor3 = if isBackstab
-		then Color3.fromRGB(255, 84, 68)
-		elseif isHeadshot then Color3.fromRGB(255, 196, 36)
-		elseif isSpecial then Color3.fromRGB(0, 229, 255)
-		else Color3.fromRGB(244, 247, 252)
+	lbl.TextColor3 = textColor
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(10, 14, 22)
 	stroke.Thickness = 2
 	stroke.Parent = lbl
 	lbl.Parent = bb
 
-	local rise = TweenService:Create(
-		anchor,
-		TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
-	)
-	rise:Play()
-	Debris:AddItem(anchor, 0.62)
+	if DamageNumberStyle == "Stack" and rounded > 0 and not isSpecial then
+		StackToken += 1
+		local myTok = StackToken
+		StackRecord = {
+			anchor = anchor,
+			label = lbl,
+			accum = rounded,
+			pos = worldPos,
+			expiresAt = os.clock() + 1.15,
+			token = myTok,
+		}
+		task.delay(1.18, function()
+			local cur = StackRecord
+			if cur ~= nil and cur.token == myTok then
+				if cur.anchor.Parent ~= nil then
+					cur.anchor:Destroy()
+				end
+				StackRecord = nil
+			end
+		end)
+	else
+		local rise = TweenService:Create(
+			anchor,
+			TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
+		)
+		rise:Play()
+		Debris:AddItem(anchor, 0.62)
+	end
 end
 
 function ViewmodelController.PulseMuzzleLight(accentRgb: { number })
-	if CurrentModel == nil then
+	if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
 		return
 	end
 	local muzzle = CurrentModel:FindFirstChild("Muzzle")
@@ -27441,19 +29597,9 @@ local function spawnBeamSegment(startPos: Vector3, endPos: Vector3, color: Color
 end
 
 function ViewmodelController.SpawnTracer(endPos: Vector3, accentRgb: { number }, thickness: number?)
-	local cam = Workspace.CurrentCamera
-	if cam == nil then
+	local startPos = ViewmodelController.GetMuzzleWorldPosition()
+	if startPos == nil then
 		return
-	end
-	local startPos = cam.CFrame.Position
-		+ cam.CFrame.RightVector * 0.65
-		- cam.CFrame.UpVector * 0.45
-		+ cam.CFrame.LookVector * 1.4
-	if CurrentModel ~= nil then
-		local mPos = WeaponModels.GetMuzzleWorldPosition(CurrentModel)
-		if mPos ~= nil then
-			startPos = mPos
-		end
 	end
 	local col = Color3.fromRGB(accentRgb[1], accentRgb[2], accentRgb[3])
 	spawnBeamSegment(startPos, endPos, col, thickness or 0.08, 0.08)
@@ -27472,7 +29618,7 @@ function ViewmodelController.PlayHitFeedbackSound(isHeadshot: boolean, isBacksta
 	elseif isBackstab then
 		AudioFX.Play("Backstab")
 	elseif eliminated then
-		AudioFX.Play("Elimination")
+		AudioFX.PlayKillSound(CurrentKillSound)
 	elseif isHeadshot then
 		AudioFX.Play("Headshot")
 	else
@@ -27546,7 +29692,37 @@ function ViewmodelController.Start()
 
 	RunService.RenderStepped:Connect(function(dt: number)
 		local cam = Workspace.CurrentCamera
-		if cam == nil or CurrentModel == nil then
+		if cam == nil then
+			return
+		end
+
+		local delta = UserInputService:GetMouseDelta()
+		-- Pro Setting: Invert Y-Axis pitch compensation
+		if InvertYEnabled and math.abs(delta.Y) > 0.01 then
+			local invertRad = delta.Y * 0.0052 * UserInputService.MouseDeltaSensitivity
+			cam.CFrame = cam.CFrame * CFrame.Angles(invertRad, 0, 0)
+		end
+
+		-- Smooth 2-Axis Camera Recoil Pattern + Recovery Spring
+		local prevCamPitch = CamRecoilPitchCurrent
+		local prevCamYaw = CamRecoilYawCurrent
+		local nextPitchTarget, nextYawTarget = BallisticsConfig.StepRecoilRecovery(
+			CamRecoilPitchTarget,
+			CamRecoilYawTarget,
+			CamRecoilRecoveryRate,
+			dt
+		)
+		CamRecoilPitchTarget = nextPitchTarget
+		CamRecoilYawTarget = nextYawTarget
+		CamRecoilPitchCurrent += (CamRecoilPitchTarget - CamRecoilPitchCurrent) * math.min(1, dt * 24)
+		CamRecoilYawCurrent += (CamRecoilYawTarget - CamRecoilYawCurrent) * math.min(1, dt * 24)
+		local deltaPitch = CamRecoilPitchCurrent - prevCamPitch
+		local deltaYaw = CamRecoilYawCurrent - prevCamYaw
+
+		if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
+			if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 then
+				cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, 0)
+			end
 			return
 		end
 
@@ -27558,7 +29734,6 @@ function ViewmodelController.Start()
 			else 0
 		local grounded = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
 
-		local delta = UserInputService:GetMouseDelta()
 		local anim = ViewmodelAnimator.Step({
 			dt = dt,
 			moveSpeed = speed,
@@ -27570,20 +29745,15 @@ function ViewmodelController.Start()
 			bowCharge = BowChargeRatio,
 			isSpinningUp = IsSpinningUp,
 			weaponId = CurrentWeaponId,
+			sightAnchorOffset = CurrentSightAnchorOffset,
 		})
-
-		-- Smooth differential camera recoil kick + subtle tactical slide roll
-		local prevCamPitch = CamRecoilCurrent
-		CamRecoilTarget += (0 - CamRecoilTarget) * math.min(1, dt * 11)
-		CamRecoilCurrent += (CamRecoilTarget - CamRecoilCurrent) * math.min(1, dt * 24)
-		local deltaPitch = CamRecoilCurrent - prevCamPitch
 
 		local prevRoll = CamRollCurrent
 		CamRollCurrent += (anim.cameraRollRad - CamRollCurrent) * math.min(1, dt * 14)
 		local deltaRoll = CamRollCurrent - prevRoll
 
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, deltaRoll)
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
 		end
 
 		local targetCf = cam.CFrame * anim.rootOffset
@@ -27601,7 +29771,7 @@ return ViewmodelController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">WeaponController</string>
             <string name="Source"><![CDATA[--!strict
@@ -27613,12 +29783,16 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
+local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
 export type ProfileLike = {
@@ -27648,12 +29822,15 @@ local LastFireAt = 0
 local EquipReadyAt = 0
 local ReloadingUntil = 0
 local ShotBloom = 0
+local ConsecutiveShots = 0
+local LastShotRecoilAt = 0
 local BurstBusy = false
 local CookStartedAt: number? = nil
 local BowChargeStart: number? = nil
 local SpinupStart: number? = nil
 local AbilityReadyAt: { [string]: number } = {}
 local OnStateChanged: (() -> ())? = nil
+local OnRankedLockNotice: (() -> ())? = nil
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local Started = false
 
@@ -27665,6 +29842,10 @@ end
 
 function WeaponController.SetStateListener(fn: () -> ())
 	OnStateChanged = fn
+end
+
+function WeaponController.SetRankedLockNoticeListener(fn: () -> ())
+	OnRankedLockNotice = fn
 end
 
 function WeaponController.GetActiveSlot(): WeaponConfig.WeaponSlot
@@ -27771,6 +29952,7 @@ function WeaponController.SetMatchOverride(
 	ForcedWeaponId = forcedWeaponId
 	OverrideLoadout = overrideLoadout
 	IsRankedMatch = isRanked == true
+	ViewmodelController.SetRankedMode(IsRankedMatch)
 	CooldownMult = cooldownMultiplier or 1.0
 	if changed then
 		IsAds = false
@@ -27814,6 +29996,11 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
 	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
+	ViewmodelController.SetInvertY(newProfile.settings.invertY == true)
+	ViewmodelController.SetDamageNumberStyle(newProfile.settings.damageNumberStyle or "Pop")
+	ViewmodelController.SetKillSound(newProfile.settings.killSound or "classic_ding")
+	ViewmodelController.SetColorblindMode(newProfile.settings.colorblindMode or "Default")
+	KeybindController.SyncFromSettings(newProfile.settings.keybinds)
 	applyAimSensitivity()
 
 	if
@@ -27925,30 +30112,71 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 		timestamp = Workspace:GetServerTimeNow(),
 	})
 
-	ViewmodelController.KickRecoil(def.recoilKick)
+	local nowShot = os.clock()
+	if (nowShot - LastShotRecoilAt) > 0.38 then
+		ConsecutiveShots = 0
+	end
+	ConsecutiveShots += 1
+	LastShotRecoilAt = nowShot
+
+	local pitchDeg, yawDeg, recRate = BallisticsConfig.SampleRecoilKick(def.id, def.fireMode, ConsecutiveShots, IsAds)
+	ViewmodelController.KickRecoil(def.recoilKick, pitchDeg, yawDeg, recRate)
 	ShotBloom = math.min(14, ShotBloom + def.recoilKick * 2.2)
 	ViewmodelController.PlayWeaponSound(def.soundCategory)
 	MovementController.AddCameraShake(math.min(0.55, def.recoilKick * 0.14))
 
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
-	local visualRays = if def.fireMode == "Shotgun" then 4 else 1
-	local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
-	for i = 1, visualRays do
-		local rayDir = dir
-		if i > 1 and spreadRad > 0 then
-			local rx = (math.random() - 0.5) * 1.4 * spreadRad
-			local ry = (math.random() - 0.5) * 1.4 * spreadRad
-			rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+	-- Low-Ammo Magazine Click Warning (<= 25% mag remaining)
+	if not isInfinite and box ~= nil then
+		local isLow, urgency = BallisticsConfig.IsLowAmmoShot(box.mag, def.magSize)
+		if isLow then
+			AudioFX.PlayWithPitch("LowAmmoClick", 1.35 + urgency * 0.55, nil, 0.8)
 		end
-		local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
-		local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
-		local thick = if def.fireMode == "Beam" or def.fireMode == "Stream" then 0.12 else 0.08
-		ViewmodelController.SpawnTracer(endPos, def.accentColor, thick)
 	end
 
-	if not isInfinite and box ~= nil and box.mag == 0 and def.fireMode ~= "Gunblade" then
+	-- 3D Energy Shell Casing Ejection on cartridge/energy firearms
+	local ejectsShell = def.fireMode == "Auto"
+		or def.fireMode == "Burst"
+		or def.fireMode == "Semi"
+		or def.fireMode == "Shotgun"
+		or def.fireMode == "SpinupAuto"
+		or def.fireMode == "Gunblade"
+	if ejectsShell then
+		ViewmodelController.EjectShellCasing(def.accentColor)
+	end
+
+	-- Visible Synchronized Client Ballistic Projectiles OR Hitscan Tracer + Impact Decals
+	local muzzlePos = ViewmodelController.GetMuzzleWorldPosition() or origin
+	local spawnedProj = VFXController.SpawnBallisticProjectile(def.id, muzzlePos, dir, def.accentColor, chargeRatio)
+	if spawnedProj then
+		ViewmodelController.PulseMuzzleLight(def.accentColor)
+	else
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+		local visualRays = if def.fireMode == "Shotgun" then 4 else 1
+		local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
+		for i = 1, visualRays do
+			local rayDir = dir
+			if i > 1 and spreadRad > 0 then
+				local rx = (math.random() - 0.5) * 1.4 * spreadRad
+				local ry = (math.random() - 0.5) * 1.4 * spreadRad
+				rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+			end
+			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
+			local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
+			local thick = if def.fireMode == "Beam" or def.fireMode == "Stream" then 0.12 else 0.08
+			ViewmodelController.SpawnTracer(endPos, def.accentColor, thick)
+			if hit ~= nil then
+				local hitModel = hit.Instance:FindFirstAncestorOfClass("Model")
+				if hitModel == nil or hitModel:FindFirstChildOfClass("Humanoid") == nil then
+					VFXController.SpawnImpactDecal(hit.Position, hit.Normal, def.id == "chroma_marker", def.accentColor)
+				end
+			end
+		end
+	end
+
+	local autoReloadEnabled = if Profile ~= nil then (Profile.settings.autoReload ~= false) else true
+	if autoReloadEnabled and not isInfinite and box ~= nil and box.mag == 0 and def.fireMode ~= "Gunblade" then
 		WeaponController.Reload()
 	end
 	notifyChanged()
@@ -28242,36 +30470,46 @@ function WeaponController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(true)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			WeaponController.ToggleAds(true)
-		elseif input.KeyCode == Enum.KeyCode.One then
+			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
+			if adsMode == "Toggle" then
+				WeaponController.ToggleAds(nil)
+			else
+				WeaponController.ToggleAds(true)
+			end
+		elseif KeybindController.Matches("Slot1", input.KeyCode) then
 			WeaponController.EquipSlot("Primary")
-		elseif input.KeyCode == Enum.KeyCode.Two then
+		elseif KeybindController.Matches("Slot2", input.KeyCode) then
 			WeaponController.EquipSlot("Secondary")
-		elseif input.KeyCode == Enum.KeyCode.Three then
+		elseif KeybindController.Matches("Slot3", input.KeyCode) then
 			WeaponController.EquipSlot("Melee")
-		elseif input.KeyCode == Enum.KeyCode.Four then
+		elseif KeybindController.Matches("Slot4", input.KeyCode) then
 			WeaponController.EquipSlot("Utility")
-		elseif input.KeyCode == Enum.KeyCode.R then
+		elseif KeybindController.Matches("Reload", input.KeyCode) then
 			WeaponController.Reload()
-		elseif input.KeyCode == Enum.KeyCode.F then
+		elseif KeybindController.Matches("QuickMelee", input.KeyCode) then
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				Remotes.Get("MeleeAction"):FireServer({ mode = "Slash", direction = cam.CFrame.LookVector })
 				ViewmodelController.PlayMeleeSwing()
 				ViewmodelController.PlayWeaponSound("MeleeSlash")
 			end
-		elseif input.KeyCode == Enum.KeyCode.Q then
+		elseif KeybindController.Matches("Ability", input.KeyCode) then
 			WeaponController.UseAbility()
-		elseif input.KeyCode == Enum.KeyCode.G then
+		elseif KeybindController.Matches("Inspect", input.KeyCode) then
 			ViewmodelController.TriggerInspect()
-		elseif input.KeyCode == Enum.KeyCode.E then
+		elseif KeybindController.Matches("Emote", input.KeyCode) then
 			Remotes.Get("TriggerEmote"):FireServer()
+		elseif KeybindController.Matches("ToggleThirdPerson", input.KeyCode) then
+			local _, blocked = ViewmodelController.ToggleThirdPerson()
+			if blocked and OnRankedLockNotice ~= nil then
+				OnRankedLockNotice()
+			end
 		end
 	end)
 
@@ -28279,9 +30517,12 @@ function WeaponController.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(false)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			local def = WeaponController.GetEquippedDef()
-			if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
-				WeaponController.ToggleAds(false)
+			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
+			if adsMode == "Hold" then
+				local def = WeaponController.GetEquippedDef()
+				if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
+					WeaponController.ToggleAds(false)
+				end
 			end
 		end
 	end)
@@ -28305,6 +30546,44 @@ function WeaponController.Start()
 		end
 		ViewmodelController.SetSpinup(SpinupStart ~= nil and def.fireMode == "SpinupAuto")
 
+		-- Mobile / Controller Aim Assist (0-100%, automatically halved in Ranked!)
+		local assistPct = if Profile ~= nil then (Profile.settings.aimAssistStrength or 50) else 50
+		local effAssist = BallisticsConfig.ComputeEffectiveAimAssist(assistPct, IsRankedMatch)
+		if (IsMobile or UserInputService.GamepadEnabled) and effAssist > 0.01 then
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				local camPos = cam.CFrame.Position
+				local camLook = cam.CFrame.LookVector
+				local minDot = math.cos(math.rad(8.5))
+				local bestDir: Vector3? = nil
+				local bestDot = minDot
+				for _, pl in Players:GetPlayers() do
+					if pl ~= LocalPlayer and pl.Character ~= nil then
+						local tHum = pl.Character:FindFirstChildOfClass("Humanoid")
+						local tHrp = pl.Character:FindFirstChild("HumanoidRootPart")
+						if tHum ~= nil and tHum.Health > 0 and tHrp ~= nil and tHrp:IsA("BasePart") then
+							local toTarget = tHrp.Position - camPos
+							local dist = toTarget.Magnitude
+							if dist > 2 and dist <= 115 then
+								local u = toTarget / dist
+								local d = camLook:Dot(u)
+								if d > bestDot then
+									bestDot = d
+									bestDir = u
+								end
+							end
+						end
+					end
+				end
+				if bestDir ~= nil then
+					local pullAlpha = math.clamp(effAssist * dt * 6.5, 0, 0.25)
+					local targetCf = CFrame.lookAt(camPos, camPos + bestDir)
+					cam.CFrame = cam.CFrame:Lerp(targetCf, pullAlpha)
+				end
+			end
+		end
+
+		local autoShootToggle = if Profile ~= nil then (Profile.settings.mobileAutoShoot ~= false) else true
 		if FiringHeld then
 			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
 				WeaponController.FireOnce(0, 1.0)
@@ -28313,8 +30592,8 @@ function WeaponController.Start()
 					WeaponController.FireOnce(0, 1.0)
 				end
 			end
-		elseif IsMobile and CombatMath.IsMobileAutoShootAllowed(def) then
-			-- Strict Ranked ruleset uses slower/tighter auto-shoot range
+		elseif BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(def), autoShootToggle, IsMobile) then
+			-- Strict Ranked ruleset uses tighter auto-shoot range; Sniper/Bow/Crossbow/Melee/Utility strictly OFF!
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				local rp = RaycastParams.new()
@@ -28340,7 +30619,7 @@ return WeaponController
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="61">
+  <Item class="Workspace" referent="64">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>

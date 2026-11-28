@@ -765,6 +765,7 @@ local ANIM_CANONICAL_NAMES: { [string]: boolean } = {
 	AnimCylinder = true,
 	AnimBarrelSpin = true,
 	AnimString = true,
+	AnimCharm = true,
 }
 
 local function makeAnchorPart(parent: Instance, name: string, pos: Vector3, size: Vector3): Part
@@ -968,8 +969,29 @@ function WeaponModels.Build(weaponId: string, skinId: string?, wrapId: string?, 
 	makeAnchorPart(model, "LeftGrip", leftGripPos, Vector3.new(0.06, 0.06, 0.06))
 	makeAnchorPart(model, "RightGrip", rightGripPos, Vector3.new(0.06, 0.06, 0.06))
 
-	-- Direct-child CharmAnchor + CharmAssembly folder mounting physical 3D Charms!
+	-- Direct-child SightAnchor (True Sight-Line ADS Alignment) & EjectPort (3D Shell Casing Ejection)
+	local sightSpec = WeaponModelSpecs.SightAndEject[weaponId]
+	local sightPos = if sightSpec ~= nil then sightSpec.sightPos else Vector3.new(0, 0.28, -0.10)
+	local sightCf = CFrame.new(sightPos)
+	makeAnchorPart(model, "SightAnchor", sightPos, Vector3.new(0.04, 0.04, 0.04))
+	model:SetAttribute("SightAnchor", sightCf)
+
+	if sightSpec ~= nil and sightSpec.ejectPos ~= nil then
+		local ejectCf = CFrame.new(sightSpec.ejectPos) * CFrame.Angles(math.rad(16), math.rad(-14), 0)
+		local ejectPort = makeAnchorPart(model, "EjectPort", sightSpec.ejectPos, Vector3.new(0.05, 0.05, 0.05))
+		ejectPort.CFrame = ejectCf
+		model:SetAttribute("EjectPortOffset", ejectCf)
+	end
+
+	-- Direct-child CharmAnchor + CharmPivot / CharmBaseOffset + CharmAssembly folder mounting physical 3D Charms!
 	local charmAnchor = makeAnchorPart(model, "CharmAnchor", charmPos, Vector3.new(0.05, 0.05, 0.05))
+	local charmBaseCf = CFrame.new(charmPos)
+	local charmPivotCf = CFrame.new(charmPos + Vector3.new(0.025, -0.012, 0))
+	charmAnchor:SetAttribute("CharmBaseOffset", charmBaseCf)
+	charmAnchor:SetAttribute("CharmPivot", charmPivotCf)
+	model:SetAttribute("CharmBaseOffset", charmBaseCf)
+	model:SetAttribute("CharmPivot", charmPivotCf)
+
 	local charmAtt = Instance.new("Attachment")
 	charmAtt.Name = "CharmAttachment"
 	charmAtt.Parent = charmAnchor
@@ -1096,6 +1118,8 @@ function WeaponModels.GetAnimParts(model: Model): { [string]: BasePart }
 				or desc.Name == "CharmAnchor"
 				or desc.Name == "LeftGrip"
 				or desc.Name == "RightGrip"
+				or desc.Name == "SightAnchor"
+				or desc.Name == "EjectPort"
 			then
 				out[desc.Name] = desc
 			end
@@ -1145,6 +1169,29 @@ function WeaponModels.GetMuzzleWorldPosition(model: Model): Vector3?
 	local muzzle = model:FindFirstChild("Muzzle")
 	if muzzle ~= nil and muzzle:IsA("BasePart") then
 		return muzzle.Position
+	end
+	return nil
+end
+
+function WeaponModels.GetSightAnchorOffset(model: Model): CFrame
+	local sight = model:FindFirstChild("SightAnchor")
+	if sight ~= nil and sight:IsA("BasePart") then
+		local off = sight:GetAttribute("LocalOffset")
+		if typeof(off) == "CFrame" then
+			return off
+		end
+	end
+	local attr = model:GetAttribute("SightAnchor")
+	if typeof(attr) == "CFrame" then
+		return attr
+	end
+	return CFrame.new(0, 0.28, -0.10)
+end
+
+function WeaponModels.GetEjectPortWorldCFrame(model: Model): CFrame?
+	local eject = model:FindFirstChild("EjectPort")
+	if eject ~= nil and eject:IsA("BasePart") then
+		return eject.CFrame
 	end
 	return nil
 end

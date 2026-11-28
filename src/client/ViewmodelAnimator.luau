@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local PartyMath = require(Shared:WaitForChild("PartyMath"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
@@ -17,6 +18,7 @@ export type AnimInputs = {
 	bowCharge: number,
 	isSpinningUp: boolean,
 	weaponId: string,
+	sightAnchorOffset: Vector3?,
 }
 
 export type AnimOutput = {
@@ -57,6 +59,10 @@ type AnimatorState = {
 	landVel: number,
 	wasGrounded: boolean,
 	prevWeaponId: string,
+	charmAngleX: number,
+	charmAngleZ: number,
+	charmVelX: number,
+	charmVelZ: number,
 }
 
 local ViewmodelAnimator = {}
@@ -93,6 +99,10 @@ local State: AnimatorState = {
 	landVel = 0,
 	wasGrounded = true,
 	prevWeaponId = "akv_pulse",
+	charmAngleX = 0,
+	charmAngleZ = 0,
+	charmVelX = 0,
+	charmVelZ = 0,
 }
 
 function ViewmodelAnimator.TriggerEquip(weaponId: string)
@@ -109,6 +119,7 @@ end
 function ViewmodelAnimator.TriggerFire(weaponId: string, recoilAmount: number)
 	State.recoilZ = math.min(0.68, State.recoilZ + recoilAmount * 0.14)
 	State.recoilPitch = math.min(15, State.recoilPitch + recoilAmount * 2.8)
+	State.charmVelX = math.clamp(State.charmVelX - recoilAmount * 2.6, -12, 12)
 	State.isInspecting = false
 	local def = WeaponConfig.Get(weaponId)
 	if def ~= nil then
@@ -383,20 +394,53 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 		end
 	end
 
-	-- Base hip vs ADS offset
+	-- 11. Damped 2-Axis 3D Charm Pendulum Sway Physics (AnimCharm around CharmPivot!)
+	local moveDrive = math.sin(State.bobPhase) * math.clamp(inputs.moveSpeed / 20, 0, 1.4) * 14
+	local driveX = math.clamp(inputs.mouseDeltaY * 0.45, -18, 18) + (if inputs.isSliding then -14 else 0) + State.landVel * 5.5
+	local driveZ = math.clamp(-inputs.mouseDeltaX * 0.55, -22, 22) + moveDrive + (if inputs.isSliding then 16 else 0)
+	local cAngX, cAngZ, cVelX, cVelZ = BallisticsConfig.StepCharmPendulum(
+		State.charmAngleX,
+		State.charmAngleZ,
+		State.charmVelX,
+		State.charmVelZ,
+		driveX,
+		driveZ,
+		dt
+	)
+	State.charmAngleX = cAngX
+	State.charmAngleZ = cAngZ
+	State.charmVelX = cVelX
+	State.charmVelZ = cVelZ
+	subParts.AnimCharm = CFrame.Angles(cAngX, 0, cAngZ)
+
+	-- True Sight-Line ADS Alignment using WeaponModels.GetSightAnchorOffset (optic reticle -> dead screen center!)
 	local hideForScope = inputs.isAds and def ~= nil and def.adsFov <= 40
 	local isShield = inputs.weaponId == "aegis_shield"
 	local hipOffset = if isShield then Vector3.new(0.25, -0.45, -1.25) else Vector3.new(0.82, -0.64, -1.45)
-	local adsOffset = if hideForScope then Vector3.new(0, -10, 0) else Vector3.new(0.0, -0.34, -1.15)
+	local adsOffset: Vector3
+	if hideForScope then
+		adsOffset = Vector3.new(0, -10, 0)
+	elseif inputs.sightAnchorOffset ~= nil then
+		local sa = inputs.sightAnchorOffset
+		local eyeReliefZ = if slot == "Secondary" then -0.96 else -0.78
+		adsOffset = Vector3.new(-sa.X, -sa.Y, eyeReliefZ - sa.Z)
+	else
+		adsOffset = Vector3.new(0.0, -0.34, -1.15)
+	end
 	local basePos = hipOffset:Lerp(adsOffset, State.adsAlpha)
 
 	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt
 	local slideRoll = math.rad(-26) * State.slideAlpha
 	local sprintYaw = math.rad(14) * State.sprintAlpha * (1 - State.adsAlpha)
 	local sprintPitch = math.rad(-9) * State.sprintAlpha * (1 - State.adsAlpha)
+	local adsStability = 1 - State.adsAlpha * 0.88
 
 	local totalPos = basePos
-		+ Vector3.new(State.swayX + bobX + breathX, State.swayY - bobY + breathY + State.landDip, State.recoilZ)
+		+ Vector3.new(
+			State.swayX * adsStability + bobX + breathX,
+			State.swayY * adsStability - bobY + breathY + State.landDip * adsStability,
+			State.recoilZ
+		)
 		+ equipPos
 		+ reloadPos
 		+ meleePos
@@ -404,7 +448,7 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 		+ throwPos
 		+ inspectPos
 
-	local totalRot = CFrame.Angles(math.rad(State.recoilPitch) + sprintPitch, sprintYaw, slideRoll + State.swayX * 1.4)
+	local totalRot = CFrame.Angles(math.rad(State.recoilPitch) + sprintPitch, sprintYaw, slideRoll + State.swayX * 1.4 * adsStability)
 		* equipRot
 		* reloadRot
 		* meleeRot

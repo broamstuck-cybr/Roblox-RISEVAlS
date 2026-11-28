@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -295,7 +296,11 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 		weeklyIndex = weekIdx,
 		lastLoginDay = 0,
 		dailyRushTokensEarned = 0,
-		settings = table.clone(GameConfig.defaultSettings),
+		settings = (function(): GameConfig.PlayerSettings
+			local s = table.clone(GameConfig.defaultSettings)
+			s.keybinds = BallisticsConfig.CloneDefaultKeybinds()
+			return s
+		end)(),
 		_sessionLock = {
 			sessionId = SESSION_ID,
 			acquiredAt = nowUnix,
@@ -592,6 +597,33 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		end
 		if typeof(ss.cameraShake) == "boolean" then
 			def.settings.cameraShake = ss.cameraShake
+		end
+		if isFiniteNumber(ss.aimAssistStrength) then
+			def.settings.aimAssistStrength = math.clamp(math.floor(ss.aimAssistStrength :: number), 0, 100)
+		end
+		if typeof(ss.mobileAutoShoot) == "boolean" then
+			def.settings.mobileAutoShoot = ss.mobileAutoShoot
+		end
+		if ss.adsMode == "Hold" or ss.adsMode == "Toggle" then
+			def.settings.adsMode = ss.adsMode
+		end
+		if typeof(ss.invertY) == "boolean" then
+			def.settings.invertY = ss.invertY
+		end
+		if typeof(ss.autoReload) == "boolean" then
+			def.settings.autoReload = ss.autoReload
+		end
+		if ss.damageNumberStyle == "Pop" or ss.damageNumberStyle == "Stack" then
+			def.settings.damageNumberStyle = ss.damageNumberStyle
+		end
+		if typeof(ss.killSound) == "string" and BallisticsConfig.KillSoundById[ss.killSound] ~= nil then
+			def.settings.killSound = ss.killSound
+		end
+		if typeof(ss.colorblindMode) == "string" and BallisticsConfig.PaletteById[ss.colorblindMode] ~= nil then
+			def.settings.colorblindMode = ss.colorblindMode
+		end
+		if typeof(ss.keybinds) == "table" then
+			def.settings.keybinds = BallisticsConfig.SanitizeKeybinds(ss.keybinds)
 		end
 	end
 

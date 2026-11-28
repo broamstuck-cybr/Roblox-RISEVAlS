@@ -1132,6 +1132,8 @@ local function handleFire(player: Player, rawPayload: unknown)
 
 	ReplicationService.BroadcastAction(player, {
 		kind = "FireTracer",
+		weaponId = weapon.id,
+		chargeRatio = chargeRatio,
 		startPos = origin,
 		endPos = lastEndPos,
 		color = weapon.accentColor,

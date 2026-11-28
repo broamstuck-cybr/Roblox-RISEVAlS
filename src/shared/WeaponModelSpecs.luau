@@ -703,8 +703,14 @@ function WeaponModelSpecs.BuildCharm(parent: Folder, anchorCf: CFrame, charmId: 
 	local metal = Color3.fromRGB(168, 178, 196)
 	local dark = Color3.fromRGB(22, 27, 38)
 
-	-- Swivel mounting rail ring + hanging bail link
+	-- Swivel mounting rail ring (fixed) + invisible AnimCharm pendulum pivot + hanging bail link
 	makeCharmPart(parent, "CharmMountLoop", Vector3.new(0.055, 0.045, 0.045), anchorCf, metal, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local pivotCf = anchorCf * CFrame.new(0.025, -0.012, 0)
+	local pivot = makeCharmPart(parent, "AnimCharm", Vector3.new(0.02, 0.02, 0.02), pivotCf, metal, Enum.Material.SmoothPlastic)
+	pivot.Transparency = 1
+	pivot:SetAttribute("CharmPivot", pivotCf)
+	pivot:SetAttribute("CharmBaseOffset", anchorCf)
+
 	local dropCf = anchorCf * CFrame.new(0.035, -0.09, 0)
 	makeCharmPart(parent, "CharmLink", Vector3.new(0.016, 0.075, 0.016), anchorCf * CFrame.new(0.025, -0.04, 0), metal, Enum.Material.Metal)
 
@@ -750,7 +756,57 @@ function WeaponModelSpecs.BuildCharm(parent: Folder, anchorCf: CFrame, charmId: 
 		makeCharmPart(parent, "CrestDiamond", Vector3.new(0.034, 0.125, 0.095), dropCf * CFrame.Angles(math.rad(45), 0, 0), col, Enum.Material.Neon)
 		makeCharmPart(parent, "CrestFrame", Vector3.new(0.026, 0.145, 0.115), dropCf, Color3.fromRGB(250, 204, 21), Enum.Material.Metal)
 	end
+
+	-- Tag all hanging charm parts (excluding fixed rail loop & pivot) into AnimCharm pendulum group
+	for _, child in parent:GetChildren() do
+		if child:IsA("BasePart") and child.Name ~= "CharmMountLoop" and child.Name ~= "AnimCharm" then
+			child:SetAttribute("AnimGroup", "AnimCharm")
+		end
+	end
 end
+
+-- ============================================================================
+-- EXACT SIGHT-LINE ADS ANCHORS & RIGHT-SIDE SHELL EJECTION PORTS (ALL 55 WEAPONS)
+-- ============================================================================
+
+export type SightEjectSpec = {
+	sightPos: Vector3,
+	ejectPos: Vector3?,
+}
+
+WeaponModelSpecs.SightAndEject = {
+	-- 17 Primaries (exact optic lens / iron-sight centerline + right-side ejection port)
+	akv_pulse = { sightPos = Vector3.new(0, 0.44, -0.08), ejectPos = Vector3.new(0.14, 0.14, -0.22) },
+	burst_vx = { sightPos = Vector3.new(0, 0.56, -0.06), ejectPos = Vector3.new(0.13, 0.16, 0.44) },
+	breach_12 = { sightPos = Vector3.new(0, 0.36, 0.18), ejectPos = Vector3.new(0.16, 0.11, -0.22) },
+	rail_x50 = { sightPos = Vector3.new(0, 0.44, -0.16), ejectPos = Vector3.new(0.15, 0.12, 0.02) },
+	arc_bow = { sightPos = Vector3.new(0.11, 0.20, -0.48), ejectPos = nil },
+	bolt_xbow = { sightPos = Vector3.new(0, 0.44, 0.02), ejectPos = nil },
+	hybrid_edge = { sightPos = Vector3.new(0, 0.44, -0.06), ejectPos = Vector3.new(0.13, 0.16, -0.18) },
+	nova_rpg = { sightPos = Vector3.new(-0.26, 0.24, -0.32), ejectPos = nil },
+	lynx_smg = { sightPos = Vector3.new(0, 0.40, -0.10), ejectPos = Vector3.new(0.12, 0.16, -0.18) },
+	prism_rifle = { sightPos = Vector3.new(0, 0.43, 0.08), ejectPos = Vector3.new(0.13, 0.14, 0.12) },
+	solar_stream = { sightPos = Vector3.new(0, 0.44, -0.12), ejectPos = nil },
+	arc_launcher = { sightPos = Vector3.new(0, 0.40, -0.10), ejectPos = Vector3.new(0.16, 0.12, -0.12) },
+	titan_gatling = { sightPos = Vector3.new(0, 0.46, 0.10), ejectPos = Vector3.new(0.24, 0.06, 0.22) },
+	chroma_marker = { sightPos = Vector3.new(0, 0.34, -0.10), ejectPos = Vector3.new(0.10, 0.14, -0.12) },
+	vortex_pulse = { sightPos = Vector3.new(0, 0.38, -0.08), ejectPos = Vector3.new(0.14, 0.14, 0.08) },
+	cryo_carbine = { sightPos = Vector3.new(0, 0.36, -0.02), ejectPos = Vector3.new(0.13, 0.14, -0.14) },
+	scepter_nova = { sightPos = Vector3.new(0, 0.30, -0.82), ejectPos = nil },
+	-- 12 Secondaries
+	volt_19 = { sightPos = Vector3.new(0, 0.28, 0.06), ejectPos = Vector3.new(0.11, 0.19, -0.20) },
+	uzi_flux = { sightPos = Vector3.new(0, 0.36, -0.46), ejectPos = Vector3.new(0.13, 0.18, -0.18) },
+	apex_revolver = { sightPos = Vector3.new(0, 0.31, -0.20), ejectPos = Vector3.new(0.12, 0.10, -0.03) },
+	ion_beam = { sightPos = Vector3.new(0, 0.36, -0.04), ejectPos = Vector3.new(0.12, 0.16, -0.08) },
+	twin_darts = { sightPos = Vector3.new(0, 0.16, -0.20), ejectPos = nil },
+	ember_flare = { sightPos = Vector3.new(0, 0.34, -0.32), ejectPos = Vector3.new(0.11, 0.17, 0.04) },
+	stub_12 = { sightPos = Vector3.new(0, 0.26, -0.30), ejectPos = Vector3.new(0.16, 0.15, 0.06) },
+	vector_spray = { sightPos = Vector3.new(0, 0.34, -0.06), ejectPos = Vector3.new(0.11, 0.18, -0.14) },
+	exo_blaster = { sightPos = Vector3.new(0, 0.34, 0.04), ejectPos = Vector3.new(0.13, 0.16, -0.04) },
+	kinetic_sling = { sightPos = Vector3.new(0, 0.50, -0.14), ejectPos = nil },
+	phase_warper = { sightPos = Vector3.new(0, 0.42, 0.06), ejectPos = nil },
+	prism_cannon = { sightPos = Vector3.new(0, 0.32, -0.24), ejectPos = Vector3.new(0.12, 0.17, 0.02) },
+} :: { [string]: SightEjectSpec }
 
 -- ============================================================================
 -- STYLIZED HOLO-SPORT FIRST-PERSON ARTICULATED ARMS RIG (ANALYTICAL 2-BONE IK)

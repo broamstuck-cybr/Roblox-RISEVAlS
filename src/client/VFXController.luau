@@ -1,15 +1,42 @@
 --!strict
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+type ActiveProjectile = {
+	part: Part,
+	pos: Vector3,
+	vel: Vector3,
+	accel: number,
+	gravity: number,
+	bouncesLeft: number,
+	kind: BallisticsConfig.ProjectileVisualKind,
+	accent: Color3,
+	expiresAt: number,
+}
+
+type ActiveShell = {
+	part: Part,
+	pos: Vector3,
+	vel: Vector3,
+	rotVel: Vector3,
+	bounced: boolean,
+	expiresAt: number,
+}
+
 local VFXController = {}
+
+local MAX_LIVE_PROJECTILES = 36
+local MAX_LIVE_SHELLS = 24
 
 local LocalPlayer = Players.LocalPlayer
 local LowGfxEnabled = false
@@ -22,7 +49,19 @@ local ActiveMoodColor = Color3.fromRGB(0, 229, 255)
 local ActiveMoodName = "None"
 local MoodEmitterPart: BasePart? = nil
 local MoodEmitter: ParticleEmitter? = nil
+local ActiveProjectiles: { ActiveProjectile } = {}
+local ActiveShells: { ActiveShell } = {}
+local ImpactDecalRing: { BasePart } = {}
+local LastBulletWhizAt = 0
 local Started = false
+
+local PAINT_PALETTE = {
+	Color3.fromRGB(0, 229, 255),
+	Color3.fromRGB(54, 242, 154),
+	Color3.fromRGB(255, 196, 36),
+	Color3.fromRGB(255, 102, 178),
+	Color3.fromRGB(167, 139, 250),
+}
 
 function VFXController.SetLowGfx(enabled: boolean)
 	LowGfxEnabled = enabled
@@ -34,6 +73,190 @@ end
 function VFXController.PulseSpeedLines(intensity: number, durationSec: number)
 	SpeedLineIntensity = math.clamp(math.max(SpeedLineIntensity, intensity), 0, 1)
 	SpeedLineEndsAt = math.max(SpeedLineEndsAt, os.clock() + math.clamp(durationSec, 0.15, 2.5))
+end
+
+-- Persistent Bullet Impact Scorch / Paintball Decals (ring-buffered max 40, auto-fade after 8s!)
+function VFXController.SpawnImpactDecal(pos: Vector3, normal: Vector3, isPaint: boolean, accentRgb: { number }?)
+	if LowGfxEnabled and not isPaint then
+		return
+	end
+	if #ImpactDecalRing >= BallisticsConfig.MaxImpactDecals then
+		local oldest = table.remove(ImpactDecalRing, 1)
+		if oldest ~= nil and oldest.Parent ~= nil then
+			oldest:Destroy()
+		end
+	end
+
+	local decal = Instance.new("Part")
+	decal.Name = if isPaint then "ChromaPaintDecal" else "BulletScorchDecal"
+	decal.Shape = Enum.PartType.Cylinder
+	local diam = if isPaint then math.random(18, 32) * 0.1 else math.random(5, 9) * 0.1
+	decal.Size = Vector3.new(0.06, diam, diam)
+	local safeNormal = if normal.Magnitude > 0.01 then normal.Unit else Vector3.yAxis
+	decal.CFrame = CFrame.lookAt(pos + safeNormal * 0.04, pos + safeNormal * 2) * CFrame.Angles(0, math.rad(90), 0)
+	decal.Anchored = true
+	decal.CanCollide = false
+	decal.CanQuery = false
+	decal.CanTouch = false
+	decal.CastShadow = false
+	if isPaint then
+		local baseCol = if accentRgb ~= nil
+			then Color3.fromRGB(accentRgb[1] or 0, accentRgb[2] or 229, accentRgb[3] or 255)
+			else PAINT_PALETTE[math.random(1, #PAINT_PALETTE)]
+		decal.Color = if math.random() < 0.7 then PAINT_PALETTE[math.random(1, #PAINT_PALETTE)] else baseCol
+		decal.Material = Enum.Material.Neon
+		decal.Transparency = 0.16
+	else
+		decal.Color = Color3.fromRGB(16, 20, 28)
+		decal.Material = Enum.Material.SmoothPlastic
+		decal.Transparency = 0.22
+	end
+	decal.Parent = Workspace
+	table.insert(ImpactDecalRing, decal)
+
+	local life = BallisticsConfig.ImpactDecalLifetimeSec
+	task.delay(life - 1.4, function()
+		if decal.Parent ~= nil then
+			TweenService:Create(decal, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Transparency = 1,
+			}):Play()
+		end
+	end)
+	Debris:AddItem(decal, life)
+end
+
+-- Visible Client Ballistic Projectiles (Arrow, Bolt, Rocket, PaintOrb, Ricochet, AccelOrb, BounceGrenade)
+function VFXController.SpawnBallisticProjectile(
+	weaponId: string,
+	startPos: Vector3,
+	aimDir: Vector3,
+	accentRgb: { number },
+	chargeRatio: number?
+): boolean
+	local spec = BallisticsConfig.GetProjectileSpec(weaponId)
+	if spec == nil then
+		return false
+	end
+	if #ActiveProjectiles >= MAX_LIVE_PROJECTILES then
+		local old = table.remove(ActiveProjectiles, 1)
+		if old ~= nil and old.part.Parent ~= nil then
+			old.part:Destroy()
+		end
+	end
+
+	local dir = if aimDir.Magnitude > 0.01 then aimDir.Unit else Vector3.new(0, 0, -1)
+	local speedMult = if weaponId == "arc_bow" and chargeRatio ~= nil then (0.55 + 0.45 * math.clamp(chargeRatio, 0, 1)) else 1.0
+	local col = Color3.fromRGB(accentRgb[1] or 0, accentRgb[2] or 229, accentRgb[3] or 255)
+
+	local part = Instance.new("Part")
+	part.Name = `BallisticProj_{spec.kind}`
+	if spec.kind == "PaintOrb" or spec.kind == "AccelOrb" or spec.kind == "BounceGrenade" then
+		part.Shape = Enum.PartType.Ball
+	end
+	part.Size = Vector3.new(spec.size[1] or 0.3, spec.size[2] or 0.3, spec.size[3] or 1.2)
+	part.CFrame = CFrame.lookAt(startPos, startPos + dir * 10)
+	part.Color = if spec.kind == "PaintOrb" then PAINT_PALETTE[math.random(1, #PAINT_PALETTE)] else col
+	part.Material = Enum.Material.Neon
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = Workspace
+
+	-- Crisp glowing trail on rockets, arrows, ricochets & accelerating orbs
+	if not LowGfxEnabled then
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, part.Size.Y * 0.4, 0)
+		a0.Parent = part
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -part.Size.Y * 0.4, 0)
+		a1.Parent = part
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Lifetime = if spec.kind == "Rocket" then 0.28 elseif spec.kind == "AccelOrb" then 0.24 else 0.14
+		trail.Color = ColorSequence.new(part.Color)
+		trail.Transparency = NumberSequence.new(0.15, 1)
+		trail.LightEmission = 1
+		trail.Parent = part
+	end
+
+	table.insert(ActiveProjectiles, {
+		part = part,
+		pos = startPos,
+		vel = dir * (spec.speed * speedMult),
+		accel = spec.accel,
+		gravity = spec.gravity,
+		bouncesLeft = spec.bounces,
+		kind = spec.kind,
+		accent = col,
+		expiresAt = os.clock() + spec.lifeSec,
+	})
+	return true
+end
+
+-- 3D Energy Shell Casings ejecting from EjectPort (auto-disabled in Low GFX!)
+function VFXController.SpawnShellCasing(ejectCf: CFrame, accentRgb: { number })
+	if LowGfxEnabled then
+		return
+	end
+	if #ActiveShells >= MAX_LIVE_SHELLS then
+		local old = table.remove(ActiveShells, 1)
+		if old ~= nil and old.part.Parent ~= nil then
+			old.part:Destroy()
+		end
+	end
+
+	local shell = Instance.new("Part")
+	shell.Name = "EnergyShellCasing"
+	shell.Shape = Enum.PartType.Cylinder
+	shell.Size = Vector3.new(0.24, 0.08, 0.08)
+	shell.CFrame = ejectCf
+	shell.Color = Color3.fromRGB(accentRgb[1] or 255, accentRgb[2] or 200, accentRgb[3] or 64):Lerp(Color3.fromRGB(240, 198, 92), 0.55)
+	shell.Material = Enum.Material.Neon
+	shell.Anchored = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	shell.Parent = Workspace
+
+	local ejectVel = ejectCf.RightVector * (7.5 + math.random() * 3.5)
+		+ ejectCf.UpVector * (4.5 + math.random() * 2.5)
+		- ejectCf.LookVector * (1.8 + math.random() * 1.4)
+
+	table.insert(ActiveShells, {
+		part = shell,
+		pos = ejectCf.Position,
+		vel = ejectVel,
+		rotVel = Vector3.new(math.random(-18, 18), math.random(-22, 22), math.random(-18, 18)),
+		bounced = false,
+		expiresAt = os.clock() + 1.25,
+	})
+end
+
+-- Bullet Whiz Near-Miss Audio when enemy shots zip within 6 studs of local camera!
+function VFXController.CheckBulletWhiz(shotStart: Vector3, shotEnd: Vector3)
+	local cam = Workspace.CurrentCamera
+	if cam == nil then
+		return
+	end
+	local now = os.clock()
+	if (now - LastBulletWhizAt) < 0.09 then
+		return
+	end
+	local camPos = cam.CFrame.Position
+	local hit = BallisticsConfig.ShouldPlayBulletWhiz(
+		{ X = camPos.X, Y = camPos.Y, Z = camPos.Z },
+		{ X = shotStart.X, Y = shotStart.Y, Z = shotStart.Z },
+		{ X = shotEnd.X, Y = shotEnd.Y, Z = shotEnd.Z },
+		BallisticsConfig.BulletWhizThresholdStuds
+	)
+	if hit then
+		LastBulletWhizAt = now
+		AudioFX.Play("BulletWhiz", nil, 0.72)
+	end
 end
 
 local function ensureMoodEmitter()
@@ -97,7 +320,7 @@ function VFXController.Start()
 	flashFrame.Visible = false
 	flashFrame.Parent = gui
 
-	-- 2. Cryo Freeze Frost Border (4 perimeter cyan glass bars)
+	-- 2. Cryo Freeze Frost Border
 	local frostGroup = Instance.new("Frame")
 	frostGroup.Name = "CryoFrostBorder"
 	frostGroup.Size = UDim2.fromScale(1, 1)
@@ -110,7 +333,7 @@ function VFXController.Start()
 	frostStroke.Transparency = 0.28
 	frostStroke.Parent = frostGroup
 
-	-- 3. Bloodless Low-HP Holo-Shield Warning Edge Vignette (4 thin edge bars)
+	-- 3. Bloodless Low-HP Holo-Shield Warning Edge Vignette
 	local lowHpGroup = Instance.new("Frame")
 	lowHpGroup.Name = "LowHpShieldWarning"
 	lowHpGroup.Size = UDim2.fromScale(1, 1)
@@ -184,6 +407,84 @@ function VFXController.Start()
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = os.clock()
 		pulseClock += dt
+		local safeDt = math.min(dt, 0.05)
+
+		-- Step visible client ballistic projectiles
+		if #ActiveProjectiles > 0 then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			for i = #ActiveProjectiles, 1, -1 do
+				local proj = ActiveProjectiles[i]
+				if now >= proj.expiresAt or proj.part.Parent == nil then
+					if proj.part.Parent ~= nil then
+						proj.part:Destroy()
+					end
+					table.remove(ActiveProjectiles, i)
+					continue
+				end
+				if proj.accel > 0 and proj.vel.Magnitude > 0.1 then
+					proj.vel = proj.vel + proj.vel.Unit * (proj.accel * safeDt)
+				end
+				if proj.gravity > 0 then
+					proj.vel = proj.vel - Vector3.new(0, proj.gravity * safeDt, 0)
+				end
+				local step = proj.vel * safeDt
+				local hit = Workspace:Raycast(proj.pos, step, rp)
+				if hit ~= nil then
+					if proj.bouncesLeft > 0 then
+						proj.bouncesLeft -= 1
+						local n = hit.Normal
+						proj.vel = (proj.vel - 2 * proj.vel:Dot(n) * n) * (if proj.kind == "BounceGrenade" then 0.65 else 0.92)
+						proj.pos = hit.Position + n * 0.22
+					else
+						VFXController.SpawnImpactDecal(hit.Position, hit.Normal, proj.kind == "PaintOrb", nil)
+						proj.part:Destroy()
+						table.remove(ActiveProjectiles, i)
+						continue
+					end
+				else
+					proj.pos = proj.pos + step
+				end
+				if proj.vel.Magnitude > 0.2 then
+					proj.part.CFrame = CFrame.lookAt(proj.pos, proj.pos + proj.vel)
+				end
+			end
+		end
+
+		-- Step 3D Energy Shell Casings (physics arc + single floor bounce)
+		if #ActiveShells > 0 then
+			local srp = RaycastParams.new()
+			srp.FilterType = Enum.RaycastFilterType.Exclude
+			srp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			for i = #ActiveShells, 1, -1 do
+				local sh = ActiveShells[i]
+				if now >= sh.expiresAt or sh.part.Parent == nil then
+					if sh.part.Parent ~= nil then
+						sh.part:Destroy()
+					end
+					table.remove(ActiveShells, i)
+					continue
+				end
+				sh.vel = sh.vel - Vector3.new(0, 42 * safeDt, 0)
+				local step = sh.vel * safeDt
+				local hit = Workspace:Raycast(sh.pos, step, srp)
+				if hit ~= nil then
+					local n = hit.Normal
+					sh.pos = hit.Position + n * 0.08
+					sh.vel = (sh.vel - 2 * sh.vel:Dot(n) * n) * 0.42
+					sh.rotVel = sh.rotVel * 0.5
+					if not sh.bounced then
+						sh.bounced = true
+						AudioFX.PlayAtPosition("ShellBounce", sh.pos, 0.55)
+					end
+				else
+					sh.pos = sh.pos + step
+				end
+				local rotStep = CFrame.Angles(sh.rotVel.X * safeDt, sh.rotVel.Y * safeDt, sh.rotVel.Z * safeDt)
+				sh.part.CFrame = CFrame.new(sh.pos) * sh.part.CFrame.Rotation * rotStep
+			end
+		end
 
 		-- Smooth Flashbang fade
 		if FlashAlpha > 0.005 then

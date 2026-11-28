@@ -3,6 +3,7 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
+local BallisticsConfig = require("../src/shared/BallisticsConfig")
 local CombatMath = require("../src/shared/CombatMath")
 local CrosshairCode = require("../src/shared/CrosshairCode")
 local EventsTasksConfig = require("../src/shared/EventsTasksConfig")
@@ -99,8 +100,8 @@ for _, w in allWeapons do
 	assert(fs.isFile(w.glbPath), `Missing Blender GLB file: {w.glbPath}`)
 end
 
--- 2. Verify Compliance & Schema v4
-assertEq(GameConfig.schemaVersion, 4, "Profile schemaVersion must be 4")
+-- 2. Verify Compliance & Schema v5
+assertEq(GameConfig.schemaVersion, 5, "Profile schemaVersion must be 5")
 assertEq(GameConfig.hasPaidRandomItems, false, "ZERO paid random boxes in GameConfig")
 assertEq(SkinsWrapsConfig.hasPaidRandomItems, false, "ZERO paid random boxes in SkinsWrapsConfig")
 assertEq(MonetizationConfig.hasPaidRandomItems, false, "ZERO paid random boxes in MonetizationConfig")
@@ -434,8 +435,86 @@ for enemyId, eDef in TowerConfig.Enemies do
 	assert(vi[eDef.nameKey] ~= nil and en[eDef.nameKey] ~= nil, `Missing VI/EN localization for Tower enemy {enemyId}`)
 end
 
--- 9f. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs & Zero Dead Remotes
+-- 9f. Verify Wave-6 RIVALS Shooting & Aiming Parity, Recoil Patterns, Ranked 3P Lock, Keybinds & Pro Settings
+local p1, y1, r1 = BallisticsConfig.SampleRecoilKick("akv_pulse", "Auto", 1, false)
+local p4, y4, _ = BallisticsConfig.SampleRecoilKick("akv_pulse", "Auto", 4, false)
+local pAds, _, _ = BallisticsConfig.SampleRecoilKick("akv_pulse", "Auto", 4, true)
+assertEq(y1, 0, "First shot has zero horizontal yaw jitter (first-shot laser accuracy)")
+assert(p1 > 0 and p4 > p1, "Sustained fire climbs steeper than first shot")
+assert(math.abs(y4) > 0, "Sustained auto fire produces alternating horizontal recoil pattern")
+assert(pAds < p4, "ADS reduces recoil kick compared to hipfire")
+assert(r1 > 5, "Recoil pattern specifies smooth positive recovery rate")
+
+local recP, recY = BallisticsConfig.StepRecoilRecovery(p4, y4, r1, 0.05)
+assert(recP < p4 and math.abs(recY) < math.abs(y4), "Recoil recovery spring smoothly returns toward zero")
+local nanP, nanY = BallisticsConfig.StepRecoilRecovery(0 / 0, 1, 10, 0.05)
+assertEq(nanP, 0, "NaN recoil recovery pitch safely clamped to 0")
+assertEq(nanY, 0, "NaN recoil recovery yaw safely clamped to 0")
+
+for _, projId in { "arc_bow", "bolt_xbow", "nova_rpg", "chroma_marker", "prism_rifle", "kinetic_sling", "scepter_nova", "arc_launcher" } do
+	assert(BallisticsConfig.GetProjectileSpec(projId) ~= nil, `Missing client ballistic projectile spec for {projId}`)
+end
+
+assertEq(BallisticsConfig.IsThirdPersonAllowed(false), true, "Third-Person allowed in Lobby/Casual/Arcade")
+assertEq(BallisticsConfig.IsThirdPersonAllowed(true), false, "Third-Person strictly locked OFF in Ranked matches")
+
+assertEq(BallisticsConfig.ComputeEffectiveAimAssist(100, false), 1.0, "100% aim assist in Casual = 1.0")
+assertEq(BallisticsConfig.ComputeEffectiveAimAssist(100, true), 0.5, "100% aim assist automatically halved to 0.5 in Ranked")
+assertEq(BallisticsConfig.ComputeEffectiveAimAssist(0 / 0, false), 0, "NaN aim assist safely returns 0")
+assertEq(BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(ak), true, true), true, "Mobile Auto-Shoot allowed on Assault Rifle when enabled")
+assertEq(BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(ak), false, true), false, "Mobile Auto-Shoot respects player toggle OFF")
+assertEq(BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(sniper), true, true), false, "Mobile Auto-Shoot strictly OFF on Sniper")
+assertEq(BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(bow), true, true), false, "Mobile Auto-Shoot strictly OFF on Bow")
+assertEq(BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(xbow), true, true), false, "Mobile Auto-Shoot strictly OFF on Crossbow")
+
+local isLow, urg = BallisticsConfig.IsLowAmmoShot(5, 30)
+assertEq(isLow, true, "5/30 triggers Low-Ammo magazine click warning")
+assert(urg > 0 and urg <= 1, "Low-Ammo urgency ratio in (0, 1]")
+local notLow, _ = BallisticsConfig.IsLowAmmoShot(20, 30)
+assertEq(notLow, false, "20/30 does not trigger Low-Ammo warning")
+
+assertEq(
+	BallisticsConfig.ShouldPlayBulletWhiz({ X = 0, Y = 5, Z = 0 }, { X = 0, Y = 5, Z = 40 }, { X = 3, Y = 5, Z = -40 }, 6.0),
+	true,
+	"Bullet Whiz fires when enemy shot passes within 6 studs of camera"
+)
+assertEq(
+	BallisticsConfig.ShouldPlayBulletWhiz({ X = 0, Y = 5, Z = 0 }, { X = 25, Y = 5, Z = 40 }, { X = 25, Y = 5, Z = -40 }, 6.0),
+	false,
+	"Bullet Whiz stays silent for distant shots"
+)
+
+local cax, caz, _, _ = BallisticsConfig.StepCharmPendulum(0, 0, 0, 0, 15, -18, 0.03)
+assert(cax > 0 and caz < 0, "Charm pendulum sways dynamically under drive impulse")
+
+-- Keybind remapper & conflict swap across all 15 customizable actions
+assertEq(#BallisticsConfig.KeybindActions, 15, "15 customizable keybind actions defined")
+for _, act in BallisticsConfig.KeybindActions do
+	assert(GameConfig.defaultSettings.keybinds[act] ~= nil, `Missing default keybind for {act}`)
+	assert(vi[`key_{act}`] ~= nil and en[`key_{act}`] ~= nil, `Missing VI/EN key label for {act}`)
+end
+local remapped, okSwap = BallisticsConfig.ApplyKeybindRemap(BallisticsConfig.DefaultKeybinds, "Slide", "R")
+assertEq(okSwap, true, "Valid keybind remap succeeds")
+assertEq(remapped.Slide, "R", "Slide rebound to R")
+assertEq(remapped.Reload, "C", "Conflicting Reload swapped cleanly to old Slide key C")
+local _, okBad = BallisticsConfig.ApplyKeybindRemap(remapped, "InvalidAction", "X")
+assertEq(okBad, false, "Invalid action keybind remap rejected")
+
+-- 6 Kill Sounds & 4 Colorblind Palettes
+assertEq(#BallisticsConfig.KillSounds, 6, "6 selectable Kill Sounds configured")
+for _, ks in BallisticsConfig.KillSounds do
+	assert(vi[ks.nameKey] ~= nil and en[ks.nameKey] ~= nil, `Missing VI/EN localization for kill sound {ks.id}`)
+end
+assertEq(#BallisticsConfig.ColorblindPalettes, 4, "4 Colorblind Team Palettes configured")
+for _, pal in BallisticsConfig.ColorblindPalettes do
+	assert(vi[pal.nameKey] ~= nil and en[pal.nameKey] ~= nil, `Missing VI/EN localization for palette {pal.id}`)
+end
+
+-- 9g. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
 local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
+assert(string.find(modelBuildersSrc, "SightAnchor", 1, true) ~= nil, "WeaponModels must expose SightAnchor")
+assert(string.find(modelBuildersSrc, "EjectPort", 1, true) ~= nil, "WeaponModels must expose EjectPort")
+assert(string.find(modelBuildersSrc, "AnimCharm", 1, true) ~= nil, "WeaponModels must expose AnimCharm pendulum group")
 for _, w in allWeapons do
 	assert(string.find(modelBuildersSrc, w.id, 1, true) ~= nil, `Weapon ID {w.id} missing from WeaponModels/WeaponModelSpecs`)
 end
@@ -461,7 +540,7 @@ end
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 50, `Expected >= 50 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 55, `Expected >= 55 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -489,6 +568,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-5 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas (18 Regular + 7 Big + 2 Exp + Spleef + PvE Holo-Tower), {#TowerConfig.Waves} PvE Tower waves, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#PartyMath.ANIMATION_STATES} anim states, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#luauFiles} strict modules verified.`
+	`RISEVALS Wave-6 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas, {#TowerConfig.Waves} PvE Tower waves, {#BallisticsConfig.KeybindActions} custom keybinds, {#BallisticsConfig.KillSounds} kill sounds, {#BallisticsConfig.ColorblindPalettes} colorblind palettes, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#luauFiles} strict modules verified.`
 )
 process.exit(0)

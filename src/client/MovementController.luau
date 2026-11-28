@@ -15,6 +15,7 @@ local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
@@ -377,10 +378,10 @@ function MovementController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
+		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
 			MovementController.TrySlide()
 		elseif input.KeyCode == Enum.KeyCode.Space then
 			local now = os.clock()
@@ -524,7 +525,9 @@ function MovementController.Start()
 		else
 			ShakeIntensity = 0
 		end
-		hum.CameraOffset = Vector3.new(shakeX, CameraDipOffset + shakeY, 0)
+		local tpOffsetX = if ViewmodelController.IsThirdPerson() then 2.15 else 0
+		local tpOffsetY = if ViewmodelController.IsThirdPerson() then 0.72 else 0
+		hum.CameraOffset = Vector3.new(shakeX + tpOffsetX, CameraDipOffset + shakeY + tpOffsetY, 0)
 
 		TargetFovOffset += (0 - TargetFovOffset) * math.min(1, dt * 6)
 		local goalFov = if IsAds then AdsFov else (BaseFov + TargetFovOffset)

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
@@ -504,6 +505,36 @@ function ShopService.Start()
 			profile.settings.easySlide = value
 		elseif key == "cameraShake" and typeof(value) == "boolean" then
 			profile.settings.cameraShake = value
+		elseif key == "aimAssistStrength" and isFiniteNumber(value) then
+			profile.settings.aimAssistStrength = math.clamp(math.floor(value :: number), 0, 100)
+		elseif key == "mobileAutoShoot" and typeof(value) == "boolean" then
+			profile.settings.mobileAutoShoot = value
+		elseif key == "adsMode" and (value == "Hold" or value == "Toggle") then
+			profile.settings.adsMode = value
+		elseif key == "invertY" and typeof(value) == "boolean" then
+			profile.settings.invertY = value
+		elseif key == "autoReload" and typeof(value) == "boolean" then
+			profile.settings.autoReload = value
+		elseif key == "damageNumberStyle" and (value == "Pop" or value == "Stack") then
+			profile.settings.damageNumberStyle = value
+		elseif key == "killSound" and typeof(value) == "string" and BallisticsConfig.KillSoundById[value] ~= nil then
+			profile.settings.killSound = value
+		elseif key == "colorblindMode" and typeof(value) == "string" and BallisticsConfig.PaletteById[value] ~= nil then
+			profile.settings.colorblindMode = value
+		elseif key == "keybind" and typeof(value) == "table" then
+			local req = value :: { [string]: unknown }
+			if typeof(req.action) == "string" and typeof(req.key) == "string" then
+				local nextMap, ok = BallisticsConfig.ApplyKeybindRemap(profile.settings.keybinds, req.action, req.key)
+				if ok then
+					profile.settings.keybinds = nextMap
+				else
+					return
+				end
+			else
+				return
+			end
+		elseif key == "resetKeybinds" then
+			profile.settings.keybinds = BallisticsConfig.CloneDefaultKeybinds()
 		else
 			return
 		end

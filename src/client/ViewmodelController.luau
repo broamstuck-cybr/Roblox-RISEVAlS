@@ -10,29 +10,118 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 
+local VFXController = require(script.Parent.VFXController)
 local ViewmodelAnimator = require(script.Parent.ViewmodelAnimator)
+
+type StackedDmgRecord = {
+	anchor: Part,
+	label: TextLabel,
+	accum: number,
+	pos: Vector3,
+	expiresAt: number,
+	token: number,
+}
 
 local ViewmodelController = {}
 
 local LocalPlayer = Players.LocalPlayer
 local CurrentModel: Model? = nil
+local CurrentSightAnchorOffset: Vector3? = nil
 local CurrentWeaponId = "akv_pulse"
 local CurrentSkinId = "default_sport"
 local CurrentWrapId = "none"
 local CurrentCharmId = "none"
 local CamRecoilEnabled = true
-local CamRecoilTarget = 0
-local CamRecoilCurrent = 0
+local CamRecoilPitchTarget = 0
+local CamRecoilPitchCurrent = 0
+local CamRecoilYawTarget = 0
+local CamRecoilYawCurrent = 0
+local CamRecoilRecoveryRate = 12.0
 local CamRollCurrent = 0
 local IsAds = false
 local IsSlidingNow = false
 local BowChargeRatio = 0
 local IsSpinningUp = false
+local ThirdPersonActive = false
+local IsRankedMode = false
+local InvertYEnabled = false
+local DamageNumberStyle = "Pop"
+local CurrentKillSound = "classic_ding"
+local CurrentColorblindMode = "Default"
+local StackRecord: StackedDmgRecord? = nil
+local StackToken = 0
 local Started = false
+
+local function applyCameraPerspective()
+	if ThirdPersonActive and BallisticsConfig.IsThirdPersonAllowed(IsRankedMode) then
+		LocalPlayer.CameraMode = Enum.CameraMode.Classic
+		LocalPlayer.CameraMinZoomDistance = 8.0
+		LocalPlayer.CameraMaxZoomDistance = 10.0
+		if CurrentModel ~= nil then
+			CurrentModel.Parent = nil
+		end
+	else
+		ThirdPersonActive = false
+		LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+		LocalPlayer.CameraMinZoomDistance = 0.5
+		LocalPlayer.CameraMaxZoomDistance = 0.5
+		local cam = Workspace.CurrentCamera
+		if CurrentModel ~= nil and cam ~= nil then
+			CurrentModel.Parent = cam
+		end
+	end
+end
+
+function ViewmodelController.IsThirdPerson(): boolean
+	return ThirdPersonActive and BallisticsConfig.IsThirdPersonAllowed(IsRankedMode)
+end
+
+function ViewmodelController.SetRankedMode(isRanked: boolean)
+	IsRankedMode = isRanked
+	if not BallisticsConfig.IsThirdPersonAllowed(isRanked) and ThirdPersonActive then
+		ThirdPersonActive = false
+		applyCameraPerspective()
+	end
+end
+
+function ViewmodelController.ToggleThirdPerson(): (boolean, boolean)
+	if not BallisticsConfig.IsThirdPersonAllowed(IsRankedMode) then
+		ThirdPersonActive = false
+		applyCameraPerspective()
+		return false, true
+	end
+	ThirdPersonActive = not ThirdPersonActive
+	applyCameraPerspective()
+	AudioFX.Play("UiClick", nil, 0.65)
+	return ThirdPersonActive, false
+end
+
+function ViewmodelController.SetInvertY(enabled: boolean)
+	InvertYEnabled = enabled
+end
+
+function ViewmodelController.SetDamageNumberStyle(style: string)
+	if style == "Stack" or style == "Pop" then
+		DamageNumberStyle = style
+	end
+end
+
+function ViewmodelController.SetKillSound(soundId: string)
+	if BallisticsConfig.KillSoundById[soundId] ~= nil then
+		CurrentKillSound = soundId
+	end
+end
+
+function ViewmodelController.SetColorblindMode(mode: string)
+	if BallisticsConfig.PaletteById[mode] ~= nil then
+		CurrentColorblindMode = mode
+	end
+end
 
 function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: string?, charmId: string?)
 	CurrentWeaponId = weaponId
@@ -59,7 +148,8 @@ function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: st
 		then Color3.fromRGB(def.accentColor[1], def.accentColor[2], def.accentColor[3])
 		else Color3.fromRGB(0, 229, 255)
 	WeaponModels.AttachFirstPersonArms(model, accent)
-	model.Parent = cam
+	CurrentSightAnchorOffset = WeaponModels.GetSightAnchorOffset(model).Position
+	model.Parent = if ViewmodelController.IsThirdPerson() then nil else cam
 	CurrentModel = model
 	ViewmodelAnimator.TriggerEquip(weaponId)
 	AudioFX.Play("Equip", nil, 0.75)
@@ -109,11 +199,39 @@ function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
 	CamRecoilEnabled = enabled
 end
 
-function ViewmodelController.KickRecoil(amount: number)
+function ViewmodelController.KickRecoil(amount: number, pitchDeg: number?, yawDeg: number?, recoveryRate: number?)
 	ViewmodelAnimator.TriggerFire(CurrentWeaponId, amount)
 	if CamRecoilEnabled then
-		CamRecoilTarget = math.min(0.06, CamRecoilTarget + amount * 0.0085)
+		local pRad = if pitchDeg ~= nil then math.rad(pitchDeg) else (amount * 0.0085)
+		local yRad = if yawDeg ~= nil then math.rad(yawDeg) else 0
+		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + pRad, -0.02, 0.14)
+		CamRecoilYawTarget = math.clamp(CamRecoilYawTarget + yRad, -0.07, 0.07)
+		CamRecoilRecoveryRate = recoveryRate or 12.0
 	end
+end
+
+function ViewmodelController.EjectShellCasing(accentRgb: { number })
+	if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
+		return
+	end
+	local ejectCf = WeaponModels.GetEjectPortWorldCFrame(CurrentModel)
+	if ejectCf ~= nil then
+		VFXController.SpawnShellCasing(ejectCf, accentRgb)
+	end
+end
+
+function ViewmodelController.GetMuzzleWorldPosition(): Vector3?
+	if CurrentModel ~= nil and not ViewmodelController.IsThirdPerson() then
+		local pos = WeaponModels.GetMuzzleWorldPosition(CurrentModel)
+		if pos ~= nil then
+			return pos
+		end
+	end
+	local cam = Workspace.CurrentCamera
+	if cam ~= nil then
+		return cam.CFrame.Position + cam.CFrame.RightVector * 0.6 - cam.CFrame.UpVector * 0.4 + cam.CFrame.LookVector * 1.4
+	end
+	return nil
 end
 
 function ViewmodelController.PlayReloadAnim(duration: number)
@@ -133,6 +251,44 @@ function ViewmodelController.SpawnDamageNumber(
 	isSpecial: boolean
 )
 	local rounded = math.floor(damage + 0.5)
+	local pal = BallisticsConfig.GetPalette(CurrentColorblindMode)
+	local hsCol = Color3.fromRGB(pal.headshotRgb[1], pal.headshotRgb[2], pal.headshotRgb[3])
+	local enemyCol = Color3.fromRGB(pal.enemyRgb[1], pal.enemyRgb[2], pal.enemyRgb[3])
+	local accentCol = Color3.fromRGB(pal.allyRgb[1], pal.allyRgb[2], pal.allyRgb[3])
+
+	local textColor = if isBackstab
+		then enemyCol
+		elseif isHeadshot then hsCol
+		elseif isSpecial then accentCol
+		else Color3.fromRGB(244, 247, 252)
+
+	-- Stack Mode: accumulate rapid consecutive damage into a single crisp rolling counter!
+	if DamageNumberStyle == "Stack" and rounded > 0 and not isSpecial then
+		local now = os.clock()
+		local rec = StackRecord
+		if rec ~= nil and rec.anchor.Parent ~= nil and now < rec.expiresAt and (rec.pos - worldPos).Magnitude <= 9.0 then
+			rec.accum += rounded
+			rec.pos = worldPos
+			rec.expiresAt = now + 1.15
+			StackToken += 1
+			local myTok = StackToken
+			rec.token = myTok
+			rec.anchor.Position = worldPos + Vector3.new(0, 1.4, 0)
+			rec.label.Text = if isHeadshot or isBackstab then `-{rec.accum}!` else `-{rec.accum}`
+			rec.label.TextColor3 = textColor
+			task.delay(1.18, function()
+				local cur = StackRecord
+				if cur ~= nil and cur.token == myTok then
+					if cur.anchor.Parent ~= nil then
+						cur.anchor:Destroy()
+					end
+					StackRecord = nil
+				end
+			end)
+			return
+		end
+	end
+
 	local anchor = Instance.new("Part")
 	anchor.Name = "HoloDmgPop"
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
@@ -145,7 +301,7 @@ function ViewmodelController.SpawnDamageNumber(
 	anchor.Parent = Workspace
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(78, 30)
+	bb.Size = UDim2.fromOffset(82, 32)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.MaxDistance = 240
@@ -160,28 +316,46 @@ function ViewmodelController.SpawnDamageNumber(
 		then "BLK"
 		elseif isHeadshot or isBackstab then `-{rounded}!`
 		else `-{rounded}`
-	lbl.TextColor3 = if isBackstab
-		then Color3.fromRGB(255, 84, 68)
-		elseif isHeadshot then Color3.fromRGB(255, 196, 36)
-		elseif isSpecial then Color3.fromRGB(0, 229, 255)
-		else Color3.fromRGB(244, 247, 252)
+	lbl.TextColor3 = textColor
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(10, 14, 22)
 	stroke.Thickness = 2
 	stroke.Parent = lbl
 	lbl.Parent = bb
 
-	local rise = TweenService:Create(
-		anchor,
-		TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
-	)
-	rise:Play()
-	Debris:AddItem(anchor, 0.62)
+	if DamageNumberStyle == "Stack" and rounded > 0 and not isSpecial then
+		StackToken += 1
+		local myTok = StackToken
+		StackRecord = {
+			anchor = anchor,
+			label = lbl,
+			accum = rounded,
+			pos = worldPos,
+			expiresAt = os.clock() + 1.15,
+			token = myTok,
+		}
+		task.delay(1.18, function()
+			local cur = StackRecord
+			if cur ~= nil and cur.token == myTok then
+				if cur.anchor.Parent ~= nil then
+					cur.anchor:Destroy()
+				end
+				StackRecord = nil
+			end
+		end)
+	else
+		local rise = TweenService:Create(
+			anchor,
+			TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = anchor.Position + Vector3.new(0, 2.6, 0) }
+		)
+		rise:Play()
+		Debris:AddItem(anchor, 0.62)
+	end
 end
 
 function ViewmodelController.PulseMuzzleLight(accentRgb: { number })
-	if CurrentModel == nil then
+	if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
 		return
 	end
 	local muzzle = CurrentModel:FindFirstChild("Muzzle")
@@ -218,19 +392,9 @@ local function spawnBeamSegment(startPos: Vector3, endPos: Vector3, color: Color
 end
 
 function ViewmodelController.SpawnTracer(endPos: Vector3, accentRgb: { number }, thickness: number?)
-	local cam = Workspace.CurrentCamera
-	if cam == nil then
+	local startPos = ViewmodelController.GetMuzzleWorldPosition()
+	if startPos == nil then
 		return
-	end
-	local startPos = cam.CFrame.Position
-		+ cam.CFrame.RightVector * 0.65
-		- cam.CFrame.UpVector * 0.45
-		+ cam.CFrame.LookVector * 1.4
-	if CurrentModel ~= nil then
-		local mPos = WeaponModels.GetMuzzleWorldPosition(CurrentModel)
-		if mPos ~= nil then
-			startPos = mPos
-		end
 	end
 	local col = Color3.fromRGB(accentRgb[1], accentRgb[2], accentRgb[3])
 	spawnBeamSegment(startPos, endPos, col, thickness or 0.08, 0.08)
@@ -249,7 +413,7 @@ function ViewmodelController.PlayHitFeedbackSound(isHeadshot: boolean, isBacksta
 	elseif isBackstab then
 		AudioFX.Play("Backstab")
 	elseif eliminated then
-		AudioFX.Play("Elimination")
+		AudioFX.PlayKillSound(CurrentKillSound)
 	elseif isHeadshot then
 		AudioFX.Play("Headshot")
 	else
@@ -323,7 +487,37 @@ function ViewmodelController.Start()
 
 	RunService.RenderStepped:Connect(function(dt: number)
 		local cam = Workspace.CurrentCamera
-		if cam == nil or CurrentModel == nil then
+		if cam == nil then
+			return
+		end
+
+		local delta = UserInputService:GetMouseDelta()
+		-- Pro Setting: Invert Y-Axis pitch compensation
+		if InvertYEnabled and math.abs(delta.Y) > 0.01 then
+			local invertRad = delta.Y * 0.0052 * UserInputService.MouseDeltaSensitivity
+			cam.CFrame = cam.CFrame * CFrame.Angles(invertRad, 0, 0)
+		end
+
+		-- Smooth 2-Axis Camera Recoil Pattern + Recovery Spring
+		local prevCamPitch = CamRecoilPitchCurrent
+		local prevCamYaw = CamRecoilYawCurrent
+		local nextPitchTarget, nextYawTarget = BallisticsConfig.StepRecoilRecovery(
+			CamRecoilPitchTarget,
+			CamRecoilYawTarget,
+			CamRecoilRecoveryRate,
+			dt
+		)
+		CamRecoilPitchTarget = nextPitchTarget
+		CamRecoilYawTarget = nextYawTarget
+		CamRecoilPitchCurrent += (CamRecoilPitchTarget - CamRecoilPitchCurrent) * math.min(1, dt * 24)
+		CamRecoilYawCurrent += (CamRecoilYawTarget - CamRecoilYawCurrent) * math.min(1, dt * 24)
+		local deltaPitch = CamRecoilPitchCurrent - prevCamPitch
+		local deltaYaw = CamRecoilYawCurrent - prevCamYaw
+
+		if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
+			if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 then
+				cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, 0)
+			end
 			return
 		end
 
@@ -335,7 +529,6 @@ function ViewmodelController.Start()
 			else 0
 		local grounded = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
 
-		local delta = UserInputService:GetMouseDelta()
 		local anim = ViewmodelAnimator.Step({
 			dt = dt,
 			moveSpeed = speed,
@@ -347,20 +540,15 @@ function ViewmodelController.Start()
 			bowCharge = BowChargeRatio,
 			isSpinningUp = IsSpinningUp,
 			weaponId = CurrentWeaponId,
+			sightAnchorOffset = CurrentSightAnchorOffset,
 		})
-
-		-- Smooth differential camera recoil kick + subtle tactical slide roll
-		local prevCamPitch = CamRecoilCurrent
-		CamRecoilTarget += (0 - CamRecoilTarget) * math.min(1, dt * 11)
-		CamRecoilCurrent += (CamRecoilTarget - CamRecoilCurrent) * math.min(1, dt * 24)
-		local deltaPitch = CamRecoilCurrent - prevCamPitch
 
 		local prevRoll = CamRollCurrent
 		CamRollCurrent += (anim.cameraRollRad - CamRollCurrent) * math.min(1, dt * 14)
 		local deltaRoll = CamRollCurrent - prevRoll
 
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, deltaRoll)
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
 		end
 
 		local targetCf = cam.CFrame * anim.rootOffset

@@ -7,12 +7,16 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
+local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
 export type ProfileLike = {
@@ -42,12 +46,15 @@ local LastFireAt = 0
 local EquipReadyAt = 0
 local ReloadingUntil = 0
 local ShotBloom = 0
+local ConsecutiveShots = 0
+local LastShotRecoilAt = 0
 local BurstBusy = false
 local CookStartedAt: number? = nil
 local BowChargeStart: number? = nil
 local SpinupStart: number? = nil
 local AbilityReadyAt: { [string]: number } = {}
 local OnStateChanged: (() -> ())? = nil
+local OnRankedLockNotice: (() -> ())? = nil
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local Started = false
 
@@ -59,6 +66,10 @@ end
 
 function WeaponController.SetStateListener(fn: () -> ())
 	OnStateChanged = fn
+end
+
+function WeaponController.SetRankedLockNoticeListener(fn: () -> ())
+	OnRankedLockNotice = fn
 end
 
 function WeaponController.GetActiveSlot(): WeaponConfig.WeaponSlot
@@ -165,6 +176,7 @@ function WeaponController.SetMatchOverride(
 	ForcedWeaponId = forcedWeaponId
 	OverrideLoadout = overrideLoadout
 	IsRankedMatch = isRanked == true
+	ViewmodelController.SetRankedMode(IsRankedMatch)
 	CooldownMult = cooldownMultiplier or 1.0
 	if changed then
 		IsAds = false
@@ -208,6 +220,11 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
 	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
+	ViewmodelController.SetInvertY(newProfile.settings.invertY == true)
+	ViewmodelController.SetDamageNumberStyle(newProfile.settings.damageNumberStyle or "Pop")
+	ViewmodelController.SetKillSound(newProfile.settings.killSound or "classic_ding")
+	ViewmodelController.SetColorblindMode(newProfile.settings.colorblindMode or "Default")
+	KeybindController.SyncFromSettings(newProfile.settings.keybinds)
 	applyAimSensitivity()
 
 	if
@@ -319,30 +336,71 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 		timestamp = Workspace:GetServerTimeNow(),
 	})
 
-	ViewmodelController.KickRecoil(def.recoilKick)
+	local nowShot = os.clock()
+	if (nowShot - LastShotRecoilAt) > 0.38 then
+		ConsecutiveShots = 0
+	end
+	ConsecutiveShots += 1
+	LastShotRecoilAt = nowShot
+
+	local pitchDeg, yawDeg, recRate = BallisticsConfig.SampleRecoilKick(def.id, def.fireMode, ConsecutiveShots, IsAds)
+	ViewmodelController.KickRecoil(def.recoilKick, pitchDeg, yawDeg, recRate)
 	ShotBloom = math.min(14, ShotBloom + def.recoilKick * 2.2)
 	ViewmodelController.PlayWeaponSound(def.soundCategory)
 	MovementController.AddCameraShake(math.min(0.55, def.recoilKick * 0.14))
 
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
-	local visualRays = if def.fireMode == "Shotgun" then 4 else 1
-	local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
-	for i = 1, visualRays do
-		local rayDir = dir
-		if i > 1 and spreadRad > 0 then
-			local rx = (math.random() - 0.5) * 1.4 * spreadRad
-			local ry = (math.random() - 0.5) * 1.4 * spreadRad
-			rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+	-- Low-Ammo Magazine Click Warning (<= 25% mag remaining)
+	if not isInfinite and box ~= nil then
+		local isLow, urgency = BallisticsConfig.IsLowAmmoShot(box.mag, def.magSize)
+		if isLow then
+			AudioFX.PlayWithPitch("LowAmmoClick", 1.35 + urgency * 0.55, nil, 0.8)
 		end
-		local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
-		local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
-		local thick = if def.fireMode == "Beam" or def.fireMode == "Stream" then 0.12 else 0.08
-		ViewmodelController.SpawnTracer(endPos, def.accentColor, thick)
 	end
 
-	if not isInfinite and box ~= nil and box.mag == 0 and def.fireMode ~= "Gunblade" then
+	-- 3D Energy Shell Casing Ejection on cartridge/energy firearms
+	local ejectsShell = def.fireMode == "Auto"
+		or def.fireMode == "Burst"
+		or def.fireMode == "Semi"
+		or def.fireMode == "Shotgun"
+		or def.fireMode == "SpinupAuto"
+		or def.fireMode == "Gunblade"
+	if ejectsShell then
+		ViewmodelController.EjectShellCasing(def.accentColor)
+	end
+
+	-- Visible Synchronized Client Ballistic Projectiles OR Hitscan Tracer + Impact Decals
+	local muzzlePos = ViewmodelController.GetMuzzleWorldPosition() or origin
+	local spawnedProj = VFXController.SpawnBallisticProjectile(def.id, muzzlePos, dir, def.accentColor, chargeRatio)
+	if spawnedProj then
+		ViewmodelController.PulseMuzzleLight(def.accentColor)
+	else
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+		local visualRays = if def.fireMode == "Shotgun" then 4 else 1
+		local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
+		for i = 1, visualRays do
+			local rayDir = dir
+			if i > 1 and spreadRad > 0 then
+				local rx = (math.random() - 0.5) * 1.4 * spreadRad
+				local ry = (math.random() - 0.5) * 1.4 * spreadRad
+				rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+			end
+			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
+			local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
+			local thick = if def.fireMode == "Beam" or def.fireMode == "Stream" then 0.12 else 0.08
+			ViewmodelController.SpawnTracer(endPos, def.accentColor, thick)
+			if hit ~= nil then
+				local hitModel = hit.Instance:FindFirstAncestorOfClass("Model")
+				if hitModel == nil or hitModel:FindFirstChildOfClass("Humanoid") == nil then
+					VFXController.SpawnImpactDecal(hit.Position, hit.Normal, def.id == "chroma_marker", def.accentColor)
+				end
+			end
+		end
+	end
+
+	local autoReloadEnabled = if Profile ~= nil then (Profile.settings.autoReload ~= false) else true
+	if autoReloadEnabled and not isInfinite and box ~= nil and box.mag == 0 and def.fireMode ~= "Gunblade" then
 		WeaponController.Reload()
 	end
 	notifyChanged()
@@ -636,36 +694,46 @@ function WeaponController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(true)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			WeaponController.ToggleAds(true)
-		elseif input.KeyCode == Enum.KeyCode.One then
+			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
+			if adsMode == "Toggle" then
+				WeaponController.ToggleAds(nil)
+			else
+				WeaponController.ToggleAds(true)
+			end
+		elseif KeybindController.Matches("Slot1", input.KeyCode) then
 			WeaponController.EquipSlot("Primary")
-		elseif input.KeyCode == Enum.KeyCode.Two then
+		elseif KeybindController.Matches("Slot2", input.KeyCode) then
 			WeaponController.EquipSlot("Secondary")
-		elseif input.KeyCode == Enum.KeyCode.Three then
+		elseif KeybindController.Matches("Slot3", input.KeyCode) then
 			WeaponController.EquipSlot("Melee")
-		elseif input.KeyCode == Enum.KeyCode.Four then
+		elseif KeybindController.Matches("Slot4", input.KeyCode) then
 			WeaponController.EquipSlot("Utility")
-		elseif input.KeyCode == Enum.KeyCode.R then
+		elseif KeybindController.Matches("Reload", input.KeyCode) then
 			WeaponController.Reload()
-		elseif input.KeyCode == Enum.KeyCode.F then
+		elseif KeybindController.Matches("QuickMelee", input.KeyCode) then
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				Remotes.Get("MeleeAction"):FireServer({ mode = "Slash", direction = cam.CFrame.LookVector })
 				ViewmodelController.PlayMeleeSwing()
 				ViewmodelController.PlayWeaponSound("MeleeSlash")
 			end
-		elseif input.KeyCode == Enum.KeyCode.Q then
+		elseif KeybindController.Matches("Ability", input.KeyCode) then
 			WeaponController.UseAbility()
-		elseif input.KeyCode == Enum.KeyCode.G then
+		elseif KeybindController.Matches("Inspect", input.KeyCode) then
 			ViewmodelController.TriggerInspect()
-		elseif input.KeyCode == Enum.KeyCode.E then
+		elseif KeybindController.Matches("Emote", input.KeyCode) then
 			Remotes.Get("TriggerEmote"):FireServer()
+		elseif KeybindController.Matches("ToggleThirdPerson", input.KeyCode) then
+			local _, blocked = ViewmodelController.ToggleThirdPerson()
+			if blocked and OnRankedLockNotice ~= nil then
+				OnRankedLockNotice()
+			end
 		end
 	end)
 
@@ -673,9 +741,12 @@ function WeaponController.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(false)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			local def = WeaponController.GetEquippedDef()
-			if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
-				WeaponController.ToggleAds(false)
+			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
+			if adsMode == "Hold" then
+				local def = WeaponController.GetEquippedDef()
+				if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
+					WeaponController.ToggleAds(false)
+				end
 			end
 		end
 	end)
@@ -699,6 +770,44 @@ function WeaponController.Start()
 		end
 		ViewmodelController.SetSpinup(SpinupStart ~= nil and def.fireMode == "SpinupAuto")
 
+		-- Mobile / Controller Aim Assist (0-100%, automatically halved in Ranked!)
+		local assistPct = if Profile ~= nil then (Profile.settings.aimAssistStrength or 50) else 50
+		local effAssist = BallisticsConfig.ComputeEffectiveAimAssist(assistPct, IsRankedMatch)
+		if (IsMobile or UserInputService.GamepadEnabled) and effAssist > 0.01 then
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				local camPos = cam.CFrame.Position
+				local camLook = cam.CFrame.LookVector
+				local minDot = math.cos(math.rad(8.5))
+				local bestDir: Vector3? = nil
+				local bestDot = minDot
+				for _, pl in Players:GetPlayers() do
+					if pl ~= LocalPlayer and pl.Character ~= nil then
+						local tHum = pl.Character:FindFirstChildOfClass("Humanoid")
+						local tHrp = pl.Character:FindFirstChild("HumanoidRootPart")
+						if tHum ~= nil and tHum.Health > 0 and tHrp ~= nil and tHrp:IsA("BasePart") then
+							local toTarget = tHrp.Position - camPos
+							local dist = toTarget.Magnitude
+							if dist > 2 and dist <= 115 then
+								local u = toTarget / dist
+								local d = camLook:Dot(u)
+								if d > bestDot then
+									bestDot = d
+									bestDir = u
+								end
+							end
+						end
+					end
+				end
+				if bestDir ~= nil then
+					local pullAlpha = math.clamp(effAssist * dt * 6.5, 0, 0.25)
+					local targetCf = CFrame.lookAt(camPos, camPos + bestDir)
+					cam.CFrame = cam.CFrame:Lerp(targetCf, pullAlpha)
+				end
+			end
+		end
+
+		local autoShootToggle = if Profile ~= nil then (Profile.settings.mobileAutoShoot ~= false) else true
 		if FiringHeld then
 			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
 				WeaponController.FireOnce(0, 1.0)
@@ -707,8 +816,8 @@ function WeaponController.Start()
 					WeaponController.FireOnce(0, 1.0)
 				end
 			end
-		elseif IsMobile and CombatMath.IsMobileAutoShootAllowed(def) then
-			-- Strict Ranked ruleset uses slower/tighter auto-shoot range
+		elseif BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(def), autoShootToggle, IsMobile) then
+			-- Strict Ranked ruleset uses tighter auto-shoot range; Sniper/Bow/Crossbow/Melee/Utility strictly OFF!
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				local rp = RaycastParams.new()

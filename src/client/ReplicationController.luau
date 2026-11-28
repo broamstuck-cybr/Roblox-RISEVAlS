@@ -11,6 +11,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 
+local VFXController = require(script.Parent.VFXController)
+
 type RemoteVisualState = {
 	userId: number,
 	weaponId: string,
@@ -318,13 +320,25 @@ function ReplicationController.Start()
 						startPos = mPos
 					end
 				end
-				spawnNeonBeam(startPos, ev.endPos :: Vector3, col, 0.08, 0.075)
+				local endPos = ev.endPos :: Vector3
+				local wid = if typeof(ev.weaponId) == "string" then ev.weaponId else ""
+				local charge = if typeof(ev.chargeRatio) == "number" then ev.chargeRatio else 1.0
+				local rgbList: { number } = if typeof(ev.color) == "table" then (ev.color :: { number }) else { 0, 229, 255 }
+				local spawnedProj = if wid ~= "" and (endPos - startPos).Magnitude > 0.2
+					then VFXController.SpawnBallisticProjectile(wid, startPos, (endPos - startPos).Unit, rgbList, charge)
+					else false
+				if not spawnedProj then
+					spawnNeonBeam(startPos, endPos, col, 0.08, 0.075)
+				end
+				VFXController.CheckBulletWhiz(startPos, endPos)
 			end
 		elseif kind == "SurfaceImpact" and typeof(ev.pos) == "Vector3" and typeof(ev.normal) == "Vector3" then
 			local mat = if typeof(ev.materialName) == "string" then ev.materialName else "SmoothPlastic"
 			spawnImpactSparks(ev.pos, ev.normal, mat, col)
+			VFXController.SpawnImpactDecal(ev.pos, ev.normal, false, nil)
 		elseif kind == "PaintSplatter" and typeof(ev.pos) == "Vector3" and typeof(ev.normal) == "Vector3" then
 			spawnPaintSplatter(ev.pos, ev.normal, col)
+			VFXController.SpawnImpactDecal(ev.pos, ev.normal, true, nil)
 		elseif kind == "SlideTrail" and typeof(ev.pos) == "Vector3" then
 			local spark = Instance.new("Part")
 			spark.Name = "SlideFloorSpark"

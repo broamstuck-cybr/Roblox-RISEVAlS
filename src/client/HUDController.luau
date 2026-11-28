@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -20,6 +21,7 @@ local SeasonalThemesConfig = require(Shared:WaitForChild("SeasonalThemesConfig")
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
+local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 local WeaponController = require(script.Parent.WeaponController)
@@ -2009,6 +2011,9 @@ function HUDController.Start()
 		if Profile ~= nil then
 			local prof = Profile
 			Lang = prof.settings.language or "vi"
+			local pal = BallisticsConfig.GetPalette(prof.settings.colorblindMode)
+			scoreALbl.TextColor3 = Color3.fromRGB(pal.allyRgb[1], pal.allyRgb[2], pal.allyRgb[3])
+			scoreBLbl.TextColor3 = Color3.fromRGB(pal.enemyRgb[1], pal.enemyRgb[2], pal.enemyRgb[3])
 			local vipPrefix = if prof.hasVip == true then `[{Localization.T(Lang, "vip_badge")}] ` else ""
 			statsLbl.Text = `{vipPrefix}K:{prof.keys} · C:{prof.coins} · ELO:{prof.rankedElo}`
 			statsLbl.TextColor3 = if prof.hasVip == true then THEME.gold else THEME.fg
@@ -2067,10 +2072,10 @@ function HUDController.Start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
-		if gp then
+		if gp or KeybindController.IsCapturing() then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.B then
+		if KeybindController.Matches("Shop", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			shopModal.Visible = not shopModal.Visible
 			setModal.Visible = false
@@ -2078,12 +2083,12 @@ function HUDController.Start()
 			if shopModal.Visible then
 				rebuildShop()
 			end
-		elseif input.KeyCode == Enum.KeyCode.M then
+		elseif KeybindController.Matches("Settings", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			setModal.Visible = not setModal.Visible
 			shopModal.Visible = false
 			psModal.Visible = false
-		elseif input.KeyCode == Enum.KeyCode.P then
+		elseif KeybindController.Matches("PrivateHost", input.KeyCode) then
 			AudioFX.Play("UiClick")
 			psModal.Visible = not psModal.Visible
 			shopModal.Visible = false
@@ -2091,19 +2096,22 @@ function HUDController.Start()
 			if psModal.Visible then
 				refreshPrivateModal()
 			end
-		elseif input.KeyCode == Enum.KeyCode.Tab then
+		elseif KeybindController.Matches("Scoreboard", input.KeyCode) then
 			rebuildScoreboard()
 			tabModal.Visible = true
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.KeyCode == Enum.KeyCode.Tab then
+		if KeybindController.Matches("Scoreboard", input.KeyCode) then
 			tabModal.Visible = false
 		end
 	end)
 
 	WeaponController.SetStateListener(refreshHud)
+	WeaponController.SetRankedLockNoticeListener(function()
+		showNotice(Localization.T(Lang, "pro_tp_locked_ranked"), THEME.gold)
+	end)
 
 	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then

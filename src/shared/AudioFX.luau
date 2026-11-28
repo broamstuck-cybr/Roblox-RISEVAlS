@@ -54,6 +54,14 @@ export type SoundCategory =
 	| "MatchPoint"
 	| "RankUp"
 	| "Emote"
+	| "BulletWhiz"
+	| "LowAmmoClick"
+	| "ShellBounce"
+	| "KillClassicDing"
+	| "KillCrystalChime"
+	| "KillLaserSnap"
+	| "KillBassThump"
+	| "KillRetroCoin"
 
 type SoundPreset = {
 	id: string,
@@ -117,6 +125,22 @@ local PRESETS: { [SoundCategory]: SoundPreset } = {
 	MatchPoint = { id = "rbxassetid://9114127078", volume = 0.65, basePitch = 0.88, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.5 },
 	RankUp = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.22, minJitter = 0.97, maxJitter = 1.03, lifetimeSec = 1.8 },
 	Emote = { id = "rbxassetid://9119713951", volume = 0.52, basePitch = 1.10, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.4 },
+	BulletWhiz = { id = "rbxassetid://9114488653", volume = 0.36, basePitch = 1.88, minJitter = 0.92, maxJitter = 1.12, lifetimeSec = 0.45 },
+	LowAmmoClick = { id = "rbxassetid://9114488653", volume = 0.34, basePitch = 1.65, minJitter = 0.98, maxJitter = 1.02, lifetimeSec = 0.35 },
+	ShellBounce = { id = "rbxassetid://9114488653", volume = 0.16, basePitch = 2.15, minJitter = 0.90, maxJitter = 1.14, lifetimeSec = 0.35 },
+	KillClassicDing = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.04, minJitter = 0.97, maxJitter = 1.04, lifetimeSec = 1.4 },
+	KillCrystalChime = { id = "rbxassetid://9114127078", volume = 0.68, basePitch = 1.62, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.2 },
+	KillLaserSnap = { id = "rbxassetid://9114127078", volume = 0.64, basePitch = 1.28, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.0 },
+	KillBassThump = { id = "rbxassetid://9125402735", volume = 0.74, basePitch = 0.52, minJitter = 0.95, maxJitter = 1.04, lifetimeSec = 1.3 },
+	KillRetroCoin = { id = "rbxassetid://9119713951", volume = 0.70, basePitch = 1.44, minJitter = 0.98, maxJitter = 1.03, lifetimeSec = 1.2 },
+}
+
+local KILL_SOUND_MAP: { [string]: SoundCategory } = {
+	classic_ding = "KillClassicDing",
+	crystal_chime = "KillCrystalChime",
+	laser_snap = "KillLaserSnap",
+	bass_thump = "KillBassThump",
+	retro_coin = "KillRetroCoin",
 }
 
 local Rng = Random.new()
@@ -144,6 +168,34 @@ function AudioFX.Play(category: SoundCategory, parent: Instance?, volumeScale: n
 	sound:Play()
 	Debris:AddItem(sound, preset.lifetimeSec)
 	return sound
+end
+
+function AudioFX.PlayWithPitch(category: SoundCategory, pitch: number, parent: Instance?, volumeScale: number?): Sound?
+	local preset = PRESETS[category]
+	if preset == nil then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = `SFX_{category}`
+	sound.SoundId = preset.id
+	sound.Volume = preset.volume * (volumeScale or 1.0)
+	sound.PlaybackSpeed = math.clamp(pitch, 0.35, 3.0)
+	sound.RollOffMaxDistance = 120
+	sound.RollOffMinDistance = 10
+	sound.Parent = parent or SoundService
+	sound:Play()
+	Debris:AddItem(sound, preset.lifetimeSec)
+	return sound
+end
+
+function AudioFX.PlayKillSound(killSoundId: string?, volumeScale: number?): Sound?
+	if killSoundId == "mute" then
+		return nil
+	end
+	local cat: SoundCategory = if killSoundId ~= nil and KILL_SOUND_MAP[killSoundId] ~= nil
+		then KILL_SOUND_MAP[killSoundId]
+		else "KillClassicDing"
+	return AudioFX.Play(cat, nil, volumeScale)
 end
 
 function AudioFX.PlayAtPosition(category: SoundCategory, worldPos: Vector3, volumeScale: number?)

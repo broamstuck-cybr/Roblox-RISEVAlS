@@ -1,18 +1,27 @@
 # RISEVALS
 
-Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 custom multi-material 3D weapon models, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
+Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 uniform hero-detail multi-material 3D weapon models, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), full shooting and aiming ballistics parity, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, custom keybinds and pro settings, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
+
+![RISEVALS First-Person Aim / ADS & HUD Showcase](assets/previews/showcase_aim_fpv.png)
+
+![RISEVALS Competitive Arenas & PvE Holo-Tower Showcase](assets/previews/showcase_maps.png)
+
+![RISEVALS Skins & Universal Wraps Showcase](assets/previews/showcase_skins_wraps.png)
+
+![RISEVALS Characters & PvE Holo-Tower Bots Lineup](assets/previews/showcase_characters.png)
 
 ![RISEVALS Arsenal Part 1 — 29 Primaries & Secondaries](assets/previews/weapons_lineup_part1.png)
 
 ![RISEVALS Arsenal Part 2 — 26 Melees & Utilities](assets/previews/weapons_lineup_part2.png)
 
-![RISEVALS Flagship Detail Sheet — Nova-Scepter, Shard-Edge, Vital-Elixir & Rail-X50](assets/previews/weapons_flagship_sheet.png)
+![RISEVALS Wave-6 Hero Sheet — Titan-Gatling, Hybrid-Edge, Cryo-Carbine & Quake-Maul](assets/previews/weapons_flagship_sheet.png)
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [55-Weapon Arsenal](#55-weapon-arsenal)
 - [29 Playable Arenas & Co-Op PvE Holo-Tower](#29-playable-arenas--co-op-pve-holo-tower)
+- [Shooting Ballistics, ADS, Keybinds & Pro Settings](#shooting-ballistics-ads-keybinds--pro-settings)
 - [First-Person Animation, 3rd-Person Replication & Physics](#first-person-animation-3rd-person-replication--physics)
 - [Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes](#ranked-party-global-leaderboards-11-event-themes--10-arcade-modes)
 - [Aim-Trainer, Private Server Pro & Gunfeel](#aim-trainer-private-server-pro--gunfeel)
@@ -33,11 +42,11 @@ Competitive first-person Holo-Sport arena duel and co-op PvE game built for Robl
 
 RISEVALS implements a complete competitive arena FPS and co-op PvE experience across Standard Duels (1v1 Bot, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, 10 Arcade & Limited-Time Modes (TDM, FFA, Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Trouble, Big Head Arena, Budget Duels, RNG Chaos), a 10-Wave Co-Op PvE Holo-Tower boss mode (1-4 players), 11 dynamic Seasonal Event visual/lighting themes, 5-player Online Parties with Instant Rematch and anti-ghosting Spectate, cross-server Top 50 Global Leaderboards, a Lobby Aim-Trainer with free 55-weapon trial, Private Server Pro host controls, and transparent Robux monetization.
 
-The codebase spans 52 `--!strict` Luau modules (`30,953` lines) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 procedural + Blender `.glb` weapons (`< 4,000` triangles each), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
+The codebase spans 55 `--!strict` Luau modules (`34,994` total lines including tests and Blender scripts) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 uniform hero-detail Blender `.glb` weapons (`704-3,316` triangles each, `< 4,000` tris), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
 
 ## 55-Weapon Arsenal
 
-All 55 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, PvE Tower clears, and contracts (4-slot loadout: 17 Primary, 12 Secondary, 11 Melee, 15 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`.
+All 55 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, PvE Tower clears, and contracts (4-slot loadout: 17 Primary, 12 Secondary, 11 Melee, 15 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`. All 55 Blender `.glb` assets share uniform 4-layer hero-detail construction (open-window reflex sights, trigger guards, picatinny rails, charging handles, ejection ports, cooling vents, glowing energy conduits).
 
 ### Primary (17)
 
@@ -163,15 +172,22 @@ All **29 arenas** (18 Regular + 7 Big Maps + 2 Experimental + Spleef LTM + PvE H
 - **10 Escalating Waves & 5 Bloodless Holo-Bot Archetypes:** `holo_scout` (80 HP), `holo_marksman` (110 HP), `holo_aegis` (240 HP, 40% front shield mitigation), Wave-5 Mini-Boss `mini_boss_warden` (650 HP), and Wave-10 **Nexus Overlord Boss** (`1,500 HP`, telegraphed sweeping laser + AoE energy orbs + dedicated Boss Health Bar).
 - **Co-Op Revive & Rewards:** Standing within `8` studs of a downed teammate's Holo-Beacon for `2.5s` revives them at `75 HP`. Full 10-wave clear awards `31 Keys` (incl. `+12` Wave-10 bonus), `420 Coins`, `520 Event Tokens`, and persists `towerBestWave` in `DataService`.
 
+## Shooting Ballistics, ADS, Keybinds & Pro Settings
+
+- **Deterministic Weapon Recoil & Visible Projectiles (`BallisticsConfig.luau`, `VFXController.luau`, `WeaponController.luau`):** 13 weapon-class recoil curves with first-shot precision, alternating horizontal sway, and smooth camera/crosshair recovery springs. Synchronized visible client projectiles render arcs and trails for `arc_bow`, `bolt_xbow`, `nova_rpg`, `chroma_marker`, `prism_rifle`, `kinetic_sling`, `scepter_nova`, `arc_launcher`, and `ember_flare`.
+- **True Sight-Line ADS & Ranked-Locked Third-Person Camera (`ViewmodelController.luau`, `WeaponModels.luau`):** Every weapon exposes an exact `SightAnchor` offset so ADS centers its real holo-optic/scope reticle cleanly on screen center without jitter. Press `V` (remappable) to toggle smooth over-the-shoulder Third-Person Camera in Lobby/Casual/Arcade — strictly locked OFF during Ranked matches (`BallisticsConfig.IsThirdPersonAllowed`).
+- **Tactile Shooting Audio & VFX (`VFXController.luau`, `AudioFX.luau`, `ViewmodelAnimator.luau`):** 3D Energy Shell Casings eject from `EjectPort` with spin and bounce (auto-disabled in Low GFX), ring-buffered persistent Bullet Impact Scorch/Paint Decals (max `40`, 8s auto-fade), Bullet Whiz near-miss audio (`<= 6` studs), ascending metallic Low-Ammo warning clicks (`<= 25%` mag), and damped 2-axis 3D Charm Pendulum Sway (`AnimCharm` around `CharmPivot`).
+- **15 Custom Keybinds & Pro Settings (`KeybindController.luau`, `src/client/UI/ProSettingsUI.luau`, `schemaVersion = 5`):** Full conflict-swapping keybind remapper with "Reset Defaults" across 15 actions (`Slide`, `Reload`, `QuickMelee`, `Ability`, `Inspect`, `Emote`, `ToggleThirdPerson`, `Scoreboard`, `Shop`, `Settings`, `PrivateHost`, `Slot1..Slot4`), plus persistent **Aim Assist Strength (`0-100%`, halved in Ranked)**, **Mobile Auto-Shoot Toggle** (Sniper/Bow/Crossbow/Melee/Utility strictly OFF), **ADS Hold/Toggle**, **Invert Y-Axis**, **Auto-Reload**, **Pop vs. Stack Damage Numbers**, **6 Kill Sounds** (`Classic Ding`, `Crystal Chime`, `Laser Snap`, `Bass Thump`, `Retro Coin`, `Mute`), and **4 Colorblind Team Palettes** (`Default`, `Deuteranopia`, `Protanopia`, `Tritanopia`).
+
 ## First-Person Animation, 3rd-Person Replication & Physics
 
-- **First-Person Articulated Arms & 12-State Animator (`WeaponModels.luau`, `ViewmodelAnimator.luau`):** Analytical 2-bone elbow IK Holo-Sport arms anchored to `LeftGrip`/`RightGrip` with canonical animatable sub-parts (`AnimMag`, `AnimBolt`, `AnimPump`, `AnimCylinder`, `AnimBarrelSpin`, `AnimString`). Drives smooth procedural states across `IdleBreath`, `RunBob`/`SprintTilt`, `SlideCant` (`-26°` roll), weapon-class `EquipDraw`, `FireKick` + moving bolt/pump/cylinder/barrels, multi-stage `Reload` (magazine drop/insert + bolt rack, segmented shotgun shells), `AdsBlend`, `MeleeCombo`, `BowCharge`, `ThrowWindup`, `InspectWeapon` (`G` key), and `JumpLandImpact`.
-- **Full Online 3rd-Person Replication & VFX (`ReplicationService.luau`, `ReplicationController.luau`, `VFXController.luau`):** Online players render every peer's live equipped 3D weapon + Skin + Wrap + Charm via `WeaponModels.BuildWorldModel` (plus stowed `aegis_shield` on torso back), synced enemy bullet tracers/muzzle flashes, surface impact sparks, `chroma_marker` splatters, Slide neon floor trails, Scythe Dash ribbons, Katana Deflect arcs, Grapple-Hook tether beams, Freeze Ray holo-ice, War Horn aura, all 8 bloodless 3D Finishers, all 8 procedural Victory Emotes, and client screen effects (dash speed lines, holo-dazzle fade, frost border, low-HP vignette).
+- **First-Person Articulated Arms & 12-State Animator (`WeaponModels.luau`, `ViewmodelAnimator.luau`):** Analytical 2-bone elbow IK Holo-Sport arms anchored to `LeftGrip`/`RightGrip` with canonical animatable sub-parts (`AnimMag`, `AnimBolt`, `AnimPump`, `AnimCylinder`, `AnimBarrelSpin`, `AnimString`, `AnimCharm`). Drives smooth procedural states across `IdleBreath`, `RunBob`/`SprintTilt`, `SlideCant` (`-26°` roll), weapon-class `EquipDraw`, `FireKick` + moving bolt/pump/cylinder/barrels, multi-stage `Reload`, `AdsBlend`, `MeleeCombo`, `BowCharge`, `ThrowWindup`, `InspectWeapon` (`G` key), and `JumpLandImpact`.
+- **Full Online 3rd-Person Replication & VFX (`ReplicationService.luau`, `ReplicationController.luau`, `VFXController.luau`):** Online players render every peer's live equipped 3D weapon + Skin + Wrap + Charm via `WeaponModels.BuildWorldModel` (plus stowed `aegis_shield` on torso back), synced enemy bullet tracers/projectiles/muzzle flashes, impact sparks/decals, Slide neon floor trails, Scythe Dash ribbons, Katana Deflect arcs, Grapple-Hook tether beams, Freeze Ray holo-ice, War Horn aura, all 8 bloodless 3D Finishers, all 8 procedural Victory Emotes, and client screen effects.
 - **Competitive Movement & Aim Physics (`MovementController.luau`, `WeaponController.luau`, `CombatMath.luau`):** `0.12s` Coyote Time, `0.12s` Jump Input Buffering, momentum-preserving Air-Strafe, true Ramp-Slope Projection Super-Jump, impulse-preserving Blast Jumping (Pulse-Orb, Nova-RPG, Pulse-Satchel), passive Double-Jump on mobility weapons (`pulse_gauntlets`, `grapple_hook`, `arc_bow`, `twin_darts`, `shard_edge`), ADS/Scope sensitivity scaling, dynamic crosshair bloom, and quick-swap cancel timing.
 
 ## Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes
 
-- **Standard & Ranked Duels (`MatchService.luau`, `RankedService.luau`):** `1v1_bot` through `5v5` First-to-5 duels (150 HP, smart Regular/Big map vote, 10s Loadout Pick) plus 20-tier Ranked Competitive (`Bronze I` `0 ELO` through `Archnemesis` `4,000+` / Top 200) with 1 Map Ban + 2 Weapon Bans per team, 50% Aim Assist reduction, max 2 loadout swaps, and Daily ELO Shield below Platinum I.
+- **Standard & Ranked Duels (`MatchService.luau`, `RankedService.luau`):** `1v1_bot` through `5v5` First-to-5 duels (150 HP, smart Regular/Big map vote, 10s Loadout Pick) plus 20-tier Ranked Competitive (`Bronze I` `0 ELO` through `Archnemesis` `4,000+` / Top 200) with 1 Map Ban + 2 Weapon Bans per team, 50% Aim Assist reduction, Third-Person strictly disabled, max 2 loadout swaps, and Daily ELO Shield below Platinum I.
 - **Online Party, Instant Rematch & Live Spectate (`PartyService.luau`, `SpectateController.luau`, `src/client/UI/PartySpectateUI.luau`):** Invite/manage up to 5-player squads that queue together onto the same team, one-click Instant Rematch Vote after duels, and anti-ghosting teammate-only Spectate during active rounds plus Lobby Arena Spectate.
 - **Cross-Server Global Leaderboards (`GlobalLeaderboardService.luau`):** Live Global Top 50 Wins, Win Streaks, and Ranked ELO via `OrderedDataStore` + `MessagingService` (with graceful offline Studio fallback) rendered onto the 3 Lobby Monoliths, plus server-wide alerts on 25+ Win Streaks.
 - **11 Seasonal Event Themes (`EventDirectorService.luau`, `SeasonalThemesConfig.luau`):** Live `Lighting`, `Atmosphere`, `ColorCorrection`, `Bloom`, and ambient mood palettes across `spooky_2024`, `festive_2024`, `april_fools`, `birthday_1st`, `spooky_2025`, `festive_2025`, `valentine_2026`, `lucky_2026`, `summer_2026`, `birthday_2nd`, and `spooky_2026` (selectable via Event rotation or Private Server Pro Host).
@@ -181,12 +197,12 @@ All **29 arenas** (18 Regular + 7 Big Maps + 2 Experimental + Spleef LTM + PvE H
 
 - **Interactive Lobby Aim-Trainer & Free 55-Weapon Trial (`TrainingService.luau`):** Step into the Shooting Range `TrainingZone` to equip and test all 55 weapons for free, or run 30-second `Gridshot`, `Tracking`, or `Headshot` drills tracking Score, Accuracy %, Avg Reaction ms, Combo Streak, live Lobby signboard readouts, and persistent Personal Bests (`aimTrainerPB`). Leaving `TrainingZone` or entering a match/PvE Tower strictly restores the player's real unlocked loadout server-side.
 - **Private Server Pro Host Console (`PrivateServerService.luau`, `P` key / Lobby Console):** Authorized for Private Server owners, Studio test hosts, or VIP hosts inside private servers. Live server-clamped rules include `maxHp` (`50-300`), `gravity` (`35-196.2`), `speedMult` (`0.7-2.0`), `infiniteAmmo`, `instantCooldowns`, `bigHeadMode`, allowlisted `forcedMapId`, allowlisted `forcedMode`, and seasonal theme selection.
-- **Gunfeel Polish, Damage Breakdown & 5 Loadout Presets:** Differential camera recoil kick and spring recovery, directional `DamageTaken` indicator arc, 3D floating damage numbers, post-elimination `DamageBreakdown` card, and 5 Loadout Presets (3 Free + 2 VIP).
+- **Gunfeel Polish, Damage Breakdown & 5 Loadout Presets:** Differential 2-axis camera recoil kick and spring recovery, directional `DamageTaken` indicator arc, 3D floating damage numbers (`Pop` or `Stack`), post-elimination `DamageBreakdown` card, and 5 Loadout Presets (3 Free + 2 VIP).
 
 ## Cosmetics, Season Pass & Robux Monetization
 
-- **Cosmetics & Progression (`SkinsWrapsConfig.luau`, `EventsTasksConfig.luau`):** 24 Skins, 30 Universal Wraps, 12 physical 3D Weapon Charms on `CharmAnchor`, 8 Bloodless Holo-Sport Finishers, 8 Victory Emotes, 30-tier deterministic Season Pass, 7-Day Daily Login Bonus, 8 Beginner Tasks, 3 Daily Tasks, 3 Weekly Contracts, 5 Weapon Mastery milestones, and 6-tier Map Contracts.
-- **Pro HUD & Settings (`HUDController.luau`, `CrosshairCode.luau`, `PartySpectateUI.luau`, `TowerHUD.luau`):** 9-tab Armory/Store/Pass/Career modal, Ranked Ban overlay, Party/Rematch/Spectate panel, PvE Holo-Tower Boss & Revive HUD, Aim-Trainer HUD bar, Private Server Pro modal, interactive Crosshair Editor with shareable `RV1-...` code import/export, live Low-GFX toggle, Dark-Flash toggle, and Device Queue filter.
+- **Cosmetics & Progression (`SkinsWrapsConfig.luau`, `EventsTasksConfig.luau`):** 24 Skins, 30 Universal Wraps, 12 physical 3D Weapon Charms with pendulum physics on `CharmAnchor`, 8 Bloodless Holo-Sport Finishers, 8 Victory Emotes, 30-tier deterministic Season Pass, 7-Day Daily Login Bonus, 8 Beginner Tasks, 3 Daily Tasks, 3 Weekly Contracts, 5 Weapon Mastery milestones, and 6-tier Map Contracts.
+- **Pro HUD & Settings (`HUDController.luau`, `CrosshairCode.luau`, `PartySpectateUI.luau`, `TowerHUD.luau`, `ProSettingsUI.luau`):** 9-tab Armory/Store/Pass/Career modal, Ranked Ban overlay, Party/Rematch/Spectate panel, PvE Holo-Tower Boss & Revive HUD, Pro Settings & Keybind Remapper modal, Aim-Trainer HUD bar, Private Server Pro modal, interactive Crosshair Editor with shareable `RV1-...` code import/export, live Low-GFX toggle, Dark-Flash toggle, and Device Queue filter.
 - **Transparent Robux Catalog (`MonetizationConfig.luau`, `MonetizationService.luau`, `hasPaidRandomItems = false`):**
   - **2 GamePasses:** `vip_pass` (`VIP Holo Pass`, `149 R$`) and `season_pass_premium` (`Season Pass Premium`, `199 R$`).
   - **5 Developer Products:** `gift_vip` (`149 R$`), `gift_season_pass` (`199 R$`), `party_boost_2x` (`29 R$`, 30m 2x Coins/XP server-wide), `streak_shield` (`19 R$`), and `starter_cosmetic_pack` (`49 R$` — fixed bundle: `aegis_gold`, `cobalt_weave`, `neon_circuit`, `crown_streak`; 0 RNG).
@@ -199,14 +215,14 @@ RISEVALS is engineered to pass both Roblox Global and Roblox VNG (Vietnam) polic
 - **Zero Paid Random Items (`hasPaidRandomItems = false`):** No paid lootboxes, crates, capsules, or prize wheels. Every shop item, bundle, and Season Pass tier discloses fixed deterministic contents before purchase.
 - **Zero Pay-to-Win Weapons:** All 55 weapons unlock exclusively via earned Keys.
 - **Bloodless Holo-Sport Visuals (`bloodlessHoloSport = true`):** Eliminations (PvP & PvE) resolve into clean holographic particle dissolves with zero blood or gore.
-- **PolicyService & Fair Input Controls:** `PolicyService:GetPolicyInfoForPlayerAsync` runs on join, Mobile Auto-Shoot is strictly disabled on Snipers, Bows, Crossbows, Glass Cannon, and all Melee/Utility items, and PC / Mobile / Crossplay queues remain separated.
+- **PolicyService & Fair Input Controls:** `PolicyService:GetPolicyInfoForPlayerAsync` runs on join, Mobile Auto-Shoot is strictly disabled on Snipers, Bows, Crossbows, Glass Cannon, and all Melee/Utility items, Aim Assist is halved in Ranked, and PC / Mobile / Crossplay queues remain separated.
 - **100% VI/EN Localization Parity:** Complete Vietnamese and English dictionary parity verified in automated Lune tests.
 
 ## Architecture
 
 - **Pure `--!strict` Service/Controller Bootstrapper:** Single server entrypoint (`src/server/init.server.luau`) and client entrypoint (`src/client/init.client.luau`) statically `require` typed Service and Controller modules with two-phase `Init()` -> `Start()` lifecycles.
 - **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, PvE Tower waves/revives, economy, Private Server rules, and receipt grants server-side (`42/42` active remotes, `0` orphaned handlers).
-- **Data Persistence (`schemaVersion = 4`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, v1/v2/v3->v4 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
+- **Data Persistence (`schemaVersion = 5`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, custom 15-action keybinds and pro settings, seamless v1-v4->v5 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
 
 ## Prerequisites
 
@@ -218,7 +234,7 @@ RISEVALS is engineered to pass both Roblox Global and Roblox VNG (Vietnam) polic
   - `selene` `0.32.0`
 - [Roblox Studio](https://create.roblox.com/) with the Rojo `7.7.1` Studio plugin (or open `risevals.rbxlx` directly)
 - Optional: Node.js / npm (convenience scripts in `package.json`)
-- Optional: Blender `4.0+` / `5.x` (only required to regenerate `.glb` weapon meshes and Cycles preview sheets from `scripts/build_weapons_blender.py`)
+- Optional: Blender `4.0+` / `5.x` + Python Pillow (only required to regenerate `.glb` weapon meshes from `scripts/build_weapons_blender.py` or visual showcase renders from `scripts/render_visual_showcase.py`)
 
 ## Installation
 
@@ -257,10 +273,10 @@ Connect the Rojo `7.7.1` Studio plugin to `localhost:34872`.
 ### Typecheck, Lint, Test & Build
 
 ```bash
-# Run strict Luau type analysis across all 52 modules
+# Run strict Luau type analysis across all 55 modules
 npm run typecheck
 
-# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, 11 themes, 10 arcade modes, VI/EN parity)
+# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, ballistics, 15 keybinds, 6 kill sounds, 4 colorblind palettes)
 npm test
 
 # Rebuild standalone risevals.rbxlx place file
@@ -270,13 +286,17 @@ npm run build
 PATH="$HOME/.rokit/bin:$PATH" selene --config <(printf 'std = "roblox"\n') src/
 ```
 
-### Rebuild 3D Weapon Assets (Optional, Blender)
+### Rebuild 3D Weapon Assets & Visual Showcase (Optional, Blender)
 
 ```bash
-blender --background --python scripts/build_weapons_blender.py
+# Rebuild all 55 hero-detail .glb weapon meshes and weapon lineup sheets
+blender --background --python "$PWD/scripts/build_weapons_blender.py"
+
+# Re-render the 4 visual showcase sheets (Skins/Wraps, 4 Maps, First-Person Aim+HUD, Characters/Bots)
+blender --background --python "$PWD/scripts/render_visual_showcase.py"
 ```
 
-Generates all 55 multi-material `.glb` models in `assets/weapons/` (`316-3,316` triangles each) and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
+Generates all 55 multi-material `.glb` models in `assets/weapons/` (`704-3,316` triangles each) and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
 
 ## Publishing to Roblox
 
@@ -299,7 +319,7 @@ cp .env.example .env
 | :--- | :--- | :--- |
 | `rokit.toml` | Pinned versions of `rojo`, `lune`, `luau-lsp`, `wally`, `selene` | Managed by Rokit |
 | `default.project.json` | Rojo DataModel mount (`Shared`, `Server`, `Client`) and `Future` lighting settings | `RISEVALS` |
-| `src/shared/GameConfig.luau` | `schemaVersion = 4`, duel rules, VNG compliance flags, pro defaults | Built-in |
+| `src/shared/GameConfig.luau` | `schemaVersion = 5`, duel rules, VNG compliance flags, pro settings & keybind defaults | Built-in |
 | `src/shared/MonetizationConfig.luau` | Live GamePass & Developer Product numeric IDs (`productId`) and transparent prices | `0` (safe notice until configured) |
 | `.env.example` (`ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID`, `ROBLOX_API_KEY`) | Local gitignored Open Cloud credentials used by `scripts/publish_roblox.sh` | `0` / empty |
 | `PATH` (`$HOME/.rokit/bin`) | Rokit bin directory for `rojo`, `lune`, `luau-lsp`, `wally`, `selene` | `$HOME/.rokit/bin` |
@@ -322,22 +342,23 @@ cp .env.example .env
 .
 ├── assets/
 │   ├── IMPORT_GUIDE.md
-│   ├── previews/                # Cycles showcase renders (part1, part2, lineup, flagship, akv_pulse)
-│   └── weapons/                 # 55 multi-material .glb weapon models
+│   ├── previews/                # Cycles showcase renders (aim_fpv, maps, skins_wraps, characters, lineups, flagship)
+│   └── weapons/                 # 55 uniform hero-detail multi-material .glb weapon models
 ├── docs/
 │   ├── LOOP_ENGINEERING_AUDIT.md
 │   ├── PUBLISH_AND_ROBUX_GUIDE.md
 │   ├── ROBLOX_TOOLING_AND_PLUGINS.md
 │   └── rivals-bible/            # Design specs, 07_BIG_MAPS_AND_TOWER_SPEC.md, 111-source benchmark & wiki_data_full.json
 ├── scripts/
-│   ├── build_weapons_blender.py # Parametric Blender 55-weapon & preview generator
+│   ├── build_weapons_blender.py # Parametric Blender 55-weapon hero-detail & lineup generator
+│   ├── render_visual_showcase.py# Blender 5.3 + Pillow visual showcase renderer (Skins, Maps, FPV+HUD, Characters)
 │   └── publish_roblox.sh        # Roblox Open Cloud Places API publisher (--dry-run & live)
 ├── src/
-│   ├── client/                  # Bootstrapper, Controllers (HUD, Movement, Replication, Spectate, VFX, Viewmodel, ViewmodelAnimator, Weapon)
-│   │   └── UI/                  # Modular UI panels (PartySpectateUI, TowerHUD)
+│   ├── client/                  # Bootstrapper, Controllers (HUD, Keybind, Movement, Replication, Spectate, VFX, Viewmodel, ViewmodelAnimator, Weapon)
+│   │   └── UI/                  # Modular UI panels (PartySpectateUI, ProSettingsUI, TowerHUD)
 │   ├── server/                  # Bootstrapper & 16 Services (Arcade, Combat, Data, EventDirector, GlobalLeaderboard, Match, Monetization, Party, PrivateServer, Ranked, Replication, Rollback, Shop, Tower, Training, World)
 │   │   └── Maps/                # Modular 4-layer map builders (ArchKit, MapsCore5, MapsEasy, MapsMedium, MapsHard, MapsBigAndExp, MapHoloTower)
-│   └── shared/                  # Configs (Weapon, Map, Ranked, Monetization, SeasonalThemes, SkinsWraps, EventsTasks, Tower, Game), CombatMath, CrosshairCode, PartyMath, WeaponModels/Specs
+│   └── shared/                  # Configs (Ballistics, Weapon, Map, Ranked, Monetization, SeasonalThemes, SkinsWraps, EventsTasks, Tower, Game), CombatMath, CrosshairCode, PartyMath, WeaponModels/Specs
 ├── tests/
 │   └── run_tests.luau           # Headless Lune verification suite
 ├── default.project.json
