@@ -521,6 +521,10 @@ function ShopService.Start()
 			profile.settings.killSound = value
 		elseif key == "colorblindMode" and typeof(value) == "string" and BallisticsConfig.PaletteById[value] ~= nil then
 			profile.settings.colorblindMode = value
+		elseif key == "reducedMotion" and typeof(value) == "boolean" then
+			profile.settings.reducedMotion = value
+		elseif key == "killcamEnabled" and typeof(value) == "boolean" then
+			profile.settings.killcamEnabled = value
 		elseif key == "keybind" and typeof(value) == "table" then
 			local req = value :: { [string]: unknown }
 			if typeof(req.action) == "string" and typeof(req.key) == "string" then

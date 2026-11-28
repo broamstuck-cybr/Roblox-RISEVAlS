@@ -24,11 +24,13 @@ export type PlayerSettings = {
 	damageNumberStyle: string,
 	killSound: string,
 	colorblindMode: string,
+	reducedMotion: boolean,
+	killcamEnabled: boolean,
 	keybinds: { [string]: string },
 }
 
 local GameConfig = {
-	schemaVersion = 5,
+	schemaVersion = 6,
 	gameTitle = "RISEVALS",
 	aimTrainerDurationSec = 30,
 	freePresetSlots = 3,
@@ -139,6 +141,8 @@ local GameConfig = {
 		damageNumberStyle = "Pop",
 		killSound = "classic_ding",
 		colorblindMode = "Default",
+		reducedMotion = false,
+		killcamEnabled = true,
 		keybinds = {
 			Slide = "C",
 			Reload = "R",

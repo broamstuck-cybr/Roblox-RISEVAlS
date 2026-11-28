@@ -47,6 +47,12 @@ local EVENT_NAMES: { string } = {
 	"BlastImpulse",
 	"TowerUpdate",
 	"TowerAction",
+	"BotDifficultySet",
+	"TournamentAction",
+	"TournamentUpdate",
+	"ClanAction",
+	"ClanUpdate",
+	"KillcamTrigger",
 }
 
 local Remotes = {}

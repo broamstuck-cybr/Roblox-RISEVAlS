@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -86,6 +87,10 @@ export type PlayerProfile = {
 	presets: { WeaponConfig.Loadout },
 	aimTrainerPB: AimTrainerPB,
 	towerBestWave: number,
+	clanTag: string,
+	clanXpContributed: number,
+	tournamentWins: number,
+	botBestDifficulty: string,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -265,6 +270,10 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			Headshot = 0,
 		},
 		towerBestWave = 0,
+		clanTag = "",
+		clanXpContributed = 0,
+		tournamentWins = 0,
+		botBestDifficulty = "",
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -349,6 +358,17 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
 	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
 	def.towerBestWave = math.clamp(readNonNegInt(src.towerBestWave, 0, 0), 0, 10)
+	if typeof(src.clanTag) == "string" and src.clanTag ~= "" then
+		local cleanTag = CompetitiveConfig.ValidateClanTag(src.clanTag)
+		if cleanTag ~= nil then
+			def.clanTag = cleanTag
+		end
+	end
+	def.clanXpContributed = readNonNegInt(src.clanXpContributed, 0, 0)
+	def.tournamentWins = readNonNegInt(src.tournamentWins, 0, 0)
+	if typeof(src.botBestDifficulty) == "string" and CompetitiveConfig.IsValidDifficulty(src.botBestDifficulty) then
+		def.botBestDifficulty = src.botBestDifficulty
+	end
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
@@ -622,6 +642,12 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		if typeof(ss.colorblindMode) == "string" and BallisticsConfig.PaletteById[ss.colorblindMode] ~= nil then
 			def.settings.colorblindMode = ss.colorblindMode
 		end
+		if typeof(ss.reducedMotion) == "boolean" then
+			def.settings.reducedMotion = ss.reducedMotion
+		end
+		if typeof(ss.killcamEnabled) == "boolean" then
+			def.settings.killcamEnabled = ss.killcamEnabled
+		end
 		if typeof(ss.keybinds) == "table" then
 			def.settings.keybinds = BallisticsConfig.SanitizeKeybinds(ss.keybinds)
 		end
@@ -694,6 +720,7 @@ function DataService.Sync(player: Player)
 	end
 	player:SetAttribute("HasVIP", profile.hasVip)
 	player:SetAttribute("HasSeasonPassPremium", profile.hasSeasonPassPremium)
+	player:SetAttribute("ClanTag", profile.clanTag)
 	updateLeaderstats(player, profile)
 	Remotes.Get("ProfileSync"):FireClient(player, profile)
 end
@@ -947,6 +974,55 @@ function DataService.RecordTowerBestWave(player: Player, waveNum: number)
 	local w = math.clamp(math.floor(waveNum), 0, 10)
 	if w > profile.towerBestWave then
 		profile.towerBestWave = w
+		DataService.Sync(player)
+	end
+end
+
+function DataService.SetClanTag(player: Player, tag: string)
+	local profile = Profiles[player]
+	if profile == nil then
+		return
+	end
+	local nextTag = ""
+	if tag ~= "" then
+		local clean = CompetitiveConfig.ValidateClanTag(tag)
+		if clean == nil then
+			return
+		end
+		nextTag = clean
+	end
+	if nextTag ~= profile.clanTag then
+		profile.clanXpContributed = 0
+		profile.clanTag = nextTag
+	end
+	DataService.Sync(player)
+end
+
+function DataService.AddClanXpContributed(player: Player, amount: number)
+	local profile = Profiles[player]
+	if profile == nil or not isFiniteNumber(amount) or amount <= 0 then
+		return
+	end
+	profile.clanXpContributed += math.floor(amount)
+	DataService.Sync(player)
+end
+
+function DataService.RecordTournamentWin(player: Player)
+	local profile = Profiles[player]
+	if profile == nil then
+		return
+	end
+	profile.tournamentWins += 1
+	DataService.Sync(player)
+end
+
+function DataService.RecordBotDifficultyVictory(player: Player, difficulty: string)
+	local profile = Profiles[player]
+	if profile == nil or not CompetitiveConfig.IsValidDifficulty(difficulty) then
+		return
+	end
+	if CompetitiveConfig.IsHigherDifficulty(difficulty, profile.botBestDifficulty) then
+		profile.botBestDifficulty = difficulty
 		DataService.Sync(player)
 	end
 end

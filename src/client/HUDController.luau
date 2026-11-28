@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -2395,11 +2396,20 @@ function HUDController.Start()
 		local wname = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else wid
 		local tag = if ev.backstab == true then " [BACKSTAB]" elseif ev.headshot == true then " [HS]" else ""
 
+		local aName = tostring(ev.attacker)
+		local vName = tostring(ev.victim)
+		local aPl = Players:FindFirstChild(aName)
+		local vPl = Players:FindFirstChild(vName)
+		local aTag = if aPl ~= nil and aPl:IsA("Player") then aPl:GetAttribute("ClanTag") else nil
+		local vTag = if vPl ~= nil and vPl:IsA("Player") then vPl:GetAttribute("ClanTag") else nil
+		local aDisp = CompetitiveConfig.FormatTaggedName(aName, if typeof(aTag) == "string" then aTag else nil)
+		local vDisp = CompetitiveConfig.FormatTaggedName(vName, if typeof(vTag) == "string" then vTag else nil)
+
 		local row = Instance.new("TextLabel")
 		row.Size = UDim2.new(1, 0, 0, 24)
 		row.BackgroundColor3 = THEME.bg
 		row.BackgroundTransparency = 0.16
-		row.Text = ` {tostring(ev.attacker)} [{wname}{tag}] > {tostring(ev.victim)} `
+		row.Text = ` {aDisp} [{wname}{tag}] > {vDisp} `
 		row.TextColor3 = if ev.backstab == true then THEME.coral elseif ev.headshot == true then THEME.gold else THEME.fg
 		row.Font = Enum.Font.GothamBold
 		row.BorderSizePixel = 0

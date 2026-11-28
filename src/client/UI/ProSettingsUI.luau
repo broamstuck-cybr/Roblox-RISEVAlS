@@ -400,6 +400,46 @@ function ProSettingsUI.Start()
 				ViewmodelController.ToggleThirdPerson()
 				rebuildBody()
 			end)
+
+			-- 10. Killcam Replay Toggle
+			local kcRow = makeRow(42, nil)
+			addRowLabel(kcRow, Localization.T(Lang, "pro_killcam"), 0.66, THEME.fg)
+			local kcOn = Settings.killcamEnabled ~= false
+			local kcBtn = makeBtn(
+				kcRow,
+				if kcOn then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if kcOn then THEME.ok else THEME.elevated,
+				if kcOn then THEME.bg else THEME.fg,
+				nil
+			)
+			kcBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.killcamEnabled = not kcOn
+				sendSetting("killcamEnabled", Settings.killcamEnabled)
+				rebuildBody()
+			end)
+
+			-- 11. Reduced Motion Toggle (also disables Killcam camera cuts)
+			local rmRow = makeRow(42, nil)
+			addRowLabel(rmRow, Localization.T(Lang, "pro_reduced_motion"), 0.66, THEME.fg)
+			local rmOn = Settings.reducedMotion == true
+			local rmBtn = makeBtn(
+				rmRow,
+				if rmOn then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if rmOn then THEME.gold else THEME.elevated,
+				if rmOn then THEME.bg else THEME.fg,
+				nil
+			)
+			rmBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.reducedMotion = not rmOn
+				sendSetting("reducedMotion", Settings.reducedMotion)
+				rebuildBody()
+			end)
 		else
 			-- Custom Keybinds (All 15 Actions + Conflict Swap + Reset Defaults)
 			local resetBtn = makeBtn(bodyScroll, Localization.T(Lang, "pro_reset_keys"), UDim2.new(1, -8, 0, 38), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)

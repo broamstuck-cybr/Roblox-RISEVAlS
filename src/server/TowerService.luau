@@ -7,11 +7,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TowerConfig = require(Shared:WaitForChild("TowerConfig"))
 
+local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
@@ -817,11 +819,12 @@ local function startTowerRun(participants: { Player })
 				break
 			end
 
-			-- Wave Cleared: Grant rewards, persist towerBestWave, revive squad & full recharge!
+			-- Wave Cleared: Grant rewards, persist towerBestWave, Clan XP, revive squad & full recharge!
 			for _, p in run.players do
 				if p.Parent ~= nil then
 					DataService.GrantRewards(p, waveDef.rewardKeys, waveDef.rewardCoins, 35, waveDef.rewardEventTokens, 40)
 					DataService.RecordTowerBestWave(p, waveDef.wave)
+					ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.towerWave)
 					clearDownedState(run, p)
 					local c = p.Character
 					local h = if c ~= nil then c:FindFirstChildOfClass("Humanoid") else nil
@@ -842,6 +845,7 @@ local function startTowerRun(participants: { Player })
 				for _, p in run.players do
 					if p.Parent ~= nil then
 						DataService.GrantRewards(p, TowerConfig.wave10ClearBonusKeys, 0, 120, 0, 120)
+						ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.towerClear)
 					end
 				end
 				run.phase = "Victory"

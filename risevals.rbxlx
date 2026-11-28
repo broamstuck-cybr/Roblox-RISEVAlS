@@ -1126,6 +1126,432 @@ return table.freeze(CombatMath)
       </Item>
       <Item class="ModuleScript" referent="6">
         <Properties>
+          <string name="Name">CompetitiveConfig</string>
+          <string name="Source"><![CDATA[--!strict
+
+export type BotDifficultyId = "Rookie" | "Contender" | "Onyx" | "Archnemesis"
+export type BotArchetypeId = "Rusher" | "Marksman" | "Tank"
+export type SeasonalPropGroup = "DefaultProps" | "WinterProps" | "SpookyProps" | "AnniversaryProps" | "SummerProps"
+
+export type BotDifficultyDef = {
+	id: string,
+	rankIndex: number,
+	nameKey: string,
+	reactionDelaySec: number,
+	accuracyConeDeg: number,
+	burstCount: number,
+	burstIntervalSec: number,
+	slideJumpChance: number,
+	jumpPadChance: number,
+	damagePerHit: number,
+	strafeSpeed: number,
+}
+
+export type BracketEntrant = {
+	id: string,
+	name: string,
+	isBot: boolean,
+	userId: number?,
+	difficulty: string,
+	archetype: string,
+	clanTag: string,
+}
+
+export type BracketMatch = {
+	roundIndex: number,
+	matchIndex: number,
+	entrantA: BracketEntrant?,
+	entrantB: BracketEntrant?,
+	winnerId: string?,
+	status: "Pending" | "Active" | "Done",
+}
+
+export type TournamentBracket = {
+	rounds: { { BracketMatch } },
+	currentRound: number,
+	championId: string?,
+	championName: string?,
+}
+
+export type ReplayFrame = {
+	t: number,
+	px: number,
+	py: number,
+	pz: number,
+	lx: number,
+	ly: number,
+	lz: number,
+	health: number,
+	shotFlash: boolean,
+}
+
+local DifficultyOrder: { string } = { "Rookie", "Contender", "Onyx", "Archnemesis" }
+
+local Difficulties: { [string]: BotDifficultyDef } = {
+	Rookie = {
+		id = "Rookie",
+		rankIndex = 1,
+		nameKey = "bot_diff_rookie",
+		reactionDelaySec = 0.55,
+		accuracyConeDeg = 9.5,
+		burstCount = 2,
+		burstIntervalSec = 0.22,
+		slideJumpChance = 0.08,
+		jumpPadChance = 0.12,
+		damagePerHit = 6,
+		strafeSpeed = 14,
+	},
+	Contender = {
+		id = "Contender",
+		rankIndex = 2,
+		nameKey = "bot_diff_contender",
+		reactionDelaySec = 0.34,
+		accuracyConeDeg = 6.0,
+		burstCount = 3,
+		burstIntervalSec = 0.16,
+		slideJumpChance = 0.22,
+		jumpPadChance = 0.30,
+		damagePerHit = 8,
+		strafeSpeed = 17,
+	},
+	Onyx = {
+		id = "Onyx",
+		rankIndex = 3,
+		nameKey = "bot_diff_onyx",
+		reactionDelaySec = 0.18,
+		accuracyConeDeg = 3.2,
+		burstCount = 4,
+		burstIntervalSec = 0.12,
+		slideJumpChance = 0.42,
+		jumpPadChance = 0.55,
+		damagePerHit = 10,
+		strafeSpeed = 20,
+	},
+	Archnemesis = {
+		id = "Archnemesis",
+		rankIndex = 4,
+		nameKey = "bot_diff_archnemesis",
+		reactionDelaySec = 0.09,
+		accuracyConeDeg = 1.4,
+		burstCount = 5,
+		burstIntervalSec = 0.09,
+		slideJumpChance = 0.68,
+		jumpPadChance = 0.80,
+		damagePerHit = 12,
+		strafeSpeed = 23,
+	},
+}
+
+local ArchetypeOrder: { string } = { "Rusher", "Marksman", "Tank" }
+
+local RESERVED_OR_BLOCKED_TAGS: { [string]: boolean } = {
+	ADMIN = true,
+	MOD = true,
+	DEV = true,
+	STAFF = true,
+	GM = true,
+	SYS = true,
+	ROOT = true,
+	FUCK = true,
+	SHIT = true,
+	CUNT = true,
+	DICK = true,
+	PORN = true,
+	NAZI = true,
+	SLUT = true,
+	BITC = true,
+	ASS = true,
+	XXX = true,
+	SEX = true,
+	FAG = true,
+	NIG = true,
+}
+
+local SeasonalPropGroups: { SeasonalPropGroup } = {
+	"DefaultProps",
+	"WinterProps",
+	"SpookyProps",
+	"AnniversaryProps",
+	"SummerProps",
+}
+
+local CompetitiveConfig = {
+	DifficultyOrder = DifficultyOrder,
+	Difficulties = Difficulties,
+	ArchetypeOrder = ArchetypeOrder,
+	SeasonalPropGroups = SeasonalPropGroups,
+
+	TournamentSlots = 8,
+	TournamentCountdownSec = 10,
+	TournamentRewards = {
+		championKeys = 15,
+		championCoins = 250,
+		championClanXp = 150,
+		runnerUpKeys = 6,
+		runnerUpCoins = 100,
+		runnerUpClanXp = 60,
+		semiKeys = 3,
+		semiCoins = 50,
+		semiClanXp = 30,
+	},
+
+	ClanXpRewards = {
+		duelWin = 40,
+		towerWave = 25,
+		towerClear = 150,
+		tournamentWin = 150,
+	},
+	ClanXpPerLevel = 250,
+
+	ReplayWindowSec = 3.0,
+	ReplayDurationSec = 2.5,
+	ReplaySampleHz = 20,
+	ReplayMaxFrames = 60,
+}
+
+function CompetitiveConfig.GetDifficulty(diffId: string?): BotDifficultyDef
+	if diffId ~= nil and Difficulties[diffId] ~= nil then
+		return Difficulties[diffId]
+	end
+	return Difficulties.Contender
+end
+
+function CompetitiveConfig.IsValidDifficulty(diffId: unknown): boolean
+	return typeof(diffId) == "string" and Difficulties[diffId] ~= nil
+end
+
+function CompetitiveConfig.IsHigherDifficulty(candidate: string, currentBest: string?): boolean
+	local cand = Difficulties[candidate]
+	if cand == nil then
+		return false
+	end
+	if currentBest == nil or currentBest == "" or Difficulties[currentBest] == nil then
+		return true
+	end
+	return cand.rankIndex > Difficulties[currentBest].rankIndex
+end
+
+function CompetitiveConfig.PickArchetypeForDifficulty(diffId: string, seedIndex: number): string
+	local idx = ((math.max(1, math.floor(seedIndex)) - 1) % #ArchetypeOrder) + 1
+	if diffId == "Archnemesis" and seedIndex % 3 == 0 then
+		return "Marksman"
+	end
+	return ArchetypeOrder[idx]
+end
+
+-- Distance-based Smart Bot Weapon Switching:
+-- Melee <= 7 studs, Secondary close/low ammo, Primary mid/long (modulated by archetype!)
+function CompetitiveConfig.SelectBotWeaponSlot(
+	distanceStuds: number,
+	primaryMagRemaining: number,
+	archetype: string
+): "Primary" | "Secondary" | "Melee"
+	if distanceStuds ~= distanceStuds then
+		return "Primary"
+	end
+	local meleeRange = if archetype == "Rusher" then 9.0 else 7.0
+	if distanceStuds <= meleeRange then
+		return "Melee"
+	end
+	local closeThreshold = if archetype == "Marksman"
+		then 14.0
+		elseif archetype == "Rusher" then 26.0
+		else 20.0
+	if primaryMagRemaining <= 0 or distanceStuds <= closeThreshold then
+		return "Secondary"
+	end
+	return "Primary"
+end
+
+-- 8-Player Single-Elimination Knockout Bracket (Quarterfinals -> Semifinals -> Finals)
+function CompetitiveConfig.CreateBracket(entrants: { BracketEntrant }): TournamentBracket
+	local qf: { BracketMatch } = {}
+	for i = 1, 4 do
+		table.insert(qf, {
+			roundIndex = 1,
+			matchIndex = i,
+			entrantA = entrants[(i - 1) * 2 + 1],
+			entrantB = entrants[(i - 1) * 2 + 2],
+			winnerId = nil,
+			status = "Pending",
+		})
+	end
+	local sf: { BracketMatch } = {}
+	for i = 1, 2 do
+		table.insert(sf, {
+			roundIndex = 2,
+			matchIndex = i,
+			entrantA = nil,
+			entrantB = nil,
+			winnerId = nil,
+			status = "Pending",
+		})
+	end
+	local finals: { BracketMatch } = {
+		{
+			roundIndex = 3,
+			matchIndex = 1,
+			entrantA = nil,
+			entrantB = nil,
+			winnerId = nil,
+			status = "Pending",
+		},
+	}
+	return {
+		rounds = { qf, sf, finals },
+		currentRound = 1,
+		championId = nil,
+		championName = nil,
+	}
+end
+
+function CompetitiveConfig.RecordBracketMatchWinner(
+	bracket: TournamentBracket,
+	roundIndex: number,
+	matchIndex: number,
+	winnerId: string
+): boolean
+	local roundList = bracket.rounds[roundIndex]
+	if roundList == nil then
+		return false
+	end
+	local m = roundList[matchIndex]
+	if m == nil then
+		return false
+	end
+	local winnerEntrant: BracketEntrant? = nil
+	if m.entrantA ~= nil and m.entrantA.id == winnerId then
+		winnerEntrant = m.entrantA
+	elseif m.entrantB ~= nil and m.entrantB.id == winnerId then
+		winnerEntrant = m.entrantB
+	else
+		return false
+	end
+
+	m.winnerId = winnerId
+	m.status = "Done"
+
+	if roundIndex < 3 then
+		local nextRound = bracket.rounds[roundIndex + 1]
+		local nextMatchIdx = math.ceil(matchIndex / 2)
+		local target = nextRound[nextMatchIdx]
+		if target ~= nil then
+			if matchIndex % 2 == 1 then
+				target.entrantA = winnerEntrant
+			else
+				target.entrantB = winnerEntrant
+			end
+		end
+		local allDone = true
+		for _, rm in roundList do
+			if rm.status ~= "Done" then
+				allDone = false
+				break
+			end
+		end
+		if allDone then
+			bracket.currentRound = roundIndex + 1
+		end
+	else
+		bracket.championId = winnerId
+		bracket.championName = if winnerEntrant ~= nil then winnerEntrant.name else winnerId
+	end
+	return true
+end
+
+function CompetitiveConfig.GetRoundLabelKey(roundIndex: number): string
+	if roundIndex == 1 then
+		return "tourney_round_qf"
+	elseif roundIndex == 2 then
+		return "tourney_round_sf"
+	end
+	return "tourney_round_finals"
+end
+
+-- Server-Validated Clan Tag (2-4 uppercase alphanumeric, profanity/reserved blocked)
+function CompetitiveConfig.ValidateClanTag(raw: unknown): (string?, string?)
+	if typeof(raw) ~= "string" then
+		return nil, "invalid_format"
+	end
+	local trimmed = string.upper(string.match(raw, "^%s*(.-)%s*$") or "")
+	if #trimmed < 2 or #trimmed > 4 then
+		return nil, "invalid_length"
+	end
+	if string.match(trimmed, "^[A-Z0-9]+$") == nil then
+		return nil, "invalid_chars"
+	end
+	if RESERVED_OR_BLOCKED_TAGS[trimmed] then
+		return nil, "reserved_tag"
+	end
+	return trimmed, nil
+end
+
+function CompetitiveConfig.FormatTaggedName(playerName: string, clanTag: string?): string
+	if clanTag ~= nil and clanTag ~= "" then
+		return `[{clanTag}] {playerName}`
+	end
+	return playerName
+end
+
+function CompetitiveConfig.ComputeClanLevel(totalXp: number): number
+	if totalXp ~= totalXp or totalXp < 0 then
+		return 1
+	end
+	return 1 + math.floor(totalXp / CompetitiveConfig.ClanXpPerLevel)
+end
+
+-- Circular Killcam Replay Frame Buffer Helpers (3.0s @ 20Hz = 60 frame cap)
+function CompetitiveConfig.PushReplayFrame(frames: { ReplayFrame }, frame: ReplayFrame, maxFrames: number?): ()
+	local cap = math.max(1, maxFrames or CompetitiveConfig.ReplayMaxFrames)
+	table.insert(frames, frame)
+	while #frames > cap do
+		table.remove(frames, 1)
+	end
+end
+
+function CompetitiveConfig.SliceReplayFrames(
+	frames: { ReplayFrame },
+	nowSec: number,
+	durationSec: number?
+): { ReplayFrame }
+	local dur = durationSec or CompetitiveConfig.ReplayDurationSec
+	local minTime = nowSec - dur
+	local out: { ReplayFrame } = {}
+	for _, f in frames do
+		if f.t >= minTime then
+			table.insert(out, f)
+		end
+	end
+	return out
+end
+
+-- Exact 11/11 Seasonal Theme -> 5 LobbySeasonalProps Folder Mapping
+function CompetitiveConfig.GetSeasonalPropGroup(themeId: string?): SeasonalPropGroup
+	if themeId == nil or themeId == "" then
+		return "DefaultProps"
+	end
+	if string.sub(themeId, 1, 8) == "festive_" then
+		return "WinterProps"
+	elseif string.sub(themeId, 1, 7) == "spooky_" then
+		return "SpookyProps"
+	elseif
+		string.sub(themeId, 1, 9) == "birthday_"
+		or string.sub(themeId, 1, 10) == "valentine_"
+		or themeId == "april_fools"
+	then
+		return "AnniversaryProps"
+	elseif string.sub(themeId, 1, 7) == "summer_" or string.sub(themeId, 1, 6) == "lucky_" then
+		return "SummerProps"
+	end
+	return "DefaultProps"
+end
+
+return table.freeze(CompetitiveConfig)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
           <string name="Name">CrosshairCode</string>
           <string name="Source"><![CDATA[--!strict
 
@@ -1206,7 +1632,7 @@ return table.freeze(CrosshairCode)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">EventsTasksConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -1403,7 +1829,7 @@ return table.freeze(EventsTasksConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">GameConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -1432,11 +1858,13 @@ export type PlayerSettings = {
 	damageNumberStyle: string,
 	killSound: string,
 	colorblindMode: string,
+	reducedMotion: boolean,
+	killcamEnabled: boolean,
 	keybinds: { [string]: string },
 }
 
 local GameConfig = {
-	schemaVersion = 5,
+	schemaVersion = 6,
 	gameTitle = "RISEVALS",
 	aimTrainerDurationSec = 30,
 	freePresetSlots = 3,
@@ -1547,6 +1975,8 @@ local GameConfig = {
 		damageNumberStyle = "Pop",
 		killSound = "classic_ding",
 		colorblindMode = "Default",
+		reducedMotion = false,
+		killcamEnabled = true,
 		keybinds = {
 			Slide = "C",
 			Reload = "R",
@@ -1571,7 +2001,7 @@ return table.freeze(GameConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Localization</string>
           <string name="Source"><![CDATA[--!strict
@@ -2020,6 +2450,39 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		key_Slot2 = "Vũ Khí Phụ",
 		key_Slot3 = "Cận Chiến",
 		key_Slot4 = "Tiện Ích",
+		pro_killcam = "Xem Lại Killcam",
+		pro_reduced_motion = "Giảm Chuyển Động",
+		tc_btn = "Giải / Clan",
+		tc_title = "GIẢI ĐẤU 8 NGƯỜI · CLAN · BOT AI",
+		tc_tab_tourney = "Giải 8 Người",
+		tc_tab_clan = "Clan / Crew",
+		tc_tab_bot = "Độ Khó Bot",
+		tourney_round_qf = "Tứ Kết (8 -> 4)",
+		tourney_round_sf = "Bán Kết (4 -> 2)",
+		tourney_round_finals = "Chung Kết (2 -> 1)",
+		tourney_join = "Tham Gia Giải",
+		tourney_leave = "Rời Giải",
+		tourney_start_now = "Bắt Đầu Ngay (+Bot)",
+		tourney_waiting = "Chờ mở giải · Đứng lên bục Sân Khấu hoặc bấm Tham Gia!",
+		tourney_champion = "NHÀ VÔ ĐỊCH GIẢI ĐẤU",
+		tourney_rewards = "Thưởng Vô Địch: +15 Chìa · +250 Xu · +150 Clan XP",
+		clan_header = "THẺ CLAN (2-4 KÝ TỰ IN HOA)",
+		clan_create = "Tạo Clan",
+		clan_join = "Vào Clan",
+		clan_leave = "Rời Clan",
+		clan_none = "Chưa thuộc Clan nào · Tạo hoặc nhập mã 2-4 ký tự!",
+		clan_weekly_board = "BẢNG XẾP HẠNG CLAN TUẦN",
+		clan_level = "Cấp Clan",
+		clan_xp = "XP Đóng Góp",
+		clan_err_invalid = "Thẻ Clan phải dài 2-4 ký tự (A-Z, 0-9) và hợp lệ!",
+		bot_header = "CHỌN ĐỘ KHÓ BOT 1v1",
+		bot_best = "Độ khó cao nhất đã thắng",
+		bot_selected = "Đang chọn",
+		bot_diff_rookie = "Tân Binh (Rookie)",
+		bot_diff_contender = "Đấu Thủ (Contender)",
+		bot_diff_onyx = "Tinh Anh (Onyx)",
+		bot_diff_archnemesis = "Tối Thượng (Archnemesis)",
+		killcam_banner = "KILLCAM · Nhấn SPACE để bỏ qua",
 		wrap_arctic_hex = "Ngụy Trang Tuyết",
 		wrap_aurora_prism = "Cực Quang Lăng Kính",
 		wrap_aurum_plate = "Tấm Vàng Ròng",
@@ -2492,6 +2955,39 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		key_Slot2 = "Secondary Slot",
 		key_Slot3 = "Melee Slot",
 		key_Slot4 = "Utility Slot",
+		pro_killcam = "Killcam Replay",
+		pro_reduced_motion = "Reduced Motion",
+		tc_btn = "Tourney / Clan",
+		tc_title = "8-PLAYER TOURNAMENT · CLANS · BOT AI",
+		tc_tab_tourney = "8P Bracket",
+		tc_tab_clan = "Clans / Crew",
+		tc_tab_bot = "Bot AI Tier",
+		tourney_round_qf = "Quarterfinals (8 -> 4)",
+		tourney_round_sf = "Semifinals (4 -> 2)",
+		tourney_round_finals = "Finals (2 -> 1)",
+		tourney_join = "Join Tournament",
+		tourney_leave = "Leave",
+		tourney_start_now = "Start Now (+Bots)",
+		tourney_waiting = "No active bracket · Step on the Esports Stage Pad or click Join!",
+		tourney_champion = "TOURNAMENT CHAMPION",
+		tourney_rewards = "Champion Rewards: +15 Keys · +250 Coins · +150 Clan XP",
+		clan_header = "CLAN TAG (2-4 UPPERCASE ALPHANUMERIC)",
+		clan_create = "Create Clan",
+		clan_join = "Join Clan",
+		clan_leave = "Leave Clan",
+		clan_none = "No Clan yet · Create or join a 2-4 char tag!",
+		clan_weekly_board = "WEEKLY CLAN LEADERBOARD",
+		clan_level = "Clan Level",
+		clan_xp = "XP Contributed",
+		clan_err_invalid = "Clan tag must be 2-4 valid characters (A-Z, 0-9)!",
+		bot_header = "SELECT 1v1 BOT AI DIFFICULTY",
+		bot_best = "Best Tier Defeated",
+		bot_selected = "Selected",
+		bot_diff_rookie = "Rookie",
+		bot_diff_contender = "Contender",
+		bot_diff_onyx = "Onyx",
+		bot_diff_archnemesis = "Archnemesis",
+		killcam_banner = "KILLCAM · Press SPACE to Skip",
 		wrap_arctic_hex = "Arctic Camo",
 		wrap_aurora_prism = "Aurora Prism",
 		wrap_aurum_plate = "Aurum Plate",
@@ -2540,7 +3036,7 @@ return table.freeze(Localization)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">MapRegistry</string>
           <string name="Source"><![CDATA[--!strict
@@ -3133,7 +3629,7 @@ return table.freeze(MapRegistry)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">MonetizationConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3457,7 +3953,7 @@ return table.freeze(MonetizationConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">PartyMath</string>
           <string name="Source"><![CDATA[--!strict
@@ -3578,7 +4074,7 @@ return table.freeze(PartyMath)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">RankedConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3661,7 +4157,7 @@ return table.freeze(RankedConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -3713,6 +4209,12 @@ local EVENT_NAMES: { string } = {
 	"BlastImpulse",
 	"TowerUpdate",
 	"TowerAction",
+	"BotDifficultySet",
+	"TournamentAction",
+	"TournamentUpdate",
+	"ClanAction",
+	"ClanUpdate",
+	"KillcamTrigger",
 }
 
 local Remotes = {}
@@ -3751,7 +4253,7 @@ return table.freeze(Remotes)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">SeasonalThemesConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -4054,7 +4556,7 @@ return table.freeze(SeasonalThemesConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">SkinsWrapsConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -4432,7 +4934,7 @@ return table.freeze(SkinsWrapsConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">TowerConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -4611,7 +5113,7 @@ return table.freeze(TowerConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">WeaponConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -8814,7 +9316,7 @@ return table.freeze(WeaponConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">WeaponModelSpecs</string>
           <string name="Source"><![CDATA[--!strict
@@ -9745,7 +10247,7 @@ return table.freeze(WeaponModelSpecs)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">WeaponModels</string>
           <string name="Source"><![CDATA[--!strict
@@ -10952,11 +11454,11 @@ return table.freeze(WeaponModels)
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="21">
+  <Item class="ServerScriptService" referent="22">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="22">
+    <Item class="Script" referent="23">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -10970,6 +11472,8 @@ local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local ArcadeService = require(script.ArcadeService)
+local BotAIService = require(script.BotAIService)
+local ClanService = require(script.ClanService)
 local CombatService = require(script.CombatService)
 local DataService = require(script.DataService)
 local EventDirectorService = require(script.EventDirectorService)
@@ -10982,45 +11486,57 @@ local RankedService = require(script.RankedService)
 local ReplicationService = require(script.ReplicationService)
 local RollbackService = require(script.RollbackService)
 local ShopService = require(script.ShopService)
+local TournamentService = require(script.TournamentService)
 local TowerService = require(script.TowerService)
 local TrainingService = require(script.TrainingService)
 local WorldBuilder = require(script.WorldBuilder)
 
--- Phase 1: Remote creation & Service Init (15 modular Services)
+-- Phase 1: Remote creation & Service Init (18 modular Services)
 Remotes.EnsureServer()
 DataService.Init()
 MonetizationService.Init()
 EventDirectorService.Init()
 PrivateServerService.Init()
 GlobalLeaderboardService.Init()
+ClanService.Init()
 PartyService.Init()
 ReplicationService.Init()
 RollbackService.Init()
 RankedService.Init()
 ArcadeService.Init()
+BotAIService.Init()
 CombatService.Init()
 TrainingService.Init()
 TowerService.Init()
+TournamentService.Init()
 MatchService.Init()
 ShopService.Init()
 
--- Phase 2: Build 29 Playable Arenas & Start all 15 Services
+-- Phase 2: Build 29 Playable Arenas + Esports Stage + Seasonal Props & Start all 18 Services
 local worldData = WorldBuilder.BuildAll()
+EventDirectorService.BindSeasonalProps(worldData.seasonalPropsFolder)
 DataService.Start()
 MonetizationService.Start()
 EventDirectorService.Start()
 PrivateServerService.Start()
 GlobalLeaderboardService.Start()
+ClanService.Start()
 PartyService.Start()
 ReplicationService.Start()
 RollbackService.Start()
 RankedService.Start()
 ArcadeService.Start()
+BotAIService.Start()
 CombatService.Start()
 MatchService.Start(worldData)
-TowerService.Start(worldData, MatchService.IsPlayerInMatch)
+TowerService.Start(worldData, function(player: Player): boolean
+	return MatchService.IsPlayerInMatch(player) or TournamentService.IsPlayerInTournament(player)
+end)
+TournamentService.Start(worldData, MatchService.IsPlayerInMatch, TowerService.IsPlayerInTower)
 TrainingService.SetCallbacks(function(player: Player): boolean
-	return MatchService.IsPlayerInMatch(player) or TowerService.IsPlayerInTower(player)
+	return MatchService.IsPlayerInMatch(player)
+		or TowerService.IsPlayerInTower(player)
+		or TournamentService.IsPlayerInTournament(player)
 end, CombatService.SetTrainingTrialLoadout)
 TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldData.aimTrainerScoreLabel)
 ShopService.Start()
@@ -11044,6 +11560,7 @@ local function onPlayerAdded(player: Player)
 	MonetizationService.OnPlayerJoinedAsync(player)
 	EventDirectorService.SyncToPlayer(player)
 	PrivateServerService.SyncToPlayer(player)
+	ClanService.OnPlayerJoined(player)
 	PartyService.SyncToPlayer(player)
 	ReplicationService.SyncAllToPlayer(player)
 	local existingConn = CharacterConns[player]
@@ -11073,7 +11590,7 @@ for _, existing in Players:GetPlayers() do
 end
 ]]></string>
       </Properties>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">ArcadeService</string>
           <string name="Source"><![CDATA[--!strict
@@ -11210,7 +11727,555 @@ return ArcadeService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
+        <Properties>
+          <string name="Name">BotAIService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local WorldBuilder = require(script.Parent.WorldBuilder)
+
+local BotAIService = {}
+
+local PlayerDifficulty: { [Player]: string } = {}
+local LastDifficultyAt: { [Player]: number } = {}
+local Started = false
+
+local function spawnBotTracer(fromPos: Vector3, toPos: Vector3, slot: string)
+	local diff = toPos - fromPos
+	local len = diff.Magnitude
+	if len < 0.2 then
+		return
+	end
+	local col = if slot == "Melee"
+		then Color3.fromRGB(255, 196, 36)
+		elseif slot == "Secondary" then Color3.fromRGB(54, 242, 154)
+		else Color3.fromRGB(255, 84, 68)
+	local beam = Instance.new("Part")
+	beam.Name = "SmartBotTracer"
+	beam.Size = Vector3.new(0.14, 0.14, len)
+	beam.CFrame = CFrame.lookAt(fromPos + diff * 0.5, toPos)
+	beam.Color = col
+	beam.Material = Enum.Material.Neon
+	beam.Transparency = 0.2
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.Parent = Workspace
+	Debris:AddItem(beam, 0.11)
+end
+
+function BotAIService.GetPlayerDifficulty(player: Player): string
+	return PlayerDifficulty[player] or "Contender"
+end
+
+function BotAIService.SpawnDuelBot(
+	parent: Instance,
+	spawnCf: CFrame,
+	difficulty: string,
+	archetype: string?,
+	customName: string?
+): Model
+	local diffDef = CompetitiveConfig.GetDifficulty(difficulty)
+	local arch = if archetype == "Rusher" or archetype == "Marksman" or archetype == "Tank"
+		then archetype
+		else CompetitiveConfig.PickArchetypeForDifficulty(diffDef.id, math.random(1, 3))
+	local botName = customName or `RISEVALS_{arch}_{diffDef.id}`
+	local bot = WorldBuilder.BuildBotArchetype(parent, spawnCf, botName, arch)
+	bot:SetAttribute("IsDuelBot", true)
+	bot:SetAttribute("BotDifficulty", diffDef.id)
+	bot:SetAttribute("BotArchetype", arch)
+	return bot
+end
+
+function BotAIService.RunSmartBotAI(
+	bot: Model,
+	difficulty: string,
+	archetype: string,
+	getTargets: () -> { Player },
+	isActive: () -> boolean,
+	arenaBoundsCenter: Vector3?,
+	arenaHalfSpan: number?,
+	jumpPads: { BasePart }?
+)
+	local diff = CompetitiveConfig.GetDifficulty(difficulty)
+	task.spawn(function()
+		local stepDt = 0.10
+		local strafeDir = if math.random() < 0.5 then 1 else -1
+		local nextStrafeSwitch = os.clock() + 1.4
+		local nextBurstAt = os.clock() + diff.reactionDelaySec
+		local nextSlideAt = os.clock() + 2.2
+		local nextJumpPadAt = os.clock() + 3.5
+		local magLeft = 18
+		local reloadUntil = 0
+		local vertVel = 0
+		local baseY = if bot.PrimaryPart ~= nil then bot.PrimaryPart.Position.Y else 5
+		local curY = baseY
+		local span = arenaHalfSpan or 92
+
+		while isActive() and bot.Parent ~= nil do
+			local hum = bot:FindFirstChildOfClass("Humanoid")
+			local root = bot.PrimaryPart
+			if hum == nil or hum.Health <= 0 or root == nil then
+				break
+			end
+
+			local now = os.clock()
+			if now >= nextStrafeSwitch then
+				strafeDir = -strafeDir
+				nextStrafeSwitch = now + (1.1 + math.random() * 1.1)
+			end
+
+			-- Pick nearest living target
+			local nearest: Player? = nil
+			local nearestPos = Vector3.zero
+			local nearestDist = math.huge
+			for _, tp in getTargets() do
+				local tc = tp.Character
+				local tHum = if tc ~= nil then tc:FindFirstChildOfClass("Humanoid") else nil
+				local tRoot = if tc ~= nil then tc:FindFirstChild("HumanoidRootPart") else nil
+				if tc ~= nil and tHum ~= nil and tHum.Health > 0 and tRoot ~= nil and tRoot:IsA("BasePart") then
+					local d = (tRoot.Position - root.Position).Magnitude
+					if d < nearestDist then
+						nearestDist = d
+						nearest = tp
+						nearestPos = tRoot.Position
+					end
+				end
+			end
+
+			if nearest ~= nil then
+				local curPos = root.Position
+				local flatTarget = Vector3.new(nearestPos.X, curPos.Y, nearestPos.Z)
+				local lookCf = if (flatTarget - curPos).Magnitude > 0.25
+					then CFrame.lookAt(curPos, flatTarget)
+					else root.CFrame
+
+				-- Distance-based weapon selection (Primary / Secondary / Melee <= 7 studs)
+				local activeSlot = CompetitiveConfig.SelectBotWeaponSlot(nearestDist, magLeft, archetype)
+				bot:SetAttribute("ActiveBotSlot", activeSlot)
+
+				local desiredDist = if activeSlot == "Melee"
+					then 4.5
+					elseif archetype == "Marksman" then 52.0
+					elseif archetype == "Rusher" then 16.0
+					else 28.0
+
+				local moveVec = Vector3.zero
+				-- Jump-Pad routing: steer briefly toward nearby arena JumpPad when chance triggers
+				local soughtPad = false
+				if jumpPads ~= nil and #jumpPads > 0 and now >= nextJumpPadAt and curY <= (baseY + 0.5) then
+					if math.random() < diff.jumpPadChance then
+						local bestPad: BasePart? = nil
+						local bestPadDist = 36
+						for _, jp in jumpPads do
+							if jp.Parent ~= nil then
+								local d = (jp.Position - curPos).Magnitude
+								if d < bestPadDist then
+									bestPadDist = d
+									bestPad = jp
+								end
+							end
+						end
+						if bestPad ~= nil then
+							if bestPadDist <= 5.5 then
+								vertVel = 46
+								nextJumpPadAt = now + 5.5
+							else
+								local toPad = Vector3.new(bestPad.Position.X - curPos.X, 0, bestPad.Position.Z - curPos.Z)
+								if toPad.Magnitude > 0.2 then
+									moveVec += toPad.Unit * (diff.strafeSpeed * stepDt)
+									soughtPad = true
+								end
+							end
+						end
+					else
+						nextJumpPadAt = now + 2.5
+					end
+				end
+
+				if not soughtPad then
+					-- Tactical Slide-Jump Burst scaled by difficulty
+					local speedMult = 1.0
+					if now >= nextSlideAt and curY <= (baseY + 0.5) then
+						nextSlideAt = now + (2.0 + math.random() * 1.6)
+						if math.random() < diff.slideJumpChance then
+							speedMult = 1.85
+							vertVel = 24
+						end
+					end
+
+					if nearestDist > desiredDist + 4 then
+						moveVec += lookCf.LookVector * (diff.strafeSpeed * speedMult * stepDt)
+					elseif nearestDist < desiredDist - 5 and activeSlot ~= "Melee" then
+						moveVec -= lookCf.LookVector * (diff.strafeSpeed * 0.7 * stepDt)
+					end
+					moveVec += lookCf.RightVector * (strafeDir * diff.strafeSpeed * 0.8 * speedMult * stepDt)
+				end
+
+				-- Simple vertical jump arc physics
+				if curY > baseY or vertVel > 0 then
+					vertVel -= 76 * stepDt
+					curY = math.max(baseY, curY + vertVel * stepDt)
+					if curY <= baseY then
+						curY = baseY
+						vertVel = 0
+					end
+				end
+
+				local nextPos = Vector3.new(curPos.X + moveVec.X, curY, curPos.Z + moveVec.Z)
+				if arenaBoundsCenter ~= nil then
+					nextPos = Vector3.new(
+						math.clamp(nextPos.X, arenaBoundsCenter.X - span, arenaBoundsCenter.X + span),
+						curY,
+						math.clamp(nextPos.Z, arenaBoundsCenter.Z - span, arenaBoundsCenter.Z + span)
+					)
+				end
+				local flatAim = Vector3.new(nearestPos.X, nextPos.Y, nearestPos.Z)
+				if (flatAim - nextPos).Magnitude > 0.1 then
+					bot:PivotTo(CFrame.lookAt(nextPos, flatAim))
+				else
+					bot:PivotTo(CFrame.new(nextPos) * root.CFrame.Rotation)
+				end
+
+				-- Reload cycle when Primary magazine empty
+				if now >= reloadUntil and reloadUntil > 0 then
+					magLeft = 18
+					reloadUntil = 0
+				end
+
+				-- Burst Fire / Close-Range Melee Slash with Accuracy Cone
+				if now >= nextBurstAt then
+					local tChar = nearest.Character
+					local tHum = if tChar ~= nil then tChar:FindFirstChildOfClass("Humanoid") else nil
+					if tChar ~= nil and tHum ~= nil and tHum.Health > 0 then
+						if activeSlot == "Melee" and nearestDist <= 9.5 then
+							spawnBotTracer(nextPos + Vector3.new(0, 1.5, 0), nearestPos, "Melee")
+							tHum:TakeDamage(diff.damagePerHit * 2.2)
+							nextBurstAt = now + 0.65
+						else
+							local muzzle = nextPos + Vector3.new(0, 1.6, 0)
+							local rawDelta = nearestPos - muzzle
+							if rawDelta.Magnitude > 0.05 then
+								local baseDir = rawDelta.Unit
+								local upAxis = if math.abs(baseDir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+								local coneRad = math.rad(diff.accuracyConeDeg)
+								local rx = (math.random() * 2 - 1) * coneRad
+								local ry = (math.random() * 2 - 1) * coneRad
+								local shotDir = (CFrame.lookAt(Vector3.zero, baseDir, upAxis) * CFrame.Angles(rx, ry, 0)).LookVector
+
+								local rp = RaycastParams.new()
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								rp.FilterDescendantsInstances = { bot }
+								local hit = Workspace:Raycast(muzzle, shotDir * 175, rp)
+								local endPos = if hit ~= nil then hit.Position else (muzzle + shotDir * 140)
+								spawnBotTracer(muzzle, endPos, activeSlot)
+								if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
+									tHum:TakeDamage(diff.damagePerHit)
+								end
+
+								if activeSlot == "Primary" then
+									magLeft -= 1
+									if magLeft <= 0 then
+										reloadUntil = now + 1.5
+									end
+								end
+								nextBurstAt = now + diff.burstIntervalSec + (if math.random() < 0.35 then diff.reactionDelaySec else 0)
+							end
+						end
+					end
+				end
+			end
+			task.wait(stepDt)
+		end
+	end)
+end
+
+function BotAIService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function BotAIService.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	Remotes.Get("BotDifficultySet").OnServerEvent:Connect(function(player: Player, diffRaw: unknown)
+		local now = os.clock()
+		if (now - (LastDifficultyAt[player] or 0)) < 0.25 then
+			return
+		end
+		LastDifficultyAt[player] = now
+		if CompetitiveConfig.IsValidDifficulty(diffRaw) then
+			PlayerDifficulty[player] = diffRaw :: CompetitiveConfig.BotDifficultyId
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		PlayerDifficulty[player] = nil
+		LastDifficultyAt[player] = nil
+	end)
+end
+
+return BotAIService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="26">
+        <Properties>
+          <string name="Name">ClanService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local DataService = require(script.Parent.DataService)
+
+type ClanRecord = {
+	tag: string,
+	ownerUserId: number,
+	members: { [number]: string },
+	weeklyXp: number,
+}
+
+export type ClanLeaderboardRow = {
+	tag: string,
+	weeklyXp: number,
+	level: number,
+	memberCount: number,
+}
+
+local ClanService = {}
+
+local Clans: { [string]: ClanRecord } = {}
+local LastActionAt: { [Player]: number } = {}
+local Started = false
+
+local function countMembers(rec: ClanRecord): number
+	local n = 0
+	for _ in rec.members do
+		n += 1
+	end
+	return n
+end
+
+local function buildLeaderboard(limit: number): { ClanLeaderboardRow }
+	local rows: { ClanLeaderboardRow } = {}
+	for _, rec in Clans do
+		table.insert(rows, {
+			tag = rec.tag,
+			weeklyXp = rec.weeklyXp,
+			level = CompetitiveConfig.ComputeClanLevel(rec.weeklyXp),
+			memberCount = countMembers(rec),
+		})
+	end
+	table.sort(rows, function(a: ClanLeaderboardRow, b: ClanLeaderboardRow): boolean
+		if a.weeklyXp ~= b.weeklyXp then
+			return a.weeklyXp > b.weeklyXp
+		end
+		return a.tag < b.tag
+	end)
+	local out: { ClanLeaderboardRow } = {}
+	for i = 1, math.min(limit, #rows) do
+		table.insert(out, rows[i])
+	end
+	return out
+end
+
+local function updateLobbyClanBanners(rows: { ClanLeaderboardRow })
+	local world = Workspace:FindFirstChild("RisevalsWorld")
+	if world == nil then
+		return
+	end
+	local lines: { string } = {}
+	for i = 1, math.min(6, #rows) do
+		local r = rows[i]
+		table.insert(lines, `{i}. [{r.tag}] Lv.{r.level} · {r.weeklyXp} XP`)
+	end
+	local text = if #lines > 0 then table.concat(lines, "\n") else "Create a [TAG] Clan!\nEarn XP from Wins"
+	for _, desc in world:GetDescendants() do
+		if desc:IsA("SurfaceGui") and string.find(desc.Name, "ClanBanner", 1, true) ~= nil then
+			local sub = desc:FindFirstChild("Subtext", true)
+			if sub ~= nil and sub:IsA("TextLabel") then
+				sub.Text = text
+			end
+		elseif desc:IsA("TextLabel") and (desc.Name == "ClanLeaderboardText" or desc.Name == "TopClansList") then
+			desc.Text = text
+		end
+	end
+end
+
+local function pushUpdateTo(player: Player, notice: string?)
+	local prof = DataService.Get(player)
+	local myTag = if prof ~= nil then prof.clanTag else ""
+	local myRec = if myTag ~= "" then Clans[myTag] else nil
+	local board = buildLeaderboard(10)
+	Remotes.Get("ClanUpdate"):FireClient(player, {
+		myTag = myTag,
+		myWeeklyXp = if myRec ~= nil then myRec.weeklyXp else 0,
+		myLevel = if myRec ~= nil then CompetitiveConfig.ComputeClanLevel(myRec.weeklyXp) else 1,
+		myMembers = if myRec ~= nil then countMembers(myRec) else 0,
+		xpContributed = if prof ~= nil then prof.clanXpContributed else 0,
+		leaderboard = board,
+		notice = notice,
+	})
+end
+
+local function broadcastBoard()
+	local board = buildLeaderboard(10)
+	updateLobbyClanBanners(board)
+	for _, p in Players:GetPlayers() do
+		pushUpdateTo(p, nil)
+	end
+end
+
+local function detachMemberFromCurrentClan(player: Player)
+	local prof = DataService.Get(player)
+	local curTag = if prof ~= nil then prof.clanTag else ""
+	if curTag == "" then
+		return
+	end
+	local rec = Clans[curTag]
+	if rec ~= nil then
+		rec.members[player.UserId] = nil
+		if countMembers(rec) == 0 and rec.weeklyXp == 0 then
+			Clans[curTag] = nil
+		end
+	end
+end
+
+function ClanService.OnPlayerJoined(player: Player)
+	local prof = DataService.Get(player)
+	if prof == nil then
+		return
+	end
+	if prof.clanTag ~= "" then
+		local rec = Clans[prof.clanTag]
+		if rec == nil then
+			rec = {
+				tag = prof.clanTag,
+				ownerUserId = player.UserId,
+				members = {},
+				weeklyXp = prof.clanXpContributed,
+			}
+			Clans[prof.clanTag] = rec
+		end
+		rec.members[player.UserId] = player.Name
+		player:SetAttribute("ClanTag", prof.clanTag)
+		updateLobbyClanBanners(buildLeaderboard(10))
+	else
+		player:SetAttribute("ClanTag", "")
+	end
+	pushUpdateTo(player, nil)
+end
+
+function ClanService.AddPlayerClanXp(player: Player, amount: number)
+	if amount <= 0 or amount ~= amount then
+		return
+	end
+	local prof = DataService.Get(player)
+	if prof == nil or prof.clanTag == "" then
+		return
+	end
+	local delta = math.floor(amount)
+	local rec = Clans[prof.clanTag]
+	if rec == nil then
+		rec = {
+			tag = prof.clanTag,
+			ownerUserId = player.UserId,
+			members = { [player.UserId] = player.Name },
+			weeklyXp = 0,
+		}
+		Clans[prof.clanTag] = rec
+	end
+	rec.weeklyXp += delta
+	DataService.AddClanXpContributed(player, delta)
+	broadcastBoard()
+end
+
+function ClanService.SyncToPlayer(player: Player)
+	pushUpdateTo(player, nil)
+end
+
+function ClanService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function ClanService.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	Remotes.Get("ClanAction").OnServerEvent:Connect(function(player: Player, raw: unknown)
+		local now = os.clock()
+		if (now - (LastActionAt[player] or 0)) < 0.4 then
+			return
+		end
+		LastActionAt[player] = now
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local req = raw :: { [string]: unknown }
+		local action = req.action
+		if action == "Refresh" then
+			pushUpdateTo(player, nil)
+			return
+		elseif action == "Leave" then
+			detachMemberFromCurrentClan(player)
+			DataService.SetClanTag(player, "")
+			player:SetAttribute("ClanTag", "")
+			broadcastBoard()
+			return
+		elseif action == "Create" or action == "Join" then
+			local cleanTag, err = CompetitiveConfig.ValidateClanTag(req.tag)
+			if cleanTag == nil then
+				pushUpdateTo(player, err or "invalid_format")
+				return
+			end
+			detachMemberFromCurrentClan(player)
+			local rec = Clans[cleanTag]
+			if rec == nil then
+				rec = {
+					tag = cleanTag,
+					ownerUserId = player.UserId,
+					members = {},
+					weeklyXp = 0,
+				}
+				Clans[cleanTag] = rec
+			end
+			rec.members[player.UserId] = player.Name
+			DataService.SetClanTag(player, cleanTag)
+			player:SetAttribute("ClanTag", cleanTag)
+			broadcastBoard()
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		LastActionAt[player] = nil
+	end)
+end
+
+return ClanService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">CombatService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13135,7 +14200,7 @@ return CombatService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13146,6 +14211,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -13226,6 +14292,10 @@ export type PlayerProfile = {
 	presets: { WeaponConfig.Loadout },
 	aimTrainerPB: AimTrainerPB,
 	towerBestWave: number,
+	clanTag: string,
+	clanXpContributed: number,
+	tournamentWins: number,
+	botBestDifficulty: string,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -13405,6 +14475,10 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			Headshot = 0,
 		},
 		towerBestWave = 0,
+		clanTag = "",
+		clanXpContributed = 0,
+		tournamentWins = 0,
+		botBestDifficulty = "",
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -13489,6 +14563,17 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
 	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
 	def.towerBestWave = math.clamp(readNonNegInt(src.towerBestWave, 0, 0), 0, 10)
+	if typeof(src.clanTag) == "string" and src.clanTag ~= "" then
+		local cleanTag = CompetitiveConfig.ValidateClanTag(src.clanTag)
+		if cleanTag ~= nil then
+			def.clanTag = cleanTag
+		end
+	end
+	def.clanXpContributed = readNonNegInt(src.clanXpContributed, 0, 0)
+	def.tournamentWins = readNonNegInt(src.tournamentWins, 0, 0)
+	if typeof(src.botBestDifficulty) == "string" and CompetitiveConfig.IsValidDifficulty(src.botBestDifficulty) then
+		def.botBestDifficulty = src.botBestDifficulty
+	end
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
@@ -13762,6 +14847,12 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		if typeof(ss.colorblindMode) == "string" and BallisticsConfig.PaletteById[ss.colorblindMode] ~= nil then
 			def.settings.colorblindMode = ss.colorblindMode
 		end
+		if typeof(ss.reducedMotion) == "boolean" then
+			def.settings.reducedMotion = ss.reducedMotion
+		end
+		if typeof(ss.killcamEnabled) == "boolean" then
+			def.settings.killcamEnabled = ss.killcamEnabled
+		end
 		if typeof(ss.keybinds) == "table" then
 			def.settings.keybinds = BallisticsConfig.SanitizeKeybinds(ss.keybinds)
 		end
@@ -13834,6 +14925,7 @@ function DataService.Sync(player: Player)
 	end
 	player:SetAttribute("HasVIP", profile.hasVip)
 	player:SetAttribute("HasSeasonPassPremium", profile.hasSeasonPassPremium)
+	player:SetAttribute("ClanTag", profile.clanTag)
 	updateLeaderstats(player, profile)
 	Remotes.Get("ProfileSync"):FireClient(player, profile)
 end
@@ -14091,6 +15183,55 @@ function DataService.RecordTowerBestWave(player: Player, waveNum: number)
 	end
 end
 
+function DataService.SetClanTag(player: Player, tag: string)
+	local profile = Profiles[player]
+	if profile == nil then
+		return
+	end
+	local nextTag = ""
+	if tag ~= "" then
+		local clean = CompetitiveConfig.ValidateClanTag(tag)
+		if clean == nil then
+			return
+		end
+		nextTag = clean
+	end
+	if nextTag ~= profile.clanTag then
+		profile.clanXpContributed = 0
+		profile.clanTag = nextTag
+	end
+	DataService.Sync(player)
+end
+
+function DataService.AddClanXpContributed(player: Player, amount: number)
+	local profile = Profiles[player]
+	if profile == nil or not isFiniteNumber(amount) or amount <= 0 then
+		return
+	end
+	profile.clanXpContributed += math.floor(amount)
+	DataService.Sync(player)
+end
+
+function DataService.RecordTournamentWin(player: Player)
+	local profile = Profiles[player]
+	if profile == nil then
+		return
+	end
+	profile.tournamentWins += 1
+	DataService.Sync(player)
+end
+
+function DataService.RecordBotDifficultyVictory(player: Player, difficulty: string)
+	local profile = Profiles[player]
+	if profile == nil or not CompetitiveConfig.IsValidDifficulty(difficulty) then
+		return
+	end
+	if CompetitiveConfig.IsHigherDifficulty(difficulty, profile.botBestDifficulty) then
+		profile.botBestDifficulty = difficulty
+		DataService.Sync(player)
+	end
+end
+
 function DataService.ReleaseAsync(player: Player)
 	DataService.SaveAsync(player, true)
 	Profiles[player] = nil
@@ -14143,7 +15284,7 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">EventDirectorService</string>
           <string name="Source"><![CDATA[--!strict
@@ -14152,13 +15293,56 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SeasonalThemesConfig = require(Shared:WaitForChild("SeasonalThemesConfig"))
 
 local EventDirectorService = {}
 local ActiveThemeId: string = SeasonalThemesConfig.GetActiveTheme(os.time()).id
 local HostOverrideThemeId: string? = nil
+local SeasonalPropsFolder: Folder? = nil
 local Started = false
+
+local function applySeasonalPropVisibility(themeId: string)
+	local root = SeasonalPropsFolder
+	if root == nil or root.Parent == nil then
+		return
+	end
+	local targetGroup = CompetitiveConfig.GetSeasonalPropGroup(themeId)
+	for _, groupName in CompetitiveConfig.SeasonalPropGroups do
+		local sub = root:FindFirstChild(groupName)
+		if sub ~= nil then
+			local isActive = (groupName == targetGroup)
+			for _, desc in sub:GetDescendants() do
+				if desc:IsA("BasePart") then
+					local baseT = desc:GetAttribute("BaseTransparency")
+					if typeof(baseT) ~= "number" then
+						baseT = desc.Transparency
+						desc:SetAttribute("BaseTransparency", baseT)
+					end
+					local baseC = desc:GetAttribute("BaseCanCollide")
+					if typeof(baseC) ~= "boolean" then
+						baseC = desc.CanCollide
+						desc:SetAttribute("BaseCanCollide", baseC)
+					end
+					desc.Transparency = if isActive then (baseT :: number) else 1
+					desc.CanCollide = if isActive then (baseC :: boolean) else false
+				elseif desc:IsA("Light") then
+					local lightInst = desc :: Light
+					lightInst.Enabled = isActive
+				elseif desc:IsA("ParticleEmitter") then
+					local emitterInst = desc :: ParticleEmitter
+					emitterInst.Enabled = isActive
+				end
+			end
+		end
+	end
+end
+
+function EventDirectorService.BindSeasonalProps(folder: Folder?)
+	SeasonalPropsFolder = folder
+	applySeasonalPropVisibility(ActiveThemeId)
+end
 
 local function toColor3(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1] or 255, rgb[2] or 255, rgb[3] or 255)
@@ -14226,6 +15410,7 @@ function EventDirectorService.SetTheme(themeId: string?)
 	end
 	local theme = SeasonalThemesConfig.Get(ActiveThemeId)
 	applyThemeToLighting(theme)
+	applySeasonalPropVisibility(theme.id)
 	Remotes.Get("SeasonalThemeUpdate"):FireAllClients({
 		themeId = theme.id,
 		particleMood = theme.particleMood,
@@ -14254,6 +15439,7 @@ function EventDirectorService.Start()
 
 	local initial = SeasonalThemesConfig.Get(ActiveThemeId)
 	applyThemeToLighting(initial)
+	applySeasonalPropVisibility(initial.id)
 
 	-- Keep live schedule theme synced unless a Private Server Pro Host sets an explicit override
 	task.spawn(function()
@@ -14264,6 +15450,7 @@ function EventDirectorService.Start()
 				if scheduled.id ~= ActiveThemeId then
 					ActiveThemeId = scheduled.id
 					applyThemeToLighting(scheduled)
+					applySeasonalPropVisibility(scheduled.id)
 					Remotes.Get("SeasonalThemeUpdate"):FireAllClients({
 						themeId = scheduled.id,
 						particleMood = scheduled.particleMood,
@@ -14279,7 +15466,7 @@ return EventDirectorService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">GlobalLeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -14502,11 +15689,11 @@ return GlobalLeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="28">
+      <Item class="Folder" referent="31">
         <Properties>
           <string name="Name">Maps</string>
         </Properties>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">ArchKit</string>
             <string name="Source"><![CDATA[--!strict
@@ -14574,6 +15761,8 @@ export type WorldData = {
 	trainingZone: BasePart,
 	aimTrainerBounds: BasePart,
 	aimTrainerScoreLabel: TextLabel,
+	seasonalPropsFolder: Folder?,
+	tournamentPad: BasePart?,
 }
 
 export type ArchLayers = {
@@ -15120,7 +16309,7 @@ return table.freeze(ArchKit)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">MapHoloTower</string>
             <string name="Source"><![CDATA[--!strict
@@ -15304,7 +16493,7 @@ return table.freeze(MapHoloTower)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">MapsBigAndExp</string>
             <string name="Source"><![CDATA[--!strict
@@ -16035,7 +17224,7 @@ return table.freeze(MapsBigAndExp)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">MapsCore5</string>
             <string name="Source"><![CDATA[--!strict
@@ -16494,7 +17683,7 @@ return table.freeze(MapsCore5)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">MapsEasy</string>
             <string name="Source"><![CDATA[--!strict
@@ -16896,7 +18085,7 @@ return table.freeze(MapsEasy)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">MapsHard</string>
             <string name="Source"><![CDATA[--!strict
@@ -17198,7 +18387,7 @@ return table.freeze(MapsHard)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">MapsMedium</string>
             <string name="Source"><![CDATA[--!strict
@@ -17560,7 +18749,7 @@ return table.freeze(MapsMedium)
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17569,9 +18758,9 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -17580,6 +18769,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local ArcadeService = require(script.Parent.ArcadeService)
+local BotAIService = require(script.Parent.BotAIService)
+local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
 local GlobalLeaderboardService = require(script.Parent.GlobalLeaderboardService)
@@ -17587,6 +18778,7 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local PartyService = require(script.Parent.PartyService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TournamentService = require(script.Parent.TournamentService)
 local TowerService = require(script.Parent.TowerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
@@ -17617,6 +18809,7 @@ type ActiveMatch = {
 	teamA: { Player },
 	teamB: { Player },
 	duelBot: Model?,
+	botDifficulty: string,
 	scoreA: number,
 	scoreB: number,
 	round: number,
@@ -17681,8 +18874,10 @@ local function buildScoreboardRows(match: ActiveMatch): { MatchStatsRow }
 		local st = match.stats[p] or { kills = 0, deaths = 0, assists = 0 }
 		local prof = DataService.Get(p)
 		local pingMs = math.floor(p:GetNetworkPing() * 1000 + 0.5)
+		local tagAttr = p:GetAttribute("ClanTag")
+		local clanTag = if typeof(tagAttr) == "string" then tagAttr else ""
 		table.insert(rows, {
-			name = p.Name,
+			name = CompetitiveConfig.FormatTaggedName(p.Name, clanTag),
 			team = if match.isFfa then "FFA" elseif isInTeam(match.teamA, p) then "A" else "B",
 			kills = st.kills,
 			deaths = st.deaths,
@@ -17758,53 +18953,15 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	CombatService.ResetLoadoutAmmo(player)
 end
 
-local function runDuelBotAI(match: ActiveMatch, bot: Model)
-	task.spawn(function()
-		local dir = 1
-		local elapsed = 0
-		while match.roundActive and bot.Parent ~= nil do
-			local hum = bot:FindFirstChildOfClass("Humanoid")
-			local root = bot.PrimaryPart
-			if hum == nil or hum.Health <= 0 or root == nil then
-				break
-			end
-			elapsed += 0.1
-			if elapsed >= 1.6 then
-				elapsed = 0
-				dir = -dir
-			end
-			local target: Player? = match.teamA[1]
-			local tChar = if target ~= nil then target.Character else nil
-			local tRoot = if tChar ~= nil then tChar:FindFirstChild("HumanoidRootPart") else nil
-			if tChar ~= nil and tRoot ~= nil and tRoot:IsA("BasePart") then
-				local look = CFrame.lookAt(root.Position, Vector3.new(tRoot.Position.X, root.Position.Y, tRoot.Position.Z))
-				local strafePos = root.Position + look.RightVector * (dir * 1.45)
-				local delta = Vector3.new(strafePos.X - root.Position.X, 0, strafePos.Z - root.Position.Z)
-				for _, p in bot:GetChildren() do
-					if p:IsA("BasePart") then
-						p.CFrame = p.CFrame + delta
-					end
-				end
-				if math.random() < 0.12 then
-					local tHum = tChar:FindFirstChildOfClass("Humanoid")
-					if tHum ~= nil and tHum.Health > 0 then
-						local rp = RaycastParams.new()
-						rp.FilterType = Enum.RaycastFilterType.Exclude
-						rp.FilterDescendantsInstances = { bot }
-						local hit = Workspace:Raycast(
-							root.Position + Vector3.new(0, 1.5, 0),
-							(tRoot.Position - root.Position).Unit * 160,
-							rp
-						)
-						if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
-							tHum:TakeDamage(8)
-						end
-					end
-				end
-			end
-			task.wait(0.1)
-		end
-	end)
+local function startSmartDuelBot(match: ActiveMatch, arena: WorldBuilder.ArenaRef, bot: Model, botDiff: string, botArch: string)
+	local mapDef = MapRegistry.ById[match.mapId] or MapRegistry.Maps[1]
+	local center = Vector3.new(mapDef.originOffset[1], mapDef.originOffset[2], mapDef.originOffset[3])
+	local halfSpan = math.min(mapDef.sizeX, mapDef.sizeZ) * 0.5 - 12
+	BotAIService.RunSmartBotAI(bot, botDiff, botArch, function(): { Player }
+		return match.teamA
+	end, function(): boolean
+		return match.roundActive
+	end, center, halfSpan, arena.jumpPads)
 end
 
 local function writeMonolith(gui: SurfaceGui?, text: string)
@@ -17872,6 +19029,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		ggTiers[p] = 1
 	end
 
+	local lockedBotDiff: string = if isBotDuel and #teamA > 0
+		then BotAIService.GetPlayerDifficulty(teamA[1])
+		else "Contender"
 	local match: ActiveMatch = {
 		id = `M_{MatchCounter}`,
 		mode = mode,
@@ -17886,6 +19046,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		teamA = teamA,
 		teamB = teamB,
 		duelBot = nil,
+		botDifficulty = lockedBotDiff,
 		scoreA = 0,
 		scoreB = 0,
 		round = 0,
@@ -18046,13 +19207,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				end
 			end
 
+			local activeBotDiff: string = match.botDifficulty
+			local activeBotArch: string = CompetitiveConfig.PickArchetypeForDifficulty(activeBotDiff, match.round)
 			if match.duelBot ~= nil then
 				match.duelBot:Destroy()
 				match.duelBot = nil
 			end
 			if isBotDuel then
-				local bot = WorldBuilder.BuildPracticeBot(arena.folder, arena.teamBSpawns[1], "RISEVALS_DuelBot")
-				bot:SetAttribute("IsDuelBot", true)
+				local bot = BotAIService.SpawnDuelBot(arena.folder, arena.teamBSpawns[1], activeBotDiff, activeBotArch, `RISEVALS_{activeBotArch}_{activeBotDiff}`)
 				local bHum = bot:FindFirstChildOfClass("Humanoid")
 				if bHum ~= nil then
 					bHum.MaxHealth = matchHp
@@ -18080,7 +19242,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			match.phase = "Combat"
 			match.roundActive = true
 			if match.duelBot ~= nil then
-				runDuelBotAI(match, match.duelBot)
+				startSmartDuelBot(match, arena, match.duelBot, activeBotDiff, activeBotArch)
 			end
 
 			local roundDur = if isRespawnMode then math.max(180, evDef.timeLimitSec) else GameConfig.roundTimeSec
@@ -18103,15 +19265,15 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						if bh ~= nil and bh.Health <= 0 then
 							match.duelBot:Destroy()
 							local sp = arena.teamBSpawns[math.random(1, #arena.teamBSpawns)]
-							local nextBot = WorldBuilder.BuildPracticeBot(arena.folder, sp, "RISEVALS_DuelBot")
-							nextBot:SetAttribute("IsDuelBot", true)
+							local nextArch = CompetitiveConfig.PickArchetypeForDifficulty(activeBotDiff, math.random(1, 3))
+							local nextBot = BotAIService.SpawnDuelBot(arena.folder, sp, activeBotDiff, nextArch, `RISEVALS_{nextArch}_{activeBotDiff}`)
 							local nHum = nextBot:FindFirstChildOfClass("Humanoid")
 							if nHum ~= nil then
 								nHum.MaxHealth = matchHp
 								nHum.Health = matchHp
 							end
 							match.duelBot = nextBot
-							runDuelBotAI(match, nextBot)
+							startSmartDuelBot(match, arena, nextBot, activeBotDiff, nextArch)
 						end
 					end
 					for _, p in allParticipants(match) do
@@ -18202,11 +19364,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		end
 
 		local matchWinner = if match.scoreA >= match.scoreB then "A" else "B"
-		local winTeam = if matchWinner == "A" then match.teamA else match.teamB
-		local loseTeam = if matchWinner == "A" then match.teamB else match.teamA
+		local winTeam: { Player } = if matchWinner == "A" then match.teamA else match.teamB
+		local loseTeam: { Player } = if matchWinner == "A" then match.teamB else match.teamA
 
 		if isRanked then
 			RankedService.ApplyMatchOutcome(winTeam, loseTeam)
+			for _, wp in winTeam do
+				ClanService.AddPlayerClanXp(wp, CompetitiveConfig.ClanXpRewards.duelWin)
+			end
 		else
 			local isLtm = evDef.kind == "LTM"
 			for _, p in allParticipants(match) do
@@ -18225,6 +19390,10 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						if profile.winStreak >= PartyMath.GLOBAL_STREAK_ANNOUNCE_THRESHOLD then
 							GlobalLeaderboardService.AnnounceHighStreak(p.Name, profile.winStreak)
 						end
+						if isBotDuel then
+							DataService.RecordBotDifficultyVictory(p, match.botDifficulty)
+						end
+						ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.duelWin)
 						DataService.CheckStreakAndRankUnlocks(p)
 						DataService.AddTaskProgress(p, "MatchesWon", 1)
 						DataService.GrantRewards(
@@ -18407,10 +19576,22 @@ function MatchService.Start(worldData: WorldData)
 	WorldDataRef = worldData
 
 	CombatService.SetCallbacks(
-		function(attacker: Player, victim: Player?, _victimName: string, _weaponId: string, isHeadshot: boolean)
+		function(attacker: Player, victim: Player?, _victimName: string, weaponId: string, isHeadshot: boolean)
 			local xp = GameConfig.rewards.eliminationXp
 				+ (if isHeadshot then GameConfig.rewards.headshotBonusXp else 0)
 			DataService.GrantRewards(attacker, 0, GameConfig.rewards.eliminationCoins, xp, 0, GameConfig.rewards.seasonXpElim)
+
+			if victim ~= nil and victim.Parent ~= nil then
+				local kTagAttr = attacker:GetAttribute("ClanTag")
+				Remotes.Get("KillcamTrigger"):FireClient(victim, {
+					killerUserId = attacker.UserId,
+					killerName = attacker.Name,
+					killerClanTag = if typeof(kTagAttr) == "string" then kTagAttr else "",
+					weaponId = weaponId,
+					headshot = isHeadshot,
+					durationSec = CompetitiveConfig.ReplayDurationSec,
+				})
+			end
 
 			local m = PlayerMatch[attacker]
 			if m == nil then
@@ -18489,6 +19670,9 @@ function MatchService.Start(worldData: WorldData)
 			end
 		end,
 		function(attacker: Player, victim: Player): boolean
+			if TournamentService.CanDamagePlayers(attacker, victim) then
+				return true
+			end
 			local mA = PlayerMatch[attacker]
 			local mB = PlayerMatch[victim]
 			if mA == nil or mA ~= mB or mA.phase ~= "Combat" then
@@ -18678,7 +19862,7 @@ function MatchService.Start(worldData: WorldData)
 				local onPad: { Player } = {}
 				local pPos = pad.part.Position
 				for _, player in Players:GetPlayers() do
-					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) then
+					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) and not TournamentService.IsPlayerInTournament(player) then
 						local char = player.Character
 						local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
 						if hrp ~= nil and hrp:IsA("BasePart") then
@@ -18747,6 +19931,7 @@ function MatchService.Start(worldData: WorldData)
 						return cand.Parent ~= nil
 							and PlayerMatch[cand] == nil
 							and not TowerService.IsPlayerInTower(cand)
+							and not TournamentService.IsPlayerInTournament(cand)
 							and (cand == anchor or isCompatibleQueue(anchor, cand))
 					end)
 					local inA: { [Player]: boolean } = {}
@@ -18765,6 +19950,7 @@ function MatchService.Start(worldData: WorldData)
 							return cand.Parent ~= nil
 								and PlayerMatch[cand] == nil
 								and not TowerService.IsPlayerInTower(cand)
+								and not TournamentService.IsPlayerInTournament(cand)
 								and not inA[cand]
 								and isCompatibleQueue(anchor, cand)
 						end)
@@ -18794,7 +19980,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19219,7 +20405,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">PartyService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19499,7 +20685,7 @@ return PartyService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">PrivateServerService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19666,7 +20852,7 @@ return PrivateServerService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">RankedService</string>
           <string name="Source"><![CDATA[--!strict
@@ -19910,7 +21096,7 @@ return RankedService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">ReplicationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -20050,7 +21236,7 @@ return ReplicationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">RollbackService</string>
           <string name="Source"><![CDATA[--!strict
@@ -20225,7 +21411,7 @@ return RollbackService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">ShopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -20751,6 +21937,10 @@ function ShopService.Start()
 			profile.settings.killSound = value
 		elseif key == "colorblindMode" and typeof(value) == "string" and BallisticsConfig.PaletteById[value] ~= nil then
 			profile.settings.colorblindMode = value
+		elseif key == "reducedMotion" and typeof(value) == "boolean" then
+			profile.settings.reducedMotion = value
+		elseif key == "killcamEnabled" and typeof(value) == "boolean" then
+			profile.settings.killcamEnabled = value
 		elseif key == "keybind" and typeof(value) == "table" then
 			local req = value :: { [string]: unknown }
 			if typeof(req.action) == "string" and typeof(req.key) == "string" then
@@ -20780,7 +21970,634 @@ return ShopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="47">
+        <Properties>
+          <string name="Name">TournamentService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local BotAIService = require(script.Parent.BotAIService)
+local ClanService = require(script.Parent.ClanService)
+local CombatService = require(script.Parent.CombatService)
+local DataService = require(script.Parent.DataService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
+local TrainingService = require(script.Parent.TrainingService)
+local WorldBuilder = require(script.Parent.WorldBuilder)
+
+type ActiveTournament = {
+	bracket: CompetitiveConfig.TournamentBracket,
+	humans: { Player },
+	eliminatedHumans: { [Player]: boolean },
+	activeDuelA: Player?,
+	activeDuelB: Player?,
+	activeDuelBot: Model?,
+	phase: string,
+	aborted: boolean,
+}
+
+local TournamentService = {}
+
+local WorldDataRef: WorldBuilder.WorldData? = nil
+local IsInPvpMatchFn: ((player: Player) -> boolean)? = nil
+local IsInTowerFn: ((player: Player) -> boolean)? = nil
+local QueuePlayers: { Player } = {}
+local QueueCountdownEndAt: number? = nil
+local ForceStartRequested = false
+local CurrentTournament: ActiveTournament? = nil
+local PlayerInTournament: { [Player]: boolean } = {}
+local LastActionAt: { [Player]: number } = {}
+local Started = false
+
+local BOT_NAMES = {
+	"Nova",
+	"Apex",
+	"Vortex",
+	"Cipher",
+	"Kestrel",
+	"Prism",
+	"Vector",
+	"Zenith",
+}
+
+local function isInQueue(player: Player): boolean
+	for _, p in QueuePlayers do
+		if p == player then
+			return true
+		end
+	end
+	return false
+end
+
+local function removeFromQueue(player: Player)
+	for i = #QueuePlayers, 1, -1 do
+		if QueuePlayers[i] == player then
+			table.remove(QueuePlayers, i)
+		end
+	end
+	if #QueuePlayers == 0 then
+		QueueCountdownEndAt = nil
+		ForceStartRequested = false
+	end
+end
+
+local function serializeBracket(bracket: CompetitiveConfig.TournamentBracket): { [string]: unknown }
+	local roundsOut: { { [string]: unknown } } = {}
+	for rIdx, rList in bracket.rounds do
+		local mOut: { [string]: unknown } = {}
+		for mIdx, m in rList do
+			mOut[tostring(mIdx)] = {
+				roundIndex = m.roundIndex,
+				matchIndex = m.matchIndex,
+				nameA = if m.entrantA ~= nil then CompetitiveConfig.FormatTaggedName(m.entrantA.name, m.entrantA.clanTag) else "TBD",
+				nameB = if m.entrantB ~= nil then CompetitiveConfig.FormatTaggedName(m.entrantB.name, m.entrantB.clanTag) else "TBD",
+				idA = if m.entrantA ~= nil then m.entrantA.id else "",
+				idB = if m.entrantB ~= nil then m.entrantB.id else "",
+				winnerId = m.winnerId or "",
+				status = m.status,
+			}
+		end
+		roundsOut[rIdx] = mOut
+	end
+	return {
+		currentRound = bracket.currentRound,
+		roundLabelKey = CompetitiveConfig.GetRoundLabelKey(bracket.currentRound),
+		championName = bracket.championName or "",
+		rounds = roundsOut,
+	}
+end
+
+local function buildUpdatePayload(player: Player): { [string]: unknown }
+	local t = CurrentTournament
+	local countdownLeft = if QueueCountdownEndAt ~= nil then math.max(0, math.ceil(QueueCountdownEndAt - os.clock())) else 0
+	return {
+		active = t ~= nil,
+		inQueue = isInQueue(player),
+		inTournament = PlayerInTournament[player] == true,
+		queueCount = #QueuePlayers,
+		maxSlots = CompetitiveConfig.TournamentSlots,
+		countdownLeft = countdownLeft,
+		phase = if t ~= nil then t.phase else "Lobby",
+		bracket = if t ~= nil then serializeBracket(t.bracket) else nil,
+	}
+end
+
+local function broadcastTournamentState()
+	local re = Remotes.Get("TournamentUpdate")
+	for _, p in Players:GetPlayers() do
+		if p.Parent ~= nil then
+			re:FireClient(p, buildUpdatePayload(p))
+		end
+	end
+end
+
+local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	local char = player.Character
+	if char == nil then
+		player:LoadCharacterAsync()
+		char = player.Character
+	end
+	if char == nil then
+		return
+	end
+	PrivateServerService.ApplyToCharacter(char)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum ~= nil then
+		hum.MaxHealth = maxHp
+		hum.Health = maxHp
+		hum.WalkSpeed = GameConfig.baseWalkSpeed
+		hum.JumpPower = GameConfig.jumpPower
+	end
+	char:PivotTo(cf)
+	CombatService.ResetLoadoutAmmo(player)
+end
+
+local function sendEliminatedToSpectate(t: ActiveTournament, eliminated: Player, watchTarget: Player?)
+	t.eliminatedHumans[eliminated] = true
+	if eliminated.Parent == nil then
+		return
+	end
+	local wd = WorldDataRef
+	if wd ~= nil then
+		teleportPlayerAsync(eliminated, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+	end
+	if watchTarget ~= nil and watchTarget ~= eliminated and watchTarget.Parent ~= nil then
+		Remotes.Get("SpectateUpdate"):FireClient(eliminated, {
+			active = true,
+			targetUserId = watchTarget.UserId,
+			targetName = watchTarget.Name,
+			index = 1,
+			total = 1,
+		})
+	end
+end
+
+local function resolveEntrantPlayer(e: CompetitiveConfig.BracketEntrant): Player?
+	if e.isBot or e.userId == nil then
+		return nil
+	end
+	local p = Players:GetPlayerByUserId(e.userId)
+	if p ~= nil and p.Parent ~= nil and PlayerInTournament[p] then
+		return p
+	end
+	return nil
+end
+
+local function runTournamentMatch(
+	t: ActiveTournament,
+	arena: WorldBuilder.ArenaRef,
+	mapDef: MapRegistry.MapDef,
+	eA: CompetitiveConfig.BracketEntrant,
+	eB: CompetitiveConfig.BracketEntrant
+): string
+	local pA: Player? = resolveEntrantPlayer(eA)
+	local pB: Player? = resolveEntrantPlayer(eB)
+
+	-- Bot vs Bot resolves cleanly & deterministically by difficulty weighting so humans never wait
+	local hasHuman = (pA ~= nil) or (pB ~= nil)
+	if not hasHuman then
+		local rA = CompetitiveConfig.GetDifficulty(eA.difficulty).rankIndex + math.random() * 1.4
+		local rB = CompetitiveConfig.GetDifficulty(eB.difficulty).rankIndex + math.random() * 1.4
+		task.wait(0.8)
+		return if rA >= rB then eA.id else eB.id
+	end
+
+	local arenaCenter = Vector3.new(mapDef.originOffset[1], mapDef.originOffset[2], mapDef.originOffset[3])
+	local halfSpan = math.min(mapDef.sizeX, mapDef.sizeZ) * 0.5 - 12
+	local spA = arena.teamASpawns[1] or CFrame.new(arenaCenter + Vector3.new(0, 5, 40))
+	local spB = arena.teamBSpawns[1] or CFrame.new(arenaCenter + Vector3.new(0, 5, -40))
+
+	local fightActive = true
+	t.activeDuelA = pA
+	t.activeDuelB = pB
+	t.activeDuelBot = nil
+
+	if pA ~= nil then
+		TrainingService.ForceExitTraining(pA)
+		CombatService.ResetDamageLog(pA)
+		CombatService.SetMatchModifiers(pA, nil, 1.0, nil, {}, 1.0)
+		Remotes.Get("SpectateUpdate"):FireClient(pA, { active = false })
+		teleportPlayerAsync(pA, spA, GameConfig.maxHp)
+	end
+	if pB ~= nil then
+		TrainingService.ForceExitTraining(pB)
+		CombatService.ResetDamageLog(pB)
+		CombatService.SetMatchModifiers(pB, nil, 1.0, nil, {}, 1.0)
+		Remotes.Get("SpectateUpdate"):FireClient(pB, { active = false })
+		teleportPlayerAsync(pB, spB, GameConfig.maxHp)
+	end
+
+	-- Put eliminated tournament spectators onto active fighter POV
+	local watchTarget: Player? = if pA ~= nil then pA else pB
+	for elimP in t.eliminatedHumans do
+		if elimP.Parent ~= nil and watchTarget ~= nil then
+			Remotes.Get("SpectateUpdate"):FireClient(elimP, {
+				active = true,
+				targetUserId = watchTarget.UserId,
+				targetName = watchTarget.Name,
+				index = 1,
+				total = 1,
+			})
+		end
+	end
+
+	-- Spawn Smart Bot opponent if one side is a bot
+	local botSide: "A" | "B"? = nil
+	if pA == nil then
+		botSide = "A"
+		local bot = BotAIService.SpawnDuelBot(arena.folder, spA, eA.difficulty, eA.archetype, eA.name)
+		t.activeDuelBot = bot
+		BotAIService.RunSmartBotAI(bot, eA.difficulty, eA.archetype, function(): { Player }
+			return if pB ~= nil then { pB } else {}
+		end, function(): boolean
+			return fightActive and not t.aborted
+		end, arenaCenter, halfSpan, arena.jumpPads)
+	elseif pB == nil then
+		botSide = "B"
+		local bot = BotAIService.SpawnDuelBot(arena.folder, spB, eB.difficulty, eB.archetype, eB.name)
+		t.activeDuelBot = bot
+		local humanTarget = pA
+		BotAIService.RunSmartBotAI(bot, eB.difficulty, eB.archetype, function(): { Player }
+			return { humanTarget }
+		end, function(): boolean
+			return fightActive and not t.aborted
+		end, arenaCenter, halfSpan, arena.jumpPads)
+	end
+
+	local deadline = os.clock() + 45
+	local winnerId = eA.id
+	while fightActive and not t.aborted and os.clock() < deadline do
+		local aAlive = false
+		if pA ~= nil and pA.Parent ~= nil and PlayerInTournament[pA] then
+			local h = if pA.Character ~= nil then pA.Character:FindFirstChildOfClass("Humanoid") else nil
+			aAlive = h ~= nil and h.Health > 0
+		elseif botSide == "A" and t.activeDuelBot ~= nil and t.activeDuelBot.Parent ~= nil then
+			local bh = t.activeDuelBot:FindFirstChildOfClass("Humanoid")
+			aAlive = bh ~= nil and bh.Health > 0
+		end
+
+		local bAlive = false
+		if pB ~= nil and pB.Parent ~= nil and PlayerInTournament[pB] then
+			local h = if pB.Character ~= nil then pB.Character:FindFirstChildOfClass("Humanoid") else nil
+			bAlive = h ~= nil and h.Health > 0
+		elseif botSide == "B" and t.activeDuelBot ~= nil and t.activeDuelBot.Parent ~= nil then
+			local bh = t.activeDuelBot:FindFirstChildOfClass("Humanoid")
+			bAlive = bh ~= nil and bh.Health > 0
+		end
+
+		if not aAlive or not bAlive then
+			winnerId = if aAlive then eA.id else eB.id
+			break
+		end
+		task.wait(0.15)
+	end
+
+	fightActive = false
+	if t.activeDuelBot ~= nil then
+		t.activeDuelBot:Destroy()
+		t.activeDuelBot = nil
+	end
+	t.activeDuelA = nil
+	t.activeDuelB = nil
+
+	if winnerId == eA.id and pB ~= nil then
+		sendEliminatedToSpectate(t, pB, pA)
+	elseif winnerId == eB.id and pA ~= nil then
+		sendEliminatedToSpectate(t, pA, pB)
+	end
+	return winnerId
+end
+
+local function launchTournament(humans: { Player })
+	local wd = WorldDataRef
+	if wd == nil or CurrentTournament ~= nil or #humans == 0 then
+		return
+	end
+
+	local mapDef = MapRegistry.Maps[1]
+	local arena = wd.arenas[mapDef.id]
+	if arena == nil then
+		return
+	end
+
+	local eligibleHumans: { Player } = {}
+	for _, p in humans do
+		local busy = (IsInPvpMatchFn ~= nil and IsInPvpMatchFn(p))
+			or (IsInTowerFn ~= nil and IsInTowerFn(p))
+			or PlayerInTournament[p] == true
+		if p.Parent ~= nil and not busy and #eligibleHumans < CompetitiveConfig.TournamentSlots then
+			table.insert(eligibleHumans, p)
+		end
+	end
+	if #eligibleHumans == 0 then
+		table.clear(QueuePlayers)
+		QueueCountdownEndAt = nil
+		ForceStartRequested = false
+		broadcastTournamentState()
+		return
+	end
+
+	local entrants: { CompetitiveConfig.BracketEntrant } = {}
+	for _, p in eligibleHumans do
+		local tagAttr = p:GetAttribute("ClanTag")
+		table.insert(entrants, {
+			id = `P_{p.UserId}`,
+			name = p.Name,
+			isBot = false,
+			userId = p.UserId,
+			difficulty = BotAIService.GetPlayerDifficulty(p),
+			archetype = "Rusher",
+			clanTag = if typeof(tagAttr) == "string" then tagAttr else "",
+		})
+		PlayerInTournament[p] = true
+		TrainingService.ForceExitTraining(p)
+	end
+
+	-- Automatic Smart-Bot backfill to complete full 8-entrant Single-Elimination Bracket!
+	local botIdx = 0
+	while #entrants < CompetitiveConfig.TournamentSlots do
+		botIdx += 1
+		local diffId = CompetitiveConfig.DifficultyOrder[((botIdx - 1) % #CompetitiveConfig.DifficultyOrder) + 1]
+		local arch = CompetitiveConfig.PickArchetypeForDifficulty(diffId, botIdx)
+		local bName = `[BOT] {BOT_NAMES[((botIdx - 1) % #BOT_NAMES) + 1]}`
+		table.insert(entrants, {
+			id = `B_{botIdx}`,
+			name = bName,
+			isBot = true,
+			userId = nil,
+			difficulty = diffId,
+			archetype = arch,
+			clanTag = "",
+		})
+	end
+
+	local bracket = CompetitiveConfig.CreateBracket(entrants)
+	local tourney: ActiveTournament = {
+		bracket = bracket,
+		humans = table.clone(eligibleHumans),
+		eliminatedHumans = {},
+		activeDuelA = nil,
+		activeDuelB = nil,
+		activeDuelBot = nil,
+		phase = "Running",
+		aborted = false,
+	}
+	CurrentTournament = tourney
+	table.clear(QueuePlayers)
+	QueueCountdownEndAt = nil
+	ForceStartRequested = false
+	broadcastTournamentState()
+
+	task.spawn(function()
+		for roundIdx = 1, 3 do
+			if tourney.aborted then
+				break
+			end
+			local roundMatches = bracket.rounds[roundIdx]
+			for mIdx, m in roundMatches do
+				if tourney.aborted then
+					break
+				end
+				if m.entrantA ~= nil and m.entrantB ~= nil then
+					m.status = "Active"
+					broadcastTournamentState()
+					local winnerId = runTournamentMatch(tourney, arena, mapDef, m.entrantA, m.entrantB)
+					CompetitiveConfig.RecordBracketMatchWinner(bracket, roundIdx, mIdx, winnerId)
+					broadcastTournamentState()
+
+					-- Grant Semifinalist / Runner-Up rewards cleanly to eliminated humans
+					local loser = if winnerId == m.entrantA.id then m.entrantB else m.entrantA
+					local loserPl = resolveEntrantPlayer(loser)
+					if loserPl ~= nil then
+						if roundIdx == 2 then
+							DataService.GrantRewards(
+								loserPl,
+								CompetitiveConfig.TournamentRewards.semiKeys,
+								CompetitiveConfig.TournamentRewards.semiCoins,
+								80,
+								0,
+								90
+							)
+							ClanService.AddPlayerClanXp(loserPl, CompetitiveConfig.TournamentRewards.semiClanXp)
+						elseif roundIdx == 3 then
+							DataService.GrantRewards(
+								loserPl,
+								CompetitiveConfig.TournamentRewards.runnerUpKeys,
+								CompetitiveConfig.TournamentRewards.runnerUpCoins,
+								120,
+								0,
+								140
+							)
+							ClanService.AddPlayerClanXp(loserPl, CompetitiveConfig.TournamentRewards.runnerUpClanXp)
+						end
+					end
+					task.wait(1.2)
+				end
+			end
+		end
+
+		-- Award Champion Keys, Coins, Clan XP & persistent tournamentWins += 1!
+		tourney.phase = "Complete"
+		if bracket.championId ~= nil then
+			local finalsMatch = bracket.rounds[3][1]
+			local champEntrant = if finalsMatch.entrantA ~= nil and finalsMatch.entrantA.id == bracket.championId
+				then finalsMatch.entrantA
+				else finalsMatch.entrantB
+			if champEntrant ~= nil then
+				local champPl = resolveEntrantPlayer(champEntrant)
+				if champPl ~= nil then
+					DataService.RecordTournamentWin(champPl)
+					DataService.GrantRewards(
+						champPl,
+						CompetitiveConfig.TournamentRewards.championKeys,
+						CompetitiveConfig.TournamentRewards.championCoins,
+						220,
+						50,
+						250
+					)
+					ClanService.AddPlayerClanXp(champPl, CompetitiveConfig.TournamentRewards.championClanXp)
+				end
+			end
+		end
+		broadcastTournamentState()
+		task.wait(4.5)
+
+		for _, p in tourney.humans do
+			PlayerInTournament[p] = nil
+			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
+			if p.Parent ~= nil then
+				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
+				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+			end
+		end
+		if tourney.activeDuelBot ~= nil then
+			tourney.activeDuelBot:Destroy()
+		end
+		CurrentTournament = nil
+		broadcastTournamentState()
+	end)
+end
+
+function TournamentService.IsPlayerInTournament(player: Player): boolean
+	return PlayerInTournament[player] == true
+end
+
+function TournamentService.CanDamagePlayers(attacker: Player, victim: Player): boolean
+	local t = CurrentTournament
+	if t == nil or attacker == victim then
+		return false
+	end
+	return (t.activeDuelA == attacker and t.activeDuelB == victim)
+		or (t.activeDuelA == victim and t.activeDuelB == attacker)
+end
+
+function TournamentService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function TournamentService.Start(
+	worldData: WorldBuilder.WorldData,
+	isInPvpMatch: (player: Player) -> boolean,
+	isInTower: (player: Player) -> boolean
+)
+	if Started then
+		return
+	end
+	Started = true
+	WorldDataRef = worldData
+	IsInPvpMatchFn = isInPvpMatch
+	IsInTowerFn = isInTower
+
+	Remotes.Get("TournamentAction").OnServerEvent:Connect(function(player: Player, raw: unknown)
+		local now = os.clock()
+		if (now - (LastActionAt[player] or 0)) < 0.3 then
+			return
+		end
+		LastActionAt[player] = now
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local req = raw :: { [string]: unknown }
+		local action = req.action
+		if action == "Refresh" then
+			Remotes.Get("TournamentUpdate"):FireClient(player, buildUpdatePayload(player))
+			return
+		elseif action == "Join" then
+			local busy = (IsInPvpMatchFn ~= nil and IsInPvpMatchFn(player))
+				or (IsInTowerFn ~= nil and IsInTowerFn(player))
+				or PlayerInTournament[player] == true
+			if busy or CurrentTournament ~= nil then
+				return
+			end
+			if not isInQueue(player) and #QueuePlayers < CompetitiveConfig.TournamentSlots then
+				table.insert(QueuePlayers, player)
+				if QueueCountdownEndAt == nil then
+					QueueCountdownEndAt = now + CompetitiveConfig.TournamentCountdownSec
+				end
+				broadcastTournamentState()
+			end
+		elseif action == "Leave" then
+			removeFromQueue(player)
+			if PlayerInTournament[player] then
+				PlayerInTournament[player] = nil
+				Remotes.Get("SpectateUpdate"):FireClient(player, { active = false })
+				local wd = WorldDataRef
+				if wd ~= nil and player.Parent ~= nil then
+					teleportPlayerAsync(player, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				end
+			end
+			broadcastTournamentState()
+		elseif action == "StartNow" then
+			if CurrentTournament == nil and isInQueue(player) then
+				ForceStartRequested = true
+			end
+		end
+	end)
+
+	-- Poll optional Lobby TournamentPad & countdown queue every 0.4s
+	task.spawn(function()
+		while true do
+			local wd = WorldDataRef
+			if wd ~= nil and CurrentTournament == nil then
+				local pad = wd.tournamentPad
+				if pad ~= nil and pad.Parent ~= nil then
+					local pPos = pad.Position
+					for _, player in Players:GetPlayers() do
+						local busy = (IsInPvpMatchFn ~= nil and IsInPvpMatchFn(player))
+							or (IsInTowerFn ~= nil and IsInTowerFn(player))
+							or PlayerInTournament[player] == true
+						if not busy and not isInQueue(player) and #QueuePlayers < CompetitiveConfig.TournamentSlots then
+							local char = player.Character
+							local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+							if hrp ~= nil and hrp:IsA("BasePart") then
+								if
+									math.abs(hrp.Position.X - pPos.X) <= 8.5
+									and math.abs(hrp.Position.Z - pPos.Z) <= 8.5
+									and math.abs(hrp.Position.Y - pPos.Y) <= 8
+								then
+									table.insert(QueuePlayers, player)
+									if QueueCountdownEndAt == nil then
+										QueueCountdownEndAt = os.clock() + CompetitiveConfig.TournamentCountdownSec
+									end
+									broadcastTournamentState()
+								end
+							end
+						end
+					end
+				end
+
+				-- Prune disconnected or busy players (entered PvP Duel or Holo-Tower during countdown)
+				local prunedAny = false
+				for i = #QueuePlayers, 1, -1 do
+					local qp = QueuePlayers[i]
+					local qpBusy = (IsInPvpMatchFn ~= nil and IsInPvpMatchFn(qp))
+						or (IsInTowerFn ~= nil and IsInTowerFn(qp))
+					if qp.Parent == nil or qpBusy then
+						table.remove(QueuePlayers, i)
+						prunedAny = true
+					end
+				end
+				if prunedAny then
+					broadcastTournamentState()
+				end
+
+				if #QueuePlayers > 0 then
+					local now = os.clock()
+					if
+						#QueuePlayers >= CompetitiveConfig.TournamentSlots
+						or ForceStartRequested
+						or (QueueCountdownEndAt ~= nil and now >= QueueCountdownEndAt)
+					then
+						launchTournament(QueuePlayers)
+					end
+				else
+					QueueCountdownEndAt = nil
+					ForceStartRequested = false
+				end
+			end
+			task.wait(0.4)
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		LastActionAt[player] = nil
+		removeFromQueue(player)
+		PlayerInTournament[player] = nil
+	end)
+end
+
+return TournamentService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">TowerService</string>
           <string name="Source"><![CDATA[--!strict
@@ -20792,11 +22609,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TowerConfig = require(Shared:WaitForChild("TowerConfig"))
 
+local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
@@ -21602,11 +23421,12 @@ local function startTowerRun(participants: { Player })
 				break
 			end
 
-			-- Wave Cleared: Grant rewards, persist towerBestWave, revive squad & full recharge!
+			-- Wave Cleared: Grant rewards, persist towerBestWave, Clan XP, revive squad & full recharge!
 			for _, p in run.players do
 				if p.Parent ~= nil then
 					DataService.GrantRewards(p, waveDef.rewardKeys, waveDef.rewardCoins, 35, waveDef.rewardEventTokens, 40)
 					DataService.RecordTowerBestWave(p, waveDef.wave)
+					ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.towerWave)
 					clearDownedState(run, p)
 					local c = p.Character
 					local h = if c ~= nil then c:FindFirstChildOfClass("Humanoid") else nil
@@ -21627,6 +23447,7 @@ local function startTowerRun(participants: { Player })
 				for _, p in run.players do
 					if p.Parent ~= nil then
 						DataService.GrantRewards(p, TowerConfig.wave10ClearBonusKeys, 0, 120, 0, 120)
+						ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.towerClear)
 					end
 				end
 				run.phase = "Victory"
@@ -21782,7 +23603,7 @@ return TowerService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">TrainingService</string>
           <string name="Source"><![CDATA[--!strict
@@ -22198,7 +24019,7 @@ return TrainingService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -22336,6 +24157,115 @@ function WorldBuilder.BuildPracticeBot(parent: Instance, spawnCf: CFrame, name: 
 	bot:SetAttribute("IsPracticeBot", true)
 	bot:SetAttribute("HomeCFrame", spawnCf)
 	CollectionService:AddTag(bot, "PracticeBot")
+	bot.Parent = parent
+	return bot
+end
+
+-- ============================================================================
+-- 4-LAYER R15 HOLO-SPORT COMBAT BOT ARCHETYPES (RUSHER / MARKSMAN / TANK)
+-- ============================================================================
+
+function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name: string, archetype: string): Model
+	local normalized = if archetype == "Marksman" or archetype == "Tank" then archetype else "Rusher"
+	local bot = Instance.new("Model")
+	bot.Name = name
+
+	local isTank = normalized == "Tank"
+	local isMarksman = normalized == "Marksman"
+
+	local primaryColor = if isTank then C.OBSIDIAN elseif isMarksman then C.SLATE_DARK else C.SLATE
+	local armorColor = if isTank then C.GOLD elseif isMarksman then C.TITANIUM else C.CONCRETE
+	local trimColor = if isTank then C.SLATE_MID elseif isMarksman then C.SLATE else C.TITANIUM
+	local accentColor = if isTank then C.AMBER elseif isMarksman then C.MINT else C.CYAN
+
+	local torsoW = if isTank then 2.65 elseif isMarksman then 2.15 else 2.25
+	local torsoD = if isTank then 1.50 else 1.25
+
+	-- L1: PrimaryFrame (Root Torso, Pelvis, Articulated Limbs & Head)
+	local hrp = ArchKit.MakePart(bot, "HumanoidRootPart", Vector3.new(torsoW, 2.6, torsoD), spawnCf, primaryColor, Enum.Material.SmoothPlastic, nil, true)
+	ArchKit.MakePart(bot, "PelvisBelt", Vector3.new(torsoW + 0.14, 0.55, torsoD + 0.14), spawnCf * CFrame.new(0, -1.05, 0), trimColor, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(bot, "Head", Vector3.new(1.42, 1.42, 1.42), spawnCf * CFrame.new(0, 2.18, 0), if isTank then C.OBSIDIAN else armorColor, Enum.Material.SmoothPlastic, nil, true)
+
+	local legSpread = if isTank then 0.68 else 0.56
+	local legW = if isTank then 0.96 else 0.82
+	local armSpread = torsoW * 0.5 + (if isTank then 0.72 else 0.52)
+	for _, side in { -1, 1 } do
+		local tag = if side < 0 then "L" else "R"
+		ArchKit.MakePart(bot, `Leg{tag}`, Vector3.new(legW, 1.85, 0.94), spawnCf * CFrame.new(side * legSpread, -2.18, 0), primaryColor, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, `Boot{tag}`, Vector3.new(legW + 0.10, 0.45, 1.18), spawnCf * CFrame.new(side * legSpread, -3.12, -0.08), trimColor, Enum.Material.SmoothPlastic, nil, false)
+		ArchKit.MakePart(bot, `UpperArm{tag}`, Vector3.new(0.76, 1.25, 0.80), spawnCf * CFrame.new(side * armSpread, 0.45, 0), primaryColor, Enum.Material.SmoothPlastic, nil, false)
+		ArchKit.MakePart(bot, `Forearm{tag}`, Vector3.new(0.70, 1.10, 0.76), spawnCf * CFrame.new(side * armSpread, -0.58, -0.14) * CFrame.Angles(math.rad(14), 0, 0), armorColor, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, `KneeAccent{tag}`, Vector3.new(legW + 0.08, 0.24, 1.00), spawnCf * CFrame.new(side * legSpread, -2.06, -0.02), accentColor, Enum.Material.Neon, nil, false)
+	end
+
+	-- L2, L3 & L4: Archetype-Specific SubAssemblies, Mechanical Joinery & Luminous Micro-Details
+	ArchKit.MakePart(bot, "TorsoArmor", Vector3.new(torsoW + 0.22, 2.05, torsoD + 0.18), spawnCf * CFrame.new(0, 0.18, 0), armorColor, Enum.Material.SmoothPlastic, nil, false)
+	ArchKit.MakePart(bot, "ChestPlate", Vector3.new(torsoW - 0.30, 1.32, torsoD + 0.30), spawnCf * CFrame.new(0, 0.34, -0.04), trimColor, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(bot, "HoloCore", Vector3.new(0.78, 0.78, torsoD + 0.38), spawnCf * CFrame.new(0, 0.36, -0.04), accentColor, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(bot, "HelmetCrown", Vector3.new(1.52, 0.42, 1.54), spawnCf * CFrame.new(0, 2.75, 0.02), primaryColor, Enum.Material.Metal, nil, false)
+
+	if isTank then
+		-- Wide heavy Obsidian/Gold pauldrons, armored gorget collar, Amber slit visor & glowing front energy buckler
+		ArchKit.MakePart(bot, "GorgetCollar", Vector3.new(1.95, 0.45, 1.72), spawnCf * CFrame.new(0, 1.38, -0.05), C.GOLD, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "HeavyChestSlope", Vector3.new(2.25, 1.15, 0.42), spawnCf * CFrame.new(0, 0.36, -0.82) * CFrame.Angles(math.rad(-14), 0, 0), C.OBSIDIAN, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "Visor", Vector3.new(1.18, 0.24, 0.18), spawnCf * CFrame.new(0, 2.24, -0.71), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "HelmetCrest", Vector3.new(0.32, 0.38, 1.58), spawnCf * CFrame.new(0, 3.00, 0.02), C.GOLD, Enum.Material.Metal, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `TankPauldron{tag}`, Vector3.new(1.38, 1.18, 1.66), spawnCf * CFrame.new(side * 2.02, 0.96, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.OBSIDIAN, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `PauldronTrim{tag}`, Vector3.new(1.44, 0.26, 1.72), spawnCf * CFrame.new(side * 2.02, 1.24, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.GOLD, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `PauldronGlow{tag}`, Vector3.new(1.46, 0.14, 1.32), spawnCf * CFrame.new(side * 2.04, 0.88, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.AMBER, Enum.Material.Neon, nil, false)
+		end
+		-- Cosmetic Front Energy Buckler mounted cleanly on Left Forearm (CanCollide = false)
+		local bucklerCf = spawnCf * CFrame.new(-2.12, -0.42, -0.72) * CFrame.Angles(0, math.rad(22), 0)
+		ArchKit.MakePart(bot, "BucklerFrame", Vector3.new(2.05, 2.45, 0.24), bucklerCf, C.OBSIDIAN, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "BucklerGlass", Vector3.new(1.68, 2.05, 0.18), bucklerCf * CFrame.new(0, 0, -0.06), C.GLASS, Enum.Material.Glass, 0.38, false)
+		ArchKit.MakePart(bot, "BucklerRimTop", Vector3.new(2.12, 0.18, 0.28), bucklerCf * CFrame.new(0, 1.24, -0.02), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "BucklerRimBot", Vector3.new(2.12, 0.18, 0.28), bucklerCf * CFrame.new(0, -1.24, -0.02), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "BucklerCore", Vector3.new(0.55, 0.85, 0.30), bucklerCf * CFrame.new(0, 0, -0.06), C.GOLD, Enum.Material.Neon, nil, false)
+	elseif isMarksman then
+		-- High-contrast Mint optic mono-visor, targeting rangefinder lens, long recon antenna array & dorsal stabilizer pack
+		ArchKit.MakePart(bot, "Visor", Vector3.new(0.96, 0.30, 0.18), spawnCf * CFrame.new(0.10, 2.24, -0.72), C.MINT, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "OpticLensPod", Vector3.new(0.46, 0.46, 0.42), spawnCf * CFrame.new(-0.34, 2.24, -0.78), C.SLATE, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "OpticLensGlass", Vector3.new(0.30, 0.30, 0.14), spawnCf * CFrame.new(-0.34, 2.24, -0.96), C.MINT, Enum.Material.Neon, nil, false)
+		-- Long Recon Antenna Array (2-stage mast + glowing Mint beacon tip)
+		ArchKit.MakePart(bot, "AntennaMount", Vector3.new(0.28, 0.45, 0.32), spawnCf * CFrame.new(0.68, 2.65, 0.36), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "AntennaWhipLow", Vector3.new(0.10, 1.45, 0.10), spawnCf * CFrame.new(0.72, 3.55, 0.42), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "AntennaWhipTip", Vector3.new(0.14, 0.26, 0.14), spawnCf * CFrame.new(0.72, 4.38, 0.42), C.MINT, Enum.Material.Neon, nil, false)
+		-- Dorsal Stabilizer Pack + Twin Recon Shoulder Pads
+		ArchKit.MakePart(bot, "DorsalPack", Vector3.new(1.55, 1.85, 0.68), spawnCf * CFrame.new(0, 0.28, 0.96), C.SLATE, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalFinL", Vector3.new(0.14, 1.35, 0.56), spawnCf * CFrame.new(-0.62, 0.62, 1.32) * CFrame.Angles(math.rad(-14), 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalFinR", Vector3.new(0.14, 1.35, 0.56), spawnCf * CFrame.new(0.62, 0.62, 1.32) * CFrame.Angles(math.rad(-14), 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalGlow", Vector3.new(0.95, 0.18, 0.16), spawnCf * CFrame.new(0, 0.42, 1.32), C.MINT, Enum.Material.Neon, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `ReconShoulder{tag}`, Vector3.new(0.84, 0.72, 1.24), spawnCf * CFrame.new(side * 1.56, 0.88, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	else
+		-- Rusher: Sleek Cyan visor, twin shoulder fin thrusters + glowing cyan nozzles & forearm aero-trim
+		ArchKit.MakePart(bot, "Visor", Vector3.new(1.28, 0.34, 0.16), spawnCf * CFrame.new(0, 2.22, -0.71), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "HelmetFin", Vector3.new(0.18, 0.44, 1.15), spawnCf * CFrame.new(0, 3.04, 0.12) * CFrame.Angles(math.rad(-18), 0, 0), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `Shoulder{tag}`, Vector3.new(0.88, 0.82, 1.32), spawnCf * CFrame.new(side * 1.58, 0.86, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `ThrusterFin{tag}`, Vector3.new(0.24, 1.12, 0.86), spawnCf * CFrame.new(side * 1.66, 1.28, 0.38) * CFrame.Angles(math.rad(-26), 0, math.rad(side * -14)), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+			ArchKit.MakePart(bot, `ThrusterNozzle{tag}`, Vector3.new(0.30, 0.24, 0.24), spawnCf * CFrame.new(side * 1.66, 0.92, 0.82), C.CYAN, Enum.Material.Neon, nil, false)
+			ArchKit.MakePart(bot, `ForearmTrim{tag}`, Vector3.new(0.76, 0.18, 0.80), spawnCf * CFrame.new(side * armSpread, -0.72, -0.16) * CFrame.Angles(math.rad(14), 0, 0), C.CYAN, Enum.Material.Neon, nil, false)
+		end
+	end
+
+	local hum = Instance.new("Humanoid")
+	hum.MaxHealth = GameConfig.maxHp
+	hum.Health = GameConfig.maxHp
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	hum.Parent = bot
+
+	bot.PrimaryPart = hrp
+	bot:SetAttribute("BotArchetype", normalized)
+	bot:SetAttribute("IsCombatBot", true)
+	bot:SetAttribute("IsPracticeBot", true)
+	bot:SetAttribute("IsDuelBot", true)
+	bot:SetAttribute("HomeCFrame", spawnCf)
 	bot.Parent = parent
 	return bot
 end
@@ -22691,10 +24621,460 @@ local function buildAimTrainerArena(
 end
 
 -- ============================================================================
--- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, AIM-TRAINER, VIP)
+-- WAVE-7: HOLO-ESPORTS BROADCAST STAGE, 3-STEP PODIUM & 8-PLAYER TOURNAMENT PAD
 -- ============================================================================
 
-local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel)
+local function addSurfacePlaque(
+	part: BasePart,
+	name: string,
+	face: Enum.NormalId,
+	canvas: Vector2,
+	title: string,
+	subtitle: string,
+	accent: Color3
+): SurfaceGui
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = name
+	sg.Face = face
+	sg.CanvasSize = canvas
+	sg.LightInfluence = 0.14
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = C.SLATE_DARK
+	bg.BorderSizePixel = 0
+	bg.Parent = sg
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, 0, 0, 8)
+	bar.BackgroundColor3 = accent
+	bar.BorderSizePixel = 0
+	bar.Parent = bg
+
+	local heading = Instance.new("TextLabel")
+	heading.Name = "Header"
+	heading.Size = UDim2.new(1, -28, 0.56, 0)
+	heading.Position = UDim2.fromOffset(14, 14)
+	heading.BackgroundTransparency = 1
+	heading.Font = Enum.Font.GothamBlack
+	heading.Text = title
+	heading.TextColor3 = accent
+	heading.TextScaled = true
+	heading.Parent = bg
+
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Subtext"
+	sub.Size = UDim2.new(1, -28, 0.34, 0)
+	sub.Position = UDim2.new(0, 14, 0.60, 0)
+	sub.BackgroundTransparency = 1
+	sub.Font = Enum.Font.GothamBold
+	sub.Text = subtitle
+	sub.TextColor3 = Color3.fromRGB(232, 240, 252)
+	sub.TextScaled = true
+	sub.Parent = bg
+
+	sg.Parent = part
+	return sg
+end
+
+local function buildTournamentStage(L: ArchKit.ArchLayers): BasePart
+	local stageCf = CFrame.new(0, 0, 80)
+
+	-- L1: PrimaryFrame (44x24 Championship Stage Deck facing North -Z + Rear Broadcast Wall)
+	ArchKit.MakePart(L.primary, "StageDeckBase", Vector3.new(44, 1.4, 24), stageCf * CFrame.new(0, 0.7, 0), C.SLATE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.primary, "StageDeckCrown", Vector3.new(42.4, 0.6, 22.4), stageCf * CFrame.new(0, 1.7, 0), C.MARBLE, Enum.Material.Marble)
+	ArchKit.MakePart(L.primary, "StageBackdropWall", Vector3.new(38, 17.0, 2.2), stageCf * CFrame.new(0, 10.5, 10.6), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+
+	-- L2: StructuralSubAssemblies (Front Approach Steps, Twin Gantry Trusses, Overhead Broadcast Header, 3-Step Podium)
+	ArchKit.MakePart(L.sub, "StageStepLow", Vector3.new(22, 0.65, 1.4), stageCf * CFrame.new(0, 0.325, -12.7), C.SLATE_MID, Enum.Material.Concrete)
+	ArchKit.MakePart(L.sub, "StageStepHigh", Vector3.new(22, 1.30, 1.2), stageCf * CFrame.new(0, 0.65, -11.9), C.CONCRETE_MID, Enum.Material.SmoothPlastic)
+
+	for _, side in { -1, 1 } do
+		local gx = side * 21.4
+		ArchKit.MakePart(L.sub, `StageGantryTower_{side}`, Vector3.new(2.8, 22.0, 3.2), stageCf * CFrame.new(gx, 11.0, 8.6), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `StageGantryPlinth_{side}`, Vector3.new(3.8, 1.8, 4.2), stageCf * CFrame.new(gx, 0.9, 8.6), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `StageGantryRib_{side}`, Vector3.new(0.45, 20.6, 3.6), stageCf * CFrame.new(gx - side * 1.45, 11.2, 8.6), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `StageTowerGlow_{side}`, Vector3.new(0.28, 18.2, 0.28), stageCf * CFrame.new(gx - side * 1.48, 11.2, 6.95), if side < 0 then C.CYAN else C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	local gantryHeader = ArchKit.MakePart(L.primary, "StageBroadcastHeader", Vector3.new(44.8, 4.2, 2.8), stageCf * CFrame.new(0, 22.4, 8.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.joinery, "StageHeaderCrown", Vector3.new(46.2, 0.85, 3.4), stageCf * CFrame.new(0, 24.85, 8.2), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.micro, "StageHeaderGlowTop", Vector3.new(44.0, 0.24, 0.35), stageCf * CFrame.new(0, 25.4, 6.7), C.GOLD, Enum.Material.Neon, nil, false)
+	addSurfacePlaque(
+		gantryHeader,
+		"StageBroadcastGui",
+		Enum.NormalId.Front,
+		Vector2.new(1280, 220),
+		"RISEVALS CHAMPIONSHIP STAGE",
+		"8-PLAYER KNOCKOUT TOURNAMENT · LIVE ARENA BRACKET",
+		C.GOLD
+	)
+
+	-- Overhead Spotlight Rig illuminating the 3-Step Championship Podium
+	ArchKit.MakePart(L.joinery, "StageSpotTruss", Vector3.new(34.0, 0.8, 1.2), stageCf * CFrame.new(0, 19.6, -2.5), C.TITANIUM, Enum.Material.Metal, nil, false)
+	for _, sx in { -10, 0, 10 } do
+		ArchKit.MakePart(L.joinery, `StageSpotArm_{sx}`, Vector3.new(0.65, 0.65, 10.5), stageCf * CFrame.new(sx, 20.0, 2.8), C.SLATE_MID, Enum.Material.Metal, nil, false)
+		local spotCan = ArchKit.MakePart(L.sub, `StageSpotCan_{sx}`, Vector3.new(1.8, 1.2, 1.8), stageCf * CFrame.new(sx, 18.8, -2.5) * CFrame.Angles(math.rad(14), 0, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+		local lensCol = if sx == 0 then C.GOLD elseif sx < 0 then C.CYAN else C.CORAL
+		local spotLens = ArchKit.MakePart(L.micro, `StageSpotLens_{sx}`, Vector3.new(1.3, 0.2, 1.3), spotCan.CFrame * CFrame.new(0, -0.62, 0), lensCol, Enum.Material.Neon, nil, false)
+		ArchKit.AttachSurfaceLight(spotLens, Enum.NormalId.Bottom, lensCol, 1.65, 42)
+	end
+
+	-- 3-Step Championship Podium (1st Gold Center, 2nd Cyan West, 3rd Coral East)
+	local podiumSpecs = {
+		{ name = "Podium_1st", x = 0, z = -1.0, w = 8.4, h = 3.6, d = 7.2, color = C.GOLD, rank = "1ST", sub = "CHAMPION" },
+		{ name = "Podium_2nd", x = -8.6, z = 0.4, w = 7.4, h = 2.6, d = 6.6, color = C.CYAN, rank = "2ND", sub = "FINALIST" },
+		{ name = "Podium_3rd", x = 8.6, z = 0.4, w = 7.4, h = 1.8, d = 6.6, color = C.CORAL, rank = "3RD", sub = "SEMI-FINALIST" },
+	}
+	for _, ps in podiumSpecs do
+		local baseY = 2.0
+		local block = ArchKit.MakePart(L.primary, ps.name, Vector3.new(ps.w, ps.h, ps.d), stageCf * CFrame.new(ps.x, baseY + ps.h * 0.5, ps.z), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `{ps.name}_TopDeck`, Vector3.new(ps.w + 0.35, 0.28, ps.d + 0.35), stageCf * CFrame.new(ps.x, baseY + ps.h + 0.14, ps.z), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(L.joinery, `{ps.name}_Plinth`, Vector3.new(ps.w + 0.55, 0.42, ps.d + 0.55), stageCf * CFrame.new(ps.x, baseY + 0.21, ps.z), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `{ps.name}_NeonRim`, Vector3.new(ps.w + 0.44, 0.16, ps.d + 0.44), stageCf * CFrame.new(ps.x, baseY + ps.h - 0.12, ps.z), ps.color, Enum.Material.Neon, nil, false)
+		addSurfacePlaque(block, `{ps.name}_Plaque`, Enum.NormalId.Front, Vector2.new(320, 220), ps.rank, ps.sub, ps.color)
+	end
+
+	-- L4: Stage Perimeter Trim & Glowing Walkway Strip connecting Spawn -> Tournament Pad
+	ArchKit.MakePart(L.micro, "StageDeckTrimFront", Vector3.new(43.2, 0.22, 0.28), stageCf * CFrame.new(0, 1.92, -11.9), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "StageDeckTrimL", Vector3.new(0.28, 0.22, 23.6), stageCf * CFrame.new(-21.9, 1.92, 0), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "StageDeckTrimR", Vector3.new(0.28, 0.22, 23.6), stageCf * CFrame.new(21.9, 1.92, 0), C.CORAL, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "WalkwayTournament", Vector3.new(1.5, 0.10, 16.0), CFrame.new(0, 0.05, 46.0), C.GOLD, Enum.Material.Neon, nil, false)
+
+	-- Dedicated 8-Player Tournament Pad at (0, 0.45, 58) — tagged ONLY "TournamentPad" (NEVER "DuelPad")
+	local padPos = Vector3.new(0, 0.45, 58)
+	local tournamentPad = ArchKit.MakePart(L.sub, "TournamentPad", Vector3.new(13.6, 0.9, 13.6), CFrame.new(padPos), C.SLATE, Enum.Material.Metal)
+	tournamentPad:SetAttribute("Mode", "tournament_8p")
+	tournamentPad:SetAttribute("MaxEntrants", 8)
+	CollectionService:AddTag(tournamentPad, "TournamentPad")
+
+	for _, bx in { -6.1, 6.1 } do
+		for _, bz in { -6.1, 6.1 } do
+			ArchKit.MakePart(L.joinery, `TourneyBollard_{bx}_{bz}`, Vector3.new(1.05, 1.65, 1.05), CFrame.new(padPos + Vector3.new(bx, 0.55, bz)), C.TITANIUM, Enum.Material.Metal)
+			ArchKit.MakePart(L.micro, `TourneyBollardTip_{bx}_{bz}`, Vector3.new(1.12, 0.20, 1.12), CFrame.new(padPos + Vector3.new(bx, 1.42, bz)), C.GOLD, Enum.Material.Neon, nil, false)
+		end
+	end
+	local padGlow = ArchKit.MakePart(L.micro, "TournamentPadGlow", Vector3.new(11.4, 0.24, 11.4), CFrame.new(padPos + Vector3.new(0, 0.48, 0)), C.GOLD, Enum.Material.Neon, 0.22, false)
+	ArchKit.AttachPointLight(padGlow, C.GOLD, 1.25, 24)
+	ArchKit.AddSign(tournamentPad, "8-PLAYER TOURNAMENT\nStep to Enter Bracket", C.GOLD, 6.6)
+
+	return tournamentPad :: BasePart
+end
+
+-- ============================================================================
+-- WAVE-7: 4-LAYER CLAN BANNER SHOWCASE PILLARS (FLANKING ESPORTS STAGE)
+-- ============================================================================
+
+local function buildClanBannerPillars(L: ArchKit.ArchLayers): ()
+	local specs = {
+		{ name = "ClanBannerPillarW", pos = Vector3.new(-32, 0, 68), accent = C.CYAN, subtitle = "WEEKLY CLAN XP LADDER\nPRESS [J] TO JOIN A CLAN" },
+		{ name = "ClanBannerPillarE", pos = Vector3.new(32, 0, 68), accent = C.GOLD, subtitle = "CHAMPION CREW TAGS\nWIN DUELS TO EARN CLAN XP" },
+	}
+	for _, spec in specs do
+		local p = spec.pos
+		-- L1: PrimaryFrame
+		ArchKit.MakePart(L.primary, `{spec.name}_Shaft`, Vector3.new(4.4, 15.8, 4.4), CFrame.new(p + Vector3.new(0, 8.9, 0)), C.SLATE, Enum.Material.Concrete)
+		-- L2: StructuralSubAssemblies (Plinth, Capital & Suspended Banner Frame)
+		ArchKit.MakePart(L.sub, `{spec.name}_Plinth`, Vector3.new(6.4, 1.2, 6.4), CFrame.new(p + Vector3.new(0, 0.6, 0)), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(L.sub, `{spec.name}_Capital`, Vector3.new(5.8, 1.3, 5.8), CFrame.new(p + Vector3.new(0, 17.3, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+		local plaqueBody = ArchKit.MakePart(L.sub, `{spec.name}_PlaqueBoard`, Vector3.new(5.4, 7.6, 0.55), CFrame.new(p + Vector3.new(0, 11.4, -2.45)), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+		-- L3: MechanicalJoinery (Vertical Corner Ribs & Mounting Brackets)
+		for _, cx in { -2.25, 2.25 } do
+			ArchKit.MakePart(L.joinery, `{spec.name}_Rib_{cx}`, Vector3.new(0.45, 15.2, 4.75), CFrame.new(p + Vector3.new(cx, 8.9, 0)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+		ArchKit.MakePart(L.joinery, `{spec.name}_BracketTop`, Vector3.new(5.8, 0.35, 0.85), CFrame.new(p + Vector3.new(0, 15.35, -2.45)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.joinery, `{spec.name}_BracketBot`, Vector3.new(5.8, 0.35, 0.85), CFrame.new(p + Vector3.new(0, 7.45, -2.45)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		-- L4: SurfaceMicroDetails (Holo Diamond Crest Inlay, Crown Glow & SurfaceGui Header)
+		ArchKit.MakePart(L.micro, `{spec.name}_CrestOuter`, Vector3.new(2.2, 2.2, 0.25), CFrame.new(p + Vector3.new(0, 4.3, -2.28)) * CFrame.Angles(0, 0, math.rad(45)), spec.accent, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `{spec.name}_CrestInner`, Vector3.new(1.15, 1.15, 0.34), CFrame.new(p + Vector3.new(0, 4.3, -2.30)) * CFrame.Angles(0, 0, math.rad(45)), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+		local crownGlow = ArchKit.MakePart(L.micro, `{spec.name}_CrownGlow`, Vector3.new(5.2, 0.32, 5.2), CFrame.new(p + Vector3.new(0, 18.12, 0)), spec.accent, Enum.Material.Neon, nil, false)
+		ArchKit.AttachPointLight(crownGlow, spec.accent, 1.0, 22)
+		addSurfacePlaque(plaqueBody, `{spec.name}_Gui`, Enum.NormalId.Front, Vector2.new(480, 640), "TOP CLANS", spec.subtitle, spec.accent)
+	end
+end
+
+-- ============================================================================
+-- WAVE-7: 4-LAYER TROPHY DISPLAY CASE (SYMMETRIC TO PRIVATE SERVER CONSOLE)
+-- ============================================================================
+
+local function buildTrophyDisplayCase(L: ArchKit.ArchLayers): ()
+	local origin = CFrame.lookAt(Vector3.new(28, 0, 32), Vector3.new(0, 0, 34))
+
+	-- L1: PrimaryFrame (Stepped Titanium Plinth, Pedestal Core & Marble Showcase Deck)
+	local plinth = ArchKit.MakePart(L.primary, "TrophyCasePlinth", Vector3.new(6.4, 0.70, 5.2), origin * CFrame.new(0, 0.35, 0), C.SLATE, Enum.Material.Metal)
+	ArchKit.MakePart(L.primary, "TrophyCaseMid", Vector3.new(5.0, 1.45, 4.0), origin * CFrame.new(0, 1.425, 0), C.SLATE_MID, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.primary, "TrophyCaseDeck", Vector3.new(4.6, 0.25, 3.6), origin * CFrame.new(0, 2.275, 0), C.MARBLE, Enum.Material.Marble)
+
+	-- L2: StructuralSubAssemblies (Smoked Glass Showcase Enclosure + Overhead Canopy Arch)
+	ArchKit.MakePart(L.sub, "TrophyGlassFront", Vector3.new(4.4, 3.8, 0.14), origin * CFrame.new(0, 4.3, -1.72), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassBack", Vector3.new(4.4, 3.8, 0.14), origin * CFrame.new(0, 4.3, 1.72), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassL", Vector3.new(0.14, 3.8, 3.4), origin * CFrame.new(-2.18, 4.3, 0), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassR", Vector3.new(0.14, 3.8, 3.4), origin * CFrame.new(2.18, 4.3, 0), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyCanopy", Vector3.new(5.2, 0.48, 4.2), origin * CFrame.new(0, 6.44, 0), C.SLATE, Enum.Material.Metal)
+
+	-- L3: MechanicalJoinery (4 Corner Mullions, Base Anchor Feet & Bezel Trim)
+	for _, cx in { -2.22, 2.22 } do
+		for _, cz in { -1.74, 1.74 } do
+			ArchKit.MakePart(L.joinery, `TrophyMullion_{cx}_{cz}`, Vector3.new(0.24, 4.05, 0.24), origin * CFrame.new(cx, 4.32, cz), C.TITANIUM, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(L.joinery, `TrophyFoot_{cx}_{cz}`, Vector3.new(0.45, 0.24, 0.45), origin * CFrame.new(cx * 1.24, 0.78, cz * 1.24), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	ArchKit.MakePart(L.joinery, "TrophyTopFrame", Vector3.new(4.8, 0.22, 3.8), origin * CFrame.new(0, 6.12, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- L4: SurfaceMicroDetails (Gold Championship Cup + Dual Crossed Blade Trophy + Cyan Overhead Bar)
+	-- Gleaming Gold Championship Cup (Center-Left inside glass)
+	local cupBase = origin * CFrame.new(-0.75, 2.40, 0)
+	ArchKit.MakePart(L.micro, "CupPlinth", Vector3.new(1.15, 0.34, 1.15), cupBase * CFrame.new(0, 0.17, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupStem", Vector3.new(0.32, 0.82, 0.32), cupBase * CFrame.new(0, 0.75, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupCollar", Vector3.new(0.56, 0.16, 0.56), cupBase * CFrame.new(0, 1.12, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupBowl", Vector3.new(1.18, 1.05, 1.18), cupBase * CFrame.new(0, 1.72, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupRim", Vector3.new(1.30, 0.16, 1.30), cupBase * CFrame.new(0, 2.26, 0), C.GOLD, Enum.Material.Neon, 0.15, false)
+	ArchKit.MakePart(L.micro, "CupHandleL", Vector3.new(0.18, 0.72, 0.20), cupBase * CFrame.new(-0.76, 1.74, 0) * CFrame.Angles(0, 0, math.rad(14)), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupHandleR", Vector3.new(0.18, 0.72, 0.20), cupBase * CFrame.new(0.76, 1.74, 0) * CFrame.Angles(0, 0, math.rad(-14)), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupJewel", Vector3.new(0.42, 0.42, 0.42), cupBase * CFrame.new(0, 2.52, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.CYAN, Enum.Material.Neon, nil, false)
+
+	-- Dual Crossed Holo-Blade Trophy (Center-Right inside glass)
+	local bladeBase = origin * CFrame.new(0.95, 2.40, 0.05)
+	ArchKit.MakePart(L.micro, "BladePlinth", Vector3.new(1.05, 0.30, 0.90), bladeBase * CFrame.new(0, 0.15, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+	for _, side in { -1, 1 } do
+		local bCf = bladeBase * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, 0, math.rad(side * 28))
+		ArchKit.MakePart(L.micro, `TrophyBladeSpine_{side}`, Vector3.new(0.18, 2.15, 0.14), bCf, C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `TrophyBladeEdge_{side}`, Vector3.new(0.08, 2.05, 0.18), bCf * CFrame.new(side * 0.10, 0.05, 0), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `TrophyBladeGuard_{side}`, Vector3.new(0.56, 0.14, 0.22), bCf * CFrame.new(0, -0.78, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	end
+
+	-- Floor Halo & Overhead Cyan Accent Bar
+	ArchKit.MakePart(L.micro, "TrophyFloorHalo", Vector3.new(6.8, 0.12, 5.6), origin * CFrame.new(0, 0.06, 0), C.GOLD, Enum.Material.Neon, nil, false)
+	local accentBar = ArchKit.MakePart(L.micro, "TrophyOverheadCyan", Vector3.new(4.6, 0.14, 0.22), origin * CFrame.new(0, 6.74, -1.78), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(accentBar, C.CYAN, 1.0, 20)
+	ArchKit.AddSign(plinth, "CHAMPIONSHIP TROPHIES · SEASON 1", C.GOLD, 8.2)
+end
+
+-- ============================================================================
+-- WAVE-7: DYNAMIC 3D LOBBY SEASONAL PROPS (5 SWAP GROUPS UNDER LobbySeasonalProps)
+-- ============================================================================
+
+local function stampSeasonalGroup(groupFolder: Folder, startVisible: boolean): ()
+	for _, desc in groupFolder:GetDescendants() do
+		if desc:IsA("BasePart") then
+			desc:SetAttribute("BaseTransparency", desc.Transparency)
+			desc:SetAttribute("BaseCanCollide", desc.CanCollide)
+			if not startVisible then
+				desc.Transparency = 1
+				desc.CanCollide = false
+			end
+		else
+			if desc:IsA("Light") then
+				desc.Enabled = startVisible
+			end
+			if desc:IsA("ParticleEmitter") then
+				desc.Enabled = startVisible
+			end
+		end
+	end
+end
+
+local function makeSeasonalEmitter(
+	parent: BasePart,
+	name: string,
+	color: Color3,
+	rate: number,
+	size: number,
+	speedMin: number,
+	speedMax: number
+): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = name
+	emitter.Color = ColorSequence.new(color)
+	emitter.Rate = rate
+	emitter.Lifetime = NumberRange.new(2.2, 4.0)
+	emitter.Speed = NumberRange.new(speedMin, speedMax)
+	emitter.Size = NumberSequence.new(size, size * 0.35)
+	emitter.Transparency = NumberSequence.new(0.15, 1.0)
+	emitter.LightEmission = 0.6
+	emitter.Parent = parent
+	return emitter
+end
+
+local function buildLobbySeasonalProps(lobby: Folder): Folder
+	local root = Instance.new("Folder")
+	root.Name = "LobbySeasonalProps"
+	root.Parent = lobby
+
+	-- Perimeter anchor spots completely clear of all pads, walkways, Spawn, Terminals, SlideRamp, VIP Arch & Stage
+	local perimeterSpots = {
+		Vector3.new(-98, 0, -24),
+		Vector3.new(-98, 0, 0),
+		Vector3.new(-98, 0, 60),
+		Vector3.new(-98, 0, 92),
+		Vector3.new(98, 0, -24),
+		Vector3.new(98, 0, 76),
+		Vector3.new(98, 0, 96),
+		Vector3.new(-58, 0, 96),
+		Vector3.new(58, 0, 96),
+	}
+	local stageWings = {
+		Vector3.new(-58, 0, 82),
+		Vector3.new(58, 0, 82),
+		Vector3.new(-94, 0, -92),
+		Vector3.new(94, 0, -92),
+	}
+
+	-- 1. DefaultProps: Sleek Holo-Cyan perimeter beacons & floor corner pylons
+	local defaultFolder = Instance.new("Folder")
+	defaultFolder.Name = "DefaultProps"
+	defaultFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		ArchKit.MakePart(defaultFolder, `DefBeaconBase_{idx}`, Vector3.new(3.4, 0.7, 3.4), CFrame.new(pos + Vector3.new(0, 0.35, 0)), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(defaultFolder, `DefBeaconPost_{idx}`, Vector3.new(1.4, 7.6, 1.4), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(defaultFolder, `DefBeaconTrim_{idx}`, Vector3.new(1.7, 0.35, 1.7), CFrame.new(pos + Vector3.new(0, 8.3, 0)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		local orb = ArchKit.MakePart(defaultFolder, `DefBeaconOrb_{idx}`, Vector3.new(1.05, 1.05, 1.05), CFrame.new(pos + Vector3.new(0, 9.45, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(defaultFolder, `DefBeaconSpine_{idx}`, Vector3.new(0.24, 6.2, 1.56), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.CYAN, Enum.Material.Neon, nil, false)
+		if idx % 2 == 1 then
+			ArchKit.AttachPointLight(orb, C.CYAN, 0.85, 22)
+		end
+	end
+
+	-- 2. WinterProps: White-Pine cyber trees, faceted Holo-Snow drifts & frost crystal clusters
+	local winterFolder = Instance.new("Folder")
+	winterFolder.Name = "WinterProps"
+	winterFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 6 then
+			-- White-Pine Cyber Tree (3 tiered frosted Snow/Ice canopy + Sky-Blue star crown)
+			ArchKit.MakePart(winterFolder, `WinterTreePlinth_{idx}`, Vector3.new(5.4, 0.65, 5.4), CFrame.new(pos + Vector3.new(0, 0.325, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterTreeTrunk_{idx}`, Vector3.new(1.3, 3.6, 1.3), CFrame.new(pos + Vector3.new(0, 2.4, 0)), C.SLATE, Enum.Material.Metal)
+			ArchKit.MakePart(winterFolder, `WinterTier1_{idx}`, Vector3.new(6.8, 3.2, 6.8), CFrame.new(pos + Vector3.new(0, 5.2, 0)) * CFrame.Angles(0, math.rad(22), 0), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterTier2_{idx}`, Vector3.new(4.9, 3.0, 4.9), CFrame.new(pos + Vector3.new(0, 8.2, 0)) * CFrame.Angles(0, math.rad(45), 0), C.ICE, Enum.Material.Ice)
+			ArchKit.MakePart(winterFolder, `WinterTier3_{idx}`, Vector3.new(2.8, 2.6, 2.8), CFrame.new(pos + Vector3.new(0, 10.9, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterRing_{idx}`, Vector3.new(5.2, 0.24, 5.2), CFrame.new(pos + Vector3.new(0, 6.7, 0)) * CFrame.Angles(0, math.rad(45), 0), C.SKY, Enum.Material.Neon, nil, false)
+			local star = ArchKit.MakePart(winterFolder, `WinterStar_{idx}`, Vector3.new(1.25, 1.25, 1.25), CFrame.new(pos + Vector3.new(0, 13.0, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.SKY, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(star, C.SKY, 1.0, 26)
+			if idx <= 2 then
+				makeSeasonalEmitter(star, `Snowfall_{idx}`, C.SNOW, 10, 0.45, 1.2, 2.8)
+			end
+		else
+			-- Faceted Holo-Snow Drift & Frost Crystal Cluster
+			ArchKit.MakePart(winterFolder, `SnowDrift_{idx}`, Vector3.new(8.2, 1.4, 6.4), CFrame.new(pos + Vector3.new(0, 0.7, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `FrostCrystalMain_{idx}`, Vector3.new(1.6, 6.2, 1.6), CFrame.new(pos + Vector3.new(0, 4.1, 0)) * CFrame.Angles(math.rad(8), math.rad(35), math.rad(-6)), C.ICE, Enum.Material.Ice, 0.20, true)
+			ArchKit.MakePart(winterFolder, `FrostCrystalSide_{idx}`, Vector3.new(1.1, 4.0, 1.1), CFrame.new(pos + Vector3.new(1.8, 2.8, 0.9)) * CFrame.Angles(math.rad(-14), 0, math.rad(18)), C.SKY, Enum.Material.Neon, 0.25, false)
+		end
+	end
+	ArchKit.MakePart(winterFolder, "WinterTrussFrostN", Vector3.new(180, 0.35, 1.2), CFrame.new(0, 34.4, -34), C.SKY, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(winterFolder, "WinterTrussFrostS", Vector3.new(180, 0.35, 1.2), CFrame.new(0, 34.4, 34), C.ICE, Enum.Material.Neon, nil, false)
+
+	-- 3. SpookyProps: Glowing Amber Holo-Lanterns, twisted dark arches & floating Violet wisp pedestals
+	local spookyFolder = Instance.new("Folder")
+	spookyFolder.Name = "SpookyProps"
+	spookyFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 6 then
+			-- Glowing Amber Holo-Lantern Pillar
+			ArchKit.MakePart(spookyFolder, `LanternPlinth_{idx}`, Vector3.new(3.8, 1.0, 3.8), CFrame.new(pos + Vector3.new(0, 0.5, 0)), C.OBSIDIAN, Enum.Material.Concrete)
+			ArchKit.MakePart(spookyFolder, `LanternShaft_{idx}`, Vector3.new(1.6, 6.4, 1.6), CFrame.new(pos + Vector3.new(0, 4.2, 0)), C.SLATE_DARK, Enum.Material.Metal)
+			ArchKit.MakePart(spookyFolder, `LanternCageTop_{idx}`, Vector3.new(2.8, 0.35, 2.8), CFrame.new(pos + Vector3.new(0, 9.6, 0)), C.OBSIDIAN, Enum.Material.Metal)
+			ArchKit.MakePart(spookyFolder, `LanternCageBot_{idx}`, Vector3.new(2.8, 0.35, 2.8), CFrame.new(pos + Vector3.new(0, 7.4, 0)), C.OBSIDIAN, Enum.Material.Metal)
+			local core = ArchKit.MakePart(spookyFolder, `LanternAmberCore_{idx}`, Vector3.new(1.85, 1.85, 1.85), CFrame.new(pos + Vector3.new(0, 8.5, 0)) * CFrame.Angles(0, math.rad(45), 0), C.AMBER, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(core, C.AMBER, 1.2, 26)
+		else
+			-- Floating Violet Wisp Pedestal
+			ArchKit.MakePart(spookyFolder, `WispPedestal_{idx}`, Vector3.new(4.2, 2.6, 4.2), CFrame.new(pos + Vector3.new(0, 1.3, 0)), C.OBSIDIAN, Enum.Material.Concrete)
+			ArchKit.MakePart(spookyFolder, `WispRuneRing_{idx}`, Vector3.new(4.6, 0.24, 4.6), CFrame.new(pos + Vector3.new(0, 2.65, 0)), C.VIOLET, Enum.Material.Neon, nil, false)
+			local orb = ArchKit.MakePart(spookyFolder, `WispOrb_{idx}`, Vector3.new(2.0, 2.0, 2.0), CFrame.new(pos + Vector3.new(0, 5.4, 0)) * CFrame.Angles(math.rad(35), math.rad(45), 0), C.VIOLET, Enum.Material.Neon, 0.18, false)
+			ArchKit.AttachPointLight(orb, C.VIOLET, 1.15, 24)
+			makeSeasonalEmitter(orb, `VioletWisp_{idx}`, C.VIOLET, 8, 0.55, 0.8, 2.2)
+		end
+	end
+	for idx, wPos in stageWings do
+		ArchKit.MakePart(spookyFolder, `SpookyArchPierL_{idx}`, Vector3.new(1.6, 11.2, 1.6), CFrame.new(wPos + Vector3.new(-4.8, 5.6, 0)) * CFrame.Angles(0, 0, math.rad(-8)), C.OBSIDIAN, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchPierR_{idx}`, Vector3.new(1.6, 11.2, 1.6), CFrame.new(wPos + Vector3.new(4.8, 5.6, 0)) * CFrame.Angles(0, 0, math.rad(8)), C.OBSIDIAN, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchCrown_{idx}`, Vector3.new(9.2, 1.4, 1.8), CFrame.new(wPos + Vector3.new(0, 11.4, 0)), C.SLATE_DARK, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchGlow_{idx}`, Vector3.new(7.4, 0.26, 1.95), CFrame.new(wPos + Vector3.new(0, 10.6, 0)), C.VIOLET, Enum.Material.Neon, nil, false)
+	end
+
+	-- 4. AnniversaryProps: Metallic Gold celebratory arches, confetti prism columns & cake/ribbon pylons
+	local anniFolder = Instance.new("Folder")
+	anniFolder.Name = "AnniversaryProps"
+	anniFolder.Parent = root
+	local confettiPalette = { C.GOLD, C.CYAN, C.CORAL, C.MINT }
+	for idx, pos in perimeterSpots do
+		local accent = confettiPalette[((idx - 1) % #confettiPalette) + 1]
+		ArchKit.MakePart(anniFolder, `PrismBase_{idx}`, Vector3.new(4.2, 1.2, 4.2), CFrame.new(pos + Vector3.new(0, 0.6, 0)), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(anniFolder, `PrismCore_{idx}`, Vector3.new(1.8, 8.8, 1.8), CFrame.new(pos + Vector3.new(0, 5.6, 0)), C.GOLD, Enum.Material.Metal)
+		for ringIdx = 1, 3 do
+			local ringCol = confettiPalette[((idx + ringIdx - 1) % #confettiPalette) + 1]
+			ArchKit.MakePart(anniFolder, `PrismRing_{idx}_{ringIdx}`, Vector3.new(3.1, 0.34, 3.1), CFrame.new(pos + Vector3.new(0, 2.6 + ringIdx * 2.1, 0)) * CFrame.Angles(0, math.rad(ringIdx * 30), 0), ringCol, Enum.Material.Neon, nil, false)
+		end
+		local finial = ArchKit.MakePart(anniFolder, `PrismFinial_{idx}`, Vector3.new(1.5, 1.5, 1.5), CFrame.new(pos + Vector3.new(0, 11.0, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), accent, Enum.Material.Neon, nil, false)
+		if idx <= 3 then
+			ArchKit.AttachPointLight(finial, C.GOLD, 1.1, 24)
+			makeSeasonalEmitter(finial, `ConfettiBurst_{idx}`, accent, 12, 0.42, 1.5, 3.6)
+		end
+	end
+	for idx, wPos in stageWings do
+		ArchKit.MakePart(anniFolder, `GoldArchPierL_{idx}`, Vector3.new(1.8, 12.0, 1.8), CFrame.new(wPos + Vector3.new(-5.2, 6.0, 0)), C.GOLD, Enum.Material.Metal)
+		ArchKit.MakePart(anniFolder, `GoldArchPierR_{idx}`, Vector3.new(1.8, 12.0, 1.8), CFrame.new(wPos + Vector3.new(5.2, 6.0, 0)), C.GOLD, Enum.Material.Metal)
+		ArchKit.MakePart(anniFolder, `GoldArchBeam_{idx}`, Vector3.new(12.2, 1.6, 2.0), CFrame.new(wPos + Vector3.new(0, 12.6, 0)), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(anniFolder, `GoldArchRibbon_{idx}`, Vector3.new(11.4, 0.36, 2.2), CFrame.new(wPos + Vector3.new(0, 13.5, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	-- 5. SummerProps: Stylized AquaHolo palms, sunlit Gold/White beach parasols & lifeguard beacon towers
+	local summerFolder = Instance.new("Folder")
+	summerFolder.Name = "SummerProps"
+	summerFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 5 then
+			-- Stylized AquaHolo Palm
+			ArchKit.MakePart(summerFolder, `PalmPlanter_{idx}`, Vector3.new(4.8, 0.8, 4.8), CFrame.new(pos + Vector3.new(0, 0.4, 0)), C.SANDSTONE, Enum.Material.Concrete)
+			ArchKit.MakePart(summerFolder, `PalmTrunkLow_{idx}`, Vector3.new(1.3, 4.4, 1.3), CFrame.new(pos + Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(6)), C.SAND_DARK, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `PalmTrunkHigh_{idx}`, Vector3.new(1.05, 4.6, 1.05), CFrame.new(pos + Vector3.new(-0.45, 7.0, 0)) * CFrame.Angles(0, 0, math.rad(-8)), C.SANDSTONE, Enum.Material.SmoothPlastic)
+			local crownPos = pos + Vector3.new(-0.2, 9.4, 0)
+			for fIdx = 0, 4 do
+				local ang = math.rad(fIdx * 72)
+				local frondCf = CFrame.new(crownPos) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0.2, -2.5) * CFrame.Angles(math.rad(-22), 0, 0)
+				ArchKit.MakePart(summerFolder, `PalmFrond_{idx}_{fIdx}`, Vector3.new(1.5, 0.22, 4.8), frondCf, if fIdx % 2 == 0 then C.MINT else C.CYAN, Enum.Material.Neon, 0.12, false)
+			end
+			ArchKit.MakePart(summerFolder, `PalmCrownOrb_{idx}`, Vector3.new(1.1, 1.1, 1.1), CFrame.new(crownPos), C.GOLD, Enum.Material.Neon, nil, false)
+		elseif idx <= 7 then
+			-- Sunlit Gold/White Beach Parasol on Marble Deck Pad
+			ArchKit.MakePart(summerFolder, `ParasolDeck_{idx}`, Vector3.new(7.4, 0.45, 7.4), CFrame.new(pos + Vector3.new(0, 0.225, 0)), C.MARBLE, Enum.Material.Marble)
+			ArchKit.MakePart(summerFolder, `ParasolPole_{idx}`, Vector3.new(0.45, 8.6, 0.45), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.TITANIUM, Enum.Material.Metal)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyMain_{idx}`, Vector3.new(8.2, 0.55, 8.2), CFrame.new(pos + Vector3.new(0, 8.9, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyGold_{idx}`, Vector3.new(8.4, 0.30, 3.2), CFrame.new(pos + Vector3.new(0, 9.25, 0)), C.GOLD, Enum.Material.SmoothPlastic, nil, false)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyGoldX_{idx}`, Vector3.new(3.2, 0.30, 8.4), CFrame.new(pos + Vector3.new(0, 9.25, 0)), C.GOLD, Enum.Material.SmoothPlastic, nil, false)
+			local lantern = ArchKit.MakePart(summerFolder, `ParasolGlow_{idx}`, Vector3.new(1.2, 0.30, 1.2), CFrame.new(pos + Vector3.new(0, 8.45, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(lantern, C.GOLD, 0.95, 22)
+		else
+			-- Lifeguard Holo-Beacon Tower on South-West / South-East Stage Wings
+			ArchKit.MakePart(summerFolder, `LifeguardBase_{idx}`, Vector3.new(5.6, 0.9, 5.6), CFrame.new(pos + Vector3.new(0, 0.45, 0)), C.CONCRETE, Enum.Material.Concrete)
+			for _, lx in { -2.0, 2.0 } do
+				for _, lz in { -2.0, 2.0 } do
+					ArchKit.MakePart(summerFolder, `LifeguardLeg_{idx}_{lx}_{lz}`, Vector3.new(0.55, 7.8, 0.55), CFrame.new(pos + Vector3.new(lx, 4.6, lz)), C.TITANIUM, Enum.Material.Metal)
+				end
+			end
+			ArchKit.MakePart(summerFolder, `LifeguardCab_{idx}`, Vector3.new(5.0, 3.2, 5.0), CFrame.new(pos + Vector3.new(0, 9.8, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `LifeguardStripe_{idx}`, Vector3.new(5.2, 0.75, 5.2), CFrame.new(pos + Vector3.new(0, 9.2, 0)), C.CORAL, Enum.Material.Neon, nil, false)
+			local beacon = ArchKit.MakePart(summerFolder, `LifeguardBeacon_{idx}`, Vector3.new(2.2, 0.65, 2.2), CFrame.new(pos + Vector3.new(0, 11.8, 0)), C.CYAN, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(beacon, C.CYAN, 1.15, 28)
+		end
+	end
+
+	-- Stamp BaseTransparency & BaseCanCollide on EVERY BasePart across all 5 sub-folders!
+	-- DefaultProps starts visible; seasonal themes start hidden until EventDirectorService activates them.
+	stampSeasonalGroup(defaultFolder, true)
+	stampSeasonalGroup(winterFolder, false)
+	stampSeasonalGroup(spookyFolder, false)
+	stampSeasonalGroup(anniFolder, false)
+	stampSeasonalGroup(summerFolder, false)
+
+	return root
+end
+
+-- ============================================================================
+-- UPGRADED CENTRAL HOLO-SPORT LOBBY (10 DUEL PADS, TOURNAMENT STAGE, TROPHY, SEASONAL)
+-- ============================================================================
+
+local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel, Folder, BasePart)
 	local lobby = Instance.new("Folder")
 	lobby.Name = "Lobby"
 	lobby.Parent = world
@@ -22798,9 +25178,15 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		})
 	end
 
-	-- Private Server Pro Console Plinth near Spawn + VIP Holo Archway & Aura Podium
+	-- Private Server Pro Console Plinth + Symmetric Trophy Display Case + VIP Holo Archway
 	buildPrivateServerConsole(L)
+	buildTrophyDisplayCase(L)
 	buildVipLoungeArch(L)
+
+	-- Wave-7: Holo-Esports Broadcast Stage + 3-Step Podium + 8-Player Tournament Pad + Clan Pillars + 3D Seasonal Props
+	local tournamentPad = buildTournamentStage(L)
+	buildClanBannerPillars(L)
+	local seasonalPropsFolder = buildLobbySeasonalProps(lobby)
 
 	-- Upgraded Interactive Holo Aim-Trainer Zone + Multi-Tier Shooting Range (4 live 150 HP Bots)
 	local rangeFolder = Instance.new("Folder")
@@ -22829,7 +25215,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 
 	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(34, 6.7, -104), "RangeBot_FarSniper")
 
-	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel
+	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel, seasonalPropsFolder, tournamentPad
 end
 
 -- ============================================================================
@@ -22848,7 +25234,7 @@ function WorldBuilder.BuildAll(): WorldData
 	world.Name = "RisevalsWorld"
 	world.Parent = Workspace
 
-	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildLobby(world)
+	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel, seasonalPropsFolder, tournamentPad = buildLobby(world)
 
 	local arenas: { [string]: ArenaRef } = {}
 	for _, mapDef in MapRegistry.AllArenas do
@@ -22874,6 +25260,8 @@ function WorldBuilder.BuildAll(): WorldData
 		trainingZone = trainingZone,
 		aimTrainerBounds = aimTrainerBounds,
 		aimTrainerScoreLabel = aimTrainerScoreLabel,
+		seasonalPropsFolder = seasonalPropsFolder,
+		tournamentPad = tournamentPad,
 	}
 end
 
@@ -22883,13 +25271,13 @@ return table.freeze(WorldBuilder)
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="47">
+  <Item class="SoundService" referent="51">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="48">
+  <Item class="StarterPlayer" referent="52">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -22898,11 +25286,11 @@ return table.freeze(WorldBuilder)
       <float name="CharacterJumpPower">52</float>
       <float name="CharacterWalkSpeed">19</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="49">
+    <Item class="StarterPlayerScripts" referent="53">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="50">
+      <Item class="LocalScript" referent="54">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -22912,14 +25300,16 @@ local KeybindController = require(script.KeybindController)
 local MovementController = require(script.MovementController)
 local PartySpectateUI = require(script.UI.PartySpectateUI)
 local ProSettingsUI = require(script.UI.ProSettingsUI)
+local ReplayController = require(script.ReplayController)
 local ReplicationController = require(script.ReplicationController)
 local SpectateController = require(script.SpectateController)
+local TournamentClanUI = require(script.UI.TournamentClanUI)
 local TowerHUD = require(script.UI.TowerHUD)
 local VFXController = require(script.VFXController)
 local ViewmodelController = require(script.ViewmodelController)
 local WeaponController = require(script.WeaponController)
 
--- Phase 1: Init all 11 Client Controllers
+-- Phase 1: Init all 13 Client Controllers
 KeybindController.Init()
 MovementController.Init()
 ViewmodelController.Init()
@@ -22927,12 +25317,14 @@ VFXController.Init()
 ReplicationController.Init()
 WeaponController.Init()
 SpectateController.Init()
+ReplayController.Init()
 HUDController.Init()
 PartySpectateUI.Init()
 TowerHUD.Init()
 ProSettingsUI.Init()
+TournamentClanUI.Init()
 
--- Phase 2: Start all 11 Client Controllers
+-- Phase 2: Start all 13 Client Controllers
 KeybindController.Start()
 MovementController.Start()
 ViewmodelController.Start()
@@ -22940,13 +25332,15 @@ VFXController.Start()
 ReplicationController.Start()
 WeaponController.Start()
 SpectateController.Start()
+ReplayController.Start()
 HUDController.Start()
 PartySpectateUI.Start()
 TowerHUD.Start()
 ProSettingsUI.Start()
+TournamentClanUI.Start()
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">HUDController</string>
             <string name="Source"><![CDATA[--!strict
@@ -22960,6 +25354,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local CrosshairCode = require(Shared:WaitForChild("CrosshairCode"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
@@ -25346,11 +27741,20 @@ function HUDController.Start()
 		local wname = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else wid
 		local tag = if ev.backstab == true then " [BACKSTAB]" elseif ev.headshot == true then " [HS]" else ""
 
+		local aName = tostring(ev.attacker)
+		local vName = tostring(ev.victim)
+		local aPl = Players:FindFirstChild(aName)
+		local vPl = Players:FindFirstChild(vName)
+		local aTag = if aPl ~= nil and aPl:IsA("Player") then aPl:GetAttribute("ClanTag") else nil
+		local vTag = if vPl ~= nil and vPl:IsA("Player") then vPl:GetAttribute("ClanTag") else nil
+		local aDisp = CompetitiveConfig.FormatTaggedName(aName, if typeof(aTag) == "string" then aTag else nil)
+		local vDisp = CompetitiveConfig.FormatTaggedName(vName, if typeof(vTag) == "string" then vTag else nil)
+
 		local row = Instance.new("TextLabel")
 		row.Size = UDim2.new(1, 0, 0, 24)
 		row.BackgroundColor3 = THEME.bg
 		row.BackgroundTransparency = 0.16
-		row.Text = ` {tostring(ev.attacker)} [{wname}{tag}] > {tostring(ev.victim)} `
+		row.Text = ` {aDisp} [{wname}{tag}] > {vDisp} `
 		row.TextColor3 = if ev.backstab == true then THEME.coral elseif ev.headshot == true then THEME.gold else THEME.fg
 		row.Font = Enum.Font.GothamBold
 		row.BorderSizePixel = 0
@@ -25442,7 +27846,7 @@ return HUDController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">KeybindController</string>
             <string name="Source"><![CDATA[--!strict
@@ -25606,7 +28010,7 @@ return KeybindController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">MovementController</string>
             <string name="Source"><![CDATA[--!strict
@@ -26151,7 +28555,304 @@ return MovementController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="58">
+          <Properties>
+            <string name="Name">ReplayController</string>
+            <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local SpectateController = require(script.Parent.SpectateController)
+
+export type KillcamBannerState = {
+	active: boolean,
+	killerDisplay: string,
+	weaponId: string,
+	headshot: boolean,
+	remainingSec: number,
+}
+
+local ReplayController = {}
+
+local LocalPlayer = Players.LocalPlayer
+local FighterBuffers: { [number]: { CompetitiveConfig.ReplayFrame } } = {}
+local RecentShotFlash: { [number]: number } = {}
+local ReducedMotion = false
+local KillcamEnabled = true
+local IsReplaying = false
+local ReplayFrames: { CompetitiveConfig.ReplayFrame } = {}
+local ReplayStartAt = 0
+local ReplayDuration = CompetitiveConfig.ReplayDurationSec
+local ReplayKillerUserId = 0
+local ReplayBanner: KillcamBannerState = {
+	active = false,
+	killerDisplay = "",
+	weaponId = "",
+	headshot = false,
+	remainingSec = 0,
+}
+local BannerListener: ((state: KillcamBannerState) -> ())? = nil
+local Started = false
+
+local function notifyBanner()
+	if BannerListener ~= nil then
+		BannerListener(ReplayBanner)
+	end
+end
+
+local function restoreCamera()
+	local cam = Workspace.CurrentCamera
+	if cam == nil then
+		return
+	end
+	cam.CameraType = Enum.CameraType.Custom
+	-- Preserve active Spectate POV if player is currently spectating a teammate/finalist!
+	local spec = SpectateController.GetState()
+	if spec.active and spec.targetUserId > 0 then
+		local tp = Players:GetPlayerByUserId(spec.targetUserId)
+		local tChar = if tp ~= nil then tp.Character else nil
+		local tHum = if tChar ~= nil then tChar:FindFirstChildOfClass("Humanoid") else nil
+		if tHum ~= nil then
+			cam.CameraSubject = tHum
+			return
+		end
+	end
+	local char = LocalPlayer.Character
+	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	if hum ~= nil then
+		cam.CameraSubject = hum
+	end
+end
+
+function ReplayController.StopKillcam()
+	if not IsReplaying then
+		return
+	end
+	IsReplaying = false
+	table.clear(ReplayFrames)
+	ReplayBanner = {
+		active = false,
+		killerDisplay = "",
+		weaponId = "",
+		headshot = false,
+		remainingSec = 0,
+	}
+	restoreCamera()
+	notifyBanner()
+end
+
+function ReplayController.IsReplaying(): boolean
+	return IsReplaying
+end
+
+function ReplayController.SetBannerListener(fn: (state: KillcamBannerState) -> ())
+	BannerListener = fn
+	fn(ReplayBanner)
+end
+
+function ReplayController.Init()
+	-- Lifecycle hook for Controller Registry
+end
+
+function ReplayController.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local prof = raw :: { [string]: unknown }
+		local s = prof.settings
+		if typeof(s) == "table" then
+			local st = s :: { [string]: unknown }
+			if typeof(st.reducedMotion) == "boolean" then
+				ReducedMotion = st.reducedMotion
+			end
+			if typeof(st.killcamEnabled) == "boolean" then
+				KillcamEnabled = st.killcamEnabled
+			end
+		end
+	end)
+
+	-- Track fighter shot flashes for Killcam snapshot enrichment
+	Remotes.Get("ReplicateAction").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local ev = raw :: { [string]: unknown }
+		if ev.kind == "FireTracer" and typeof(ev.actorUserId) == "number" then
+			RecentShotFlash[math.floor(ev.actorUserId)] = os.clock()
+		end
+	end)
+
+	-- Trigger smooth 2.5s Killer POV Killcam on elimination (skippable anytime via Space / Click)
+	Remotes.Get("KillcamTrigger").OnClientEvent:Connect(function(raw: unknown)
+		if ReducedMotion or not KillcamEnabled or typeof(raw) ~= "table" then
+			return
+		end
+		local ev = raw :: { [string]: unknown }
+		local killerId = if typeof(ev.killerUserId) == "number" then math.floor(ev.killerUserId) else 0
+		if killerId <= 0 or killerId == LocalPlayer.UserId then
+			return
+		end
+		local kName = if typeof(ev.killerName) == "string" then ev.killerName else "Opponent"
+		local kTag = if typeof(ev.killerClanTag) == "string" then ev.killerClanTag else ""
+		local wid = if typeof(ev.weaponId) == "string" then ev.weaponId else ""
+		local hs = ev.headshot == true
+		local dur = if typeof(ev.durationSec) == "number"
+			then math.clamp(ev.durationSec, 1.0, CompetitiveConfig.ReplayWindowSec)
+			else CompetitiveConfig.ReplayDurationSec
+
+		local now = os.clock()
+		local buf = FighterBuffers[killerId]
+		ReplayFrames = if buf ~= nil then CompetitiveConfig.SliceReplayFrames(buf, now, dur) else {}
+		ReplayKillerUserId = killerId
+		ReplayStartAt = now
+		ReplayDuration = dur
+		IsReplaying = true
+		ReplayBanner = {
+			active = true,
+			killerDisplay = CompetitiveConfig.FormatTaggedName(kName, kTag),
+			weaponId = wid,
+			headshot = hs,
+			remainingSec = dur,
+		}
+		notifyBanner()
+	end)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
+		if not IsReplaying then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.Space or (not gp and input.UserInputType == Enum.UserInputType.MouseButton1) then
+			ReplayController.StopKillcam()
+		end
+	end)
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		if IsReplaying then
+			ReplayController.StopKillcam()
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(pl: Player)
+		FighterBuffers[pl.UserId] = nil
+		RecentShotFlash[pl.UserId] = nil
+	end)
+
+	local sampleAccum = 0
+	local sampleInterval = 1 / CompetitiveConfig.ReplaySampleHz
+
+	RunService.RenderStepped:Connect(function(dt: number)
+		local now = os.clock()
+		sampleAccum += dt
+
+		-- 20Hz rolling 3.0s circular snapshot capture of nearby fighters
+		if sampleAccum >= sampleInterval then
+			sampleAccum = 0
+			local localCam = Workspace.CurrentCamera
+			local refPos = if localCam ~= nil then localCam.CFrame.Position else Vector3.zero
+			for _, pl in Players:GetPlayers() do
+				if pl ~= LocalPlayer and pl.Character ~= nil then
+					local head = pl.Character:FindFirstChild("Head")
+					local hrp = pl.Character:FindFirstChild("HumanoidRootPart")
+					local hum = pl.Character:FindFirstChildOfClass("Humanoid")
+					local anchor = if head ~= nil and head:IsA("BasePart")
+						then head
+						elseif hrp ~= nil and hrp:IsA("BasePart") then hrp
+						else nil
+					if anchor ~= nil and hum ~= nil then
+						if (anchor.Position - refPos).Magnitude <= 260 then
+							local uid = pl.UserId
+							local buf = FighterBuffers[uid]
+							if buf == nil then
+								buf = {}
+								FighterBuffers[uid] = buf
+							end
+							local look = anchor.CFrame.LookVector
+							local flashed = (now - (RecentShotFlash[uid] or -10)) <= 0.12
+							CompetitiveConfig.PushReplayFrame(buf, {
+								t = now,
+								px = anchor.Position.X,
+								py = anchor.Position.Y + 0.35,
+								pz = anchor.Position.Z,
+								lx = look.X,
+								ly = look.Y,
+								lz = look.Z,
+								health = hum.Health,
+								shotFlash = flashed,
+							}, CompetitiveConfig.ReplayMaxFrames)
+						end
+					end
+				end
+			end
+		end
+
+		-- Active Killcam POV playback
+		if IsReplaying then
+			local elapsed = now - ReplayStartAt
+			if elapsed >= ReplayDuration then
+				ReplayController.StopKillcam()
+				return
+			end
+
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				cam.CameraType = Enum.CameraType.Scriptable
+				local nFrames = #ReplayFrames
+				if nFrames >= 2 then
+					local progress = math.clamp(elapsed / ReplayDuration, 0, 1)
+					local fPos = 1 + progress * (nFrames - 1)
+					local idxA = math.floor(fPos)
+					local idxB = math.min(nFrames, idxA + 1)
+					local alpha = fPos - idxA
+					local fA = ReplayFrames[idxA]
+					local fB = ReplayFrames[idxB]
+					local pA = Vector3.new(fA.px, fA.py, fA.pz)
+					local pB = Vector3.new(fB.px, fB.py, fB.pz)
+					local lA = Vector3.new(fA.lx, fA.ly, fA.lz)
+					local lB = Vector3.new(fB.lx, fB.ly, fB.lz)
+					local eye = pA:Lerp(pB, alpha)
+					local dir = lA:Lerp(lB, alpha)
+					if dir.Magnitude < 0.01 then
+						dir = Vector3.new(0, 0, -1)
+					end
+					cam.CFrame = CFrame.lookAt(eye, eye + dir.Unit * 10)
+				elseif nFrames == 1 then
+					local f0 = ReplayFrames[1]
+					local eye = Vector3.new(f0.px, f0.py, f0.pz)
+					local dir = Vector3.new(f0.lx, f0.ly, f0.lz)
+					cam.CFrame = CFrame.lookAt(eye, eye + (if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, -1)) * 10)
+				else
+					-- Fallback live killer head track if killed immediately on spawn
+					local kp = Players:GetPlayerByUserId(ReplayKillerUserId)
+					local kChar = if kp ~= nil then kp.Character else nil
+					local kHead = if kChar ~= nil then kChar:FindFirstChild("Head") else nil
+					if kHead ~= nil and kHead:IsA("BasePart") then
+						cam.CFrame = CFrame.lookAt(kHead.Position + Vector3.new(0, 0.4, 0), kHead.Position + kHead.CFrame.LookVector * 12)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return ReplayController
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">ReplicationController</string>
             <string name="Source"><![CDATA[--!strict
@@ -26582,7 +29283,7 @@ return ReplicationController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">SpectateController</string>
             <string name="Source"><![CDATA[--!strict
@@ -26723,11 +29424,11 @@ return SpectateController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="56">
+        <Item class="Folder" referent="61">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">PartySpectateUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -27255,7 +29956,7 @@ return PartySpectateUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">ProSettingsUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -27660,6 +30361,46 @@ function ProSettingsUI.Start()
 				ViewmodelController.ToggleThirdPerson()
 				rebuildBody()
 			end)
+
+			-- 10. Killcam Replay Toggle
+			local kcRow = makeRow(42, nil)
+			addRowLabel(kcRow, Localization.T(Lang, "pro_killcam"), 0.66, THEME.fg)
+			local kcOn = Settings.killcamEnabled ~= false
+			local kcBtn = makeBtn(
+				kcRow,
+				if kcOn then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if kcOn then THEME.ok else THEME.elevated,
+				if kcOn then THEME.bg else THEME.fg,
+				nil
+			)
+			kcBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.killcamEnabled = not kcOn
+				sendSetting("killcamEnabled", Settings.killcamEnabled)
+				rebuildBody()
+			end)
+
+			-- 11. Reduced Motion Toggle (also disables Killcam camera cuts)
+			local rmRow = makeRow(42, nil)
+			addRowLabel(rmRow, Localization.T(Lang, "pro_reduced_motion"), 0.66, THEME.fg)
+			local rmOn = Settings.reducedMotion == true
+			local rmBtn = makeBtn(
+				rmRow,
+				if rmOn then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if rmOn then THEME.gold else THEME.elevated,
+				if rmOn then THEME.bg else THEME.fg,
+				nil
+			)
+			rmBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.reducedMotion = not rmOn
+				sendSetting("reducedMotion", Settings.reducedMotion)
+				rebuildBody()
+			end)
 		else
 			-- Custom Keybinds (All 15 Actions + Conflict Swap + Reset Defaults)
 			local resetBtn = makeBtn(bodyScroll, Localization.T(Lang, "pro_reset_keys"), UDim2.new(1, -8, 0, 38), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
@@ -27789,7 +30530,594 @@ return ProSettingsUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="64">
+            <Properties>
+              <string name="Name">TournamentClanUI</string>
+              <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
+local Localization = require(Shared:WaitForChild("Localization"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
+
+local KeybindController = require(script.Parent.Parent.KeybindController)
+local ReplayController = require(script.Parent.Parent.ReplayController)
+
+type BracketMatchRow = {
+	roundIndex: number,
+	matchIndex: number,
+	nameA: string,
+	nameB: string,
+	idA: string,
+	idB: string,
+	winnerId: string,
+	status: string,
+}
+
+type ClanBoardRow = {
+	tag: string,
+	weeklyXp: number,
+	level: number,
+	memberCount: number,
+}
+
+local TournamentClanUI = {}
+
+local LocalPlayer = Players.LocalPlayer
+local Lang = "vi"
+local ActiveTab: "Tourney" | "Clan" | "Bot" = "Tourney"
+local SelectedBotDiff = "Contender"
+local BestBotDiff = ""
+local TournamentWins = 0
+
+local TourneyActive = false
+local TourneyInQueue = false
+local TourneyInMatch = false
+local TourneyQueueCount = 0
+local TourneyCountdown = 0
+local TourneyChampion = ""
+local TourneyRoundKey = "tourney_round_qf"
+local TourneyRounds: { { [string]: BracketMatchRow } } = {}
+
+local MyClanTag = ""
+local MyClanLevel = 1
+local MyClanWeeklyXp = 0
+local MyClanMembers = 0
+local MyClanXpContributed = 0
+local ClanNotice = ""
+local ClanBoard: { ClanBoardRow } = {}
+local Started = false
+
+local THEME = {
+	bg = Color3.fromRGB(14, 18, 26),
+	surface = Color3.fromRGB(22, 28, 40),
+	elevated = Color3.fromRGB(30, 38, 54),
+	border = Color3.fromRGB(52, 64, 86),
+	fg = Color3.fromRGB(244, 247, 252),
+	muted = Color3.fromRGB(154, 166, 188),
+	accent = Color3.fromRGB(0, 229, 255),
+	gold = Color3.fromRGB(255, 196, 36),
+	ok = Color3.fromRGB(54, 242, 154),
+	coral = Color3.fromRGB(255, 84, 68),
+	violet = Color3.fromRGB(167, 139, 250),
+}
+
+local function styleBox(inst: GuiObject, radius: number, strokeCol: Color3?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+	if strokeCol ~= nil then
+		local s = Instance.new("UIStroke")
+		s.Color = strokeCol
+		s.Thickness = 1.5
+		s.Parent = inst
+	end
+end
+
+local function styleText(inst: TextLabel | TextButton | TextBox, minSz: number, maxSz: number)
+	(inst :: TextLabel).TextScaled = true
+	local tc = Instance.new("UITextSizeConstraint")
+	tc.MinTextSize = minSz
+	tc.MaxTextSize = maxSz
+	tc.Parent = inst
+end
+
+local function makeBtn(
+	parent: Instance,
+	text: string,
+	size: UDim2,
+	pos: UDim2,
+	bg: Color3,
+	fg: Color3,
+	strokeCol: Color3?
+): TextButton
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = bg
+	b.Text = text
+	b.TextColor3 = fg
+	b.Font = Enum.Font.GothamBold
+	b.BorderSizePixel = 0
+	styleText(b, 9, 13)
+	styleBox(b, 8, strokeCol or THEME.border)
+	b.Parent = parent
+	return b
+end
+
+function TournamentClanUI.Init()
+	-- Lifecycle hook for Controller Registry
+end
+
+function TournamentClanUI.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "RISEVALS_TOURNEY_CLAN_UI"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 15
+	gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Compact Top-Left Hub Pill (positioned cleanly beneath ProSettingsUI, 0 overlap with TopScoreboard!)
+	local openBtn = makeBtn(
+		gui,
+		`{Localization.T(Lang, "tc_btn")} (J)`,
+		UDim2.fromScale(0.105, 0.044),
+		UDim2.fromScale(0.205, 0.068),
+		THEME.bg,
+		THEME.violet,
+		THEME.violet
+	)
+	local btnSz = Instance.new("UISizeConstraint")
+	btnSz.MinSize = Vector2.new(96, 28)
+	btnSz.MaxSize = Vector2.new(148, 40)
+	btnSz.Parent = openBtn
+
+	-- Crisp Killcam POV Overlay Banner (bottom-center broadcast bar)
+	local killcamBar = Instance.new("Frame")
+	killcamBar.Name = "KillcamOverlayBanner"
+	killcamBar.AnchorPoint = Vector2.new(0.5, 1)
+	killcamBar.Size = UDim2.fromScale(0.54, 0.068)
+	killcamBar.Position = UDim2.fromScale(0.5, 0.90)
+	killcamBar.BackgroundColor3 = THEME.bg
+	killcamBar.BackgroundTransparency = 0.06
+	killcamBar.BorderSizePixel = 0
+	killcamBar.Visible = false
+	local kcSz = Instance.new("UISizeConstraint")
+	kcSz.MinSize = Vector2.new(320, 40)
+	kcSz.MaxSize = Vector2.new(660, 62)
+	kcSz.Parent = killcamBar
+	styleBox(killcamBar, 10, THEME.coral)
+	killcamBar.Parent = gui
+
+	local killcamLabel = Instance.new("TextLabel")
+	killcamLabel.Name = "KillcamLabel"
+	killcamLabel.Size = UDim2.fromScale(0.96, 0.84)
+	killcamLabel.Position = UDim2.fromScale(0.02, 0.08)
+	killcamLabel.BackgroundTransparency = 1
+	killcamLabel.Font = Enum.Font.GothamBlack
+	killcamLabel.TextColor3 = THEME.coral
+	killcamLabel.Text = Localization.T(Lang, "killcam_banner")
+	styleText(killcamLabel, 10, 16)
+	killcamLabel.Parent = killcamBar
+
+	-- Main 3-Tab Hub Modal
+	local modal = Instance.new("Frame")
+	modal.Name = "TournamentClanModal"
+	modal.AnchorPoint = Vector2.new(0.5, 0.5)
+	modal.Size = UDim2.fromScale(0.62, 0.74)
+	modal.Position = UDim2.fromScale(0.5, 0.5)
+	modal.BackgroundColor3 = THEME.bg
+	modal.BorderSizePixel = 0
+	modal.Visible = false
+	local ar = Instance.new("UIAspectRatioConstraint")
+	ar.AspectRatio = 1.32
+	ar.AspectType = Enum.AspectType.FitWithinMaxSize
+	ar.Parent = modal
+	local sz = Instance.new("UISizeConstraint")
+	sz.MinSize = Vector2.new(360, 290)
+	sz.MaxSize = Vector2.new(720, 560)
+	sz.Parent = modal
+	styleBox(modal, 12, THEME.violet)
+	modal.Parent = gui
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Size = UDim2.fromScale(0.80, 0.085)
+	titleLbl.Position = UDim2.fromScale(0.04, 0.02)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Text = Localization.T(Lang, "tc_title")
+	titleLbl.TextColor3 = THEME.accent
+	titleLbl.Font = Enum.Font.GothamBlack
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	styleText(titleLbl, 11, 17)
+	titleLbl.Parent = modal
+
+	local closeBtn = makeBtn(modal, "X", UDim2.fromScale(0.08, 0.075), UDim2.fromScale(0.89, 0.025), THEME.surface, THEME.fg, THEME.border)
+
+	local tabTourneyBtn = makeBtn(modal, Localization.T(Lang, "tc_tab_tourney"), UDim2.fromScale(0.29, 0.075), UDim2.fromScale(0.04, 0.115), THEME.accent, THEME.bg, nil)
+	local tabClanBtn = makeBtn(modal, Localization.T(Lang, "tc_tab_clan"), UDim2.fromScale(0.29, 0.075), UDim2.fromScale(0.355, 0.115), THEME.surface, THEME.fg, THEME.border)
+	local tabBotBtn = makeBtn(modal, Localization.T(Lang, "tc_tab_bot"), UDim2.fromScale(0.29, 0.075), UDim2.fromScale(0.67, 0.115), THEME.surface, THEME.fg, THEME.border)
+
+	local bodyScroll = Instance.new("ScrollingFrame")
+	bodyScroll.Name = "HubBodyScroll"
+	bodyScroll.Size = UDim2.fromScale(0.92, 0.76)
+	bodyScroll.Position = UDim2.fromScale(0.04, 0.21)
+	bodyScroll.BackgroundTransparency = 1
+	bodyScroll.BorderSizePixel = 0
+	bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	bodyScroll.CanvasSize = UDim2.new()
+	bodyScroll.ScrollBarThickness = 5
+	bodyScroll.Parent = modal
+
+	local listLayout = Instance.new("UIListLayout")
+	listLayout.Padding = UDim.new(0, 7)
+	listLayout.Parent = bodyScroll
+
+	local function clearRows()
+		for _, ch in bodyScroll:GetChildren() do
+			if ch:IsA("Frame") or ch:IsA("TextButton") or ch:IsA("TextLabel") then
+				ch:Destroy()
+			end
+		end
+	end
+
+	local function makeRow(height: number, strokeCol: Color3?): Frame
+		local r = Instance.new("Frame")
+		r.Size = UDim2.new(1, -8, 0, height)
+		r.BackgroundColor3 = THEME.surface
+		r.BorderSizePixel = 0
+		styleBox(r, 8, strokeCol or THEME.border)
+		r.Parent = bodyScroll
+		return r
+	end
+
+	local function addLabel(parent: Frame, text: string, size: UDim2, pos: UDim2, col: Color3, align: Enum.TextXAlignment?)
+		local l = Instance.new("TextLabel")
+		l.Size = size
+		l.Position = pos
+		l.BackgroundTransparency = 1
+		l.Text = text
+		l.TextColor3 = col
+		l.Font = Enum.Font.GothamBold
+		l.TextXAlignment = align or Enum.TextXAlignment.Left
+		styleText(l, 9, 14)
+		l.Parent = parent
+	end
+
+	local rebuild: () -> ()
+	rebuild = function()
+		clearRows()
+		openBtn.Text = `{Localization.T(Lang, "tc_btn")} (J)`
+		titleLbl.Text = Localization.T(Lang, "tc_title")
+		tabTourneyBtn.Text = Localization.T(Lang, "tc_tab_tourney")
+		tabClanBtn.Text = Localization.T(Lang, "tc_tab_clan")
+		tabBotBtn.Text = Localization.T(Lang, "tc_tab_bot")
+
+		tabTourneyBtn.BackgroundColor3 = if ActiveTab == "Tourney" then THEME.accent else THEME.surface
+		tabTourneyBtn.TextColor3 = if ActiveTab == "Tourney" then THEME.bg else THEME.fg
+		tabClanBtn.BackgroundColor3 = if ActiveTab == "Clan" then THEME.accent else THEME.surface
+		tabClanBtn.TextColor3 = if ActiveTab == "Clan" then THEME.bg else THEME.fg
+		tabBotBtn.BackgroundColor3 = if ActiveTab == "Bot" then THEME.accent else THEME.surface
+		tabBotBtn.TextColor3 = if ActiveTab == "Bot" then THEME.bg else THEME.fg
+
+		if ActiveTab == "Tourney" then
+			-- Header + Join / Start Now / Leave Actions
+			local head = makeRow(48, THEME.gold)
+			addLabel(
+				head,
+				`{Localization.T(Lang, "tourney_rewards")} · Wins: {TournamentWins}`,
+				UDim2.fromScale(0.94, 0.84),
+				UDim2.fromScale(0.03, 0.08),
+				THEME.gold,
+				Enum.TextXAlignment.Left
+			)
+
+			local ctrlRow = makeRow(46, THEME.accent)
+			local statusTxt = if TourneyActive
+				then `{Localization.T(Lang, TourneyRoundKey)}`
+				elseif TourneyInQueue then `Queue {TourneyQueueCount}/8 · {TourneyCountdown}s`
+				else Localization.T(Lang, "tourney_waiting")
+			addLabel(ctrlRow, statusTxt, UDim2.fromScale(0.50, 0.84), UDim2.fromScale(0.03, 0.08), THEME.fg, Enum.TextXAlignment.Left)
+
+			if not TourneyActive then
+				if not TourneyInQueue then
+					local joinB = makeBtn(ctrlRow, Localization.T(Lang, "tourney_join"), UDim2.fromScale(0.42, 0.72), UDim2.fromScale(0.55, 0.14), THEME.ok, THEME.bg, nil)
+					joinB.Activated:Connect(function()
+						AudioFX.Play("UiClick")
+						Remotes.Get("TournamentAction"):FireServer({ action = "Join" })
+					end)
+				else
+					local startB = makeBtn(ctrlRow, Localization.T(Lang, "tourney_start_now"), UDim2.fromScale(0.24, 0.72), UDim2.fromScale(0.54, 0.14), THEME.gold, THEME.bg, nil)
+					local leaveB = makeBtn(ctrlRow, Localization.T(Lang, "tourney_leave"), UDim2.fromScale(0.18, 0.72), UDim2.fromScale(0.80, 0.14), THEME.elevated, THEME.coral, THEME.coral)
+					startB.Activated:Connect(function()
+						AudioFX.Play("UiClick")
+						Remotes.Get("TournamentAction"):FireServer({ action = "StartNow" })
+					end)
+					leaveB.Activated:Connect(function()
+						AudioFX.Play("UiClick")
+						Remotes.Get("TournamentAction"):FireServer({ action = "Leave" })
+					end)
+				end
+			elseif TourneyInMatch then
+				local leaveB = makeBtn(ctrlRow, Localization.T(Lang, "tourney_leave"), UDim2.fromScale(0.22, 0.72), UDim2.fromScale(0.75, 0.14), THEME.elevated, THEME.coral, THEME.coral)
+				leaveB.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					Remotes.Get("TournamentAction"):FireServer({ action = "Leave" })
+				end)
+			end
+
+			if TourneyChampion ~= "" then
+				local champRow = makeRow(46, THEME.gold)
+				addLabel(champRow, `{Localization.T(Lang, "tourney_champion")}: {TourneyChampion}`, UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.gold, Enum.TextXAlignment.Center)
+			end
+
+			-- Live 8-Player Single-Elimination Bracket Tree (Quarterfinals -> Semifinals -> Finals)
+			for rIdx = 1, 3 do
+				local roundMap = TourneyRounds[rIdx]
+				if roundMap ~= nil then
+					local rHead = makeRow(30, THEME.violet)
+					addLabel(rHead, Localization.T(Lang, CompetitiveConfig.GetRoundLabelKey(rIdx)), UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.violet, Enum.TextXAlignment.Left)
+					local matchCount = if rIdx == 1 then 4 elseif rIdx == 2 then 2 else 1
+					for mIdx = 1, matchCount do
+						local m = roundMap[tostring(mIdx)]
+						if m ~= nil then
+							local stroke = if m.status == "Active" then THEME.gold elseif m.status == "Done" then THEME.ok else THEME.border
+							local mRow = makeRow(38, stroke)
+							local aWin = m.winnerId ~= "" and m.winnerId == m.idA
+							local bWin = m.winnerId ~= "" and m.winnerId == m.idB
+							local prefixA = if aWin then "* " else ""
+							local prefixB = if bWin then "* " else ""
+							addLabel(mRow, `{prefixA}{m.nameA}  vs  {prefixB}{m.nameB}`, UDim2.fromScale(0.74, 0.84), UDim2.fromScale(0.03, 0.08), THEME.fg, Enum.TextXAlignment.Left)
+							addLabel(
+								mRow,
+								string.upper(m.status),
+								UDim2.fromScale(0.20, 0.84),
+								UDim2.fromScale(0.78, 0.08),
+								if m.status == "Active" then THEME.gold elseif m.status == "Done" then THEME.ok else THEME.muted,
+								Enum.TextXAlignment.Right
+							)
+						end
+					end
+				end
+			end
+		elseif ActiveTab == "Clan" then
+			-- My Clan Status Card
+			local statusCard = makeRow(54, if MyClanTag ~= "" then THEME.accent else THEME.border)
+			if MyClanTag ~= "" then
+				addLabel(
+					statusCard,
+					`[{MyClanTag}] · {Localization.T(Lang, "clan_level")} {MyClanLevel} · {MyClanWeeklyXp} XP · {MyClanMembers} Members ({Localization.T(Lang, "clan_xp")}: {MyClanXpContributed})`,
+					UDim2.fromScale(0.72, 0.84),
+					UDim2.fromScale(0.03, 0.08),
+					THEME.accent,
+					Enum.TextXAlignment.Left
+				)
+				local leaveB = makeBtn(statusCard, Localization.T(Lang, "clan_leave"), UDim2.fromScale(0.20, 0.68), UDim2.fromScale(0.77, 0.16), THEME.elevated, THEME.coral, THEME.coral)
+				leaveB.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					Remotes.Get("ClanAction"):FireServer({ action = "Leave" })
+				end)
+			else
+				addLabel(statusCard, Localization.T(Lang, "clan_none"), UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.muted, Enum.TextXAlignment.Left)
+			end
+
+			-- Create / Join [TAG] Input Bar
+			local inputRow = makeRow(48, THEME.gold)
+			local tagBox = Instance.new("TextBox")
+			tagBox.Size = UDim2.fromScale(0.46, 0.72)
+			tagBox.Position = UDim2.fromScale(0.03, 0.14)
+			tagBox.BackgroundColor3 = THEME.elevated
+			tagBox.PlaceholderText = Localization.T(Lang, "clan_header")
+			tagBox.Text = ""
+			tagBox.TextColor3 = THEME.fg
+			tagBox.Font = Enum.Font.GothamBlack
+			tagBox.ClearTextOnFocus = false
+			tagBox.BorderSizePixel = 0
+			styleText(tagBox, 10, 14)
+			styleBox(tagBox, 6, THEME.border)
+			tagBox.Parent = inputRow
+
+			local createB = makeBtn(inputRow, Localization.T(Lang, "clan_create"), UDim2.fromScale(0.22, 0.72), UDim2.fromScale(0.51, 0.14), THEME.accent, THEME.bg, nil)
+			local joinB = makeBtn(inputRow, Localization.T(Lang, "clan_join"), UDim2.fromScale(0.22, 0.72), UDim2.fromScale(0.75, 0.14), THEME.ok, THEME.bg, nil)
+			createB.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Remotes.Get("ClanAction"):FireServer({ action = "Create", tag = tagBox.Text })
+			end)
+			joinB.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Remotes.Get("ClanAction"):FireServer({ action = "Join", tag = tagBox.Text })
+			end)
+
+			if ClanNotice ~= "" then
+				local errRow = makeRow(34, THEME.coral)
+				addLabel(errRow, Localization.T(Lang, "clan_err_invalid"), UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.coral, Enum.TextXAlignment.Center)
+			end
+
+			-- Weekly Clan Leaderboard Table
+			local lbHead = makeRow(34, THEME.gold)
+			addLabel(lbHead, Localization.T(Lang, "clan_weekly_board"), UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.gold, Enum.TextXAlignment.Left)
+
+			for idx, row in ClanBoard do
+				local r = makeRow(38, if row.tag == MyClanTag then THEME.accent else THEME.border)
+				addLabel(r, `#{idx}  [{row.tag}]  Lv.{row.level}  ({row.memberCount})`, UDim2.fromScale(0.64, 0.84), UDim2.fromScale(0.03, 0.08), THEME.fg, Enum.TextXAlignment.Left)
+				addLabel(r, `{row.weeklyXp} XP`, UDim2.fromScale(0.28, 0.84), UDim2.fromScale(0.69, 0.08), THEME.gold, Enum.TextXAlignment.Right)
+			end
+		else
+			-- Smart Bot AI Difficulty Selector (Rookie / Contender / Onyx / Archnemesis)
+			local bh = makeRow(44, THEME.accent)
+			local bestStr = if BestBotDiff ~= "" then BestBotDiff else "-"
+			addLabel(bh, `{Localization.T(Lang, "bot_header")} · {Localization.T(Lang, "bot_best")}: {bestStr}`, UDim2.fromScale(0.94, 0.84), UDim2.fromScale(0.03, 0.08), THEME.accent, Enum.TextXAlignment.Left)
+
+			for _, diffId in CompetitiveConfig.DifficultyOrder do
+				local def = CompetitiveConfig.GetDifficulty(diffId)
+				local isSel = SelectedBotDiff == diffId
+				local row = makeRow(54, if isSel then THEME.gold else THEME.border)
+				local desc = `{Localization.T(Lang, def.nameKey)} · React {math.floor(def.reactionDelaySec * 1000)}ms · Cone {def.accuracyConeDeg}° · Slide {math.floor(def.slideJumpChance * 100)}%`
+				addLabel(row, desc, UDim2.fromScale(0.72, 0.84), UDim2.fromScale(0.03, 0.08), if isSel then THEME.gold else THEME.fg, Enum.TextXAlignment.Left)
+				local pickB = makeBtn(
+					row,
+					if isSel then Localization.T(Lang, "bot_selected") else diffId,
+					UDim2.fromScale(0.22, 0.68),
+					UDim2.fromScale(0.75, 0.16),
+					if isSel then THEME.gold else THEME.elevated,
+					if isSel then THEME.bg else THEME.accent,
+					if isSel then nil else THEME.accent
+				)
+				pickB.Activated:Connect(function()
+					AudioFX.Play("UiClick")
+					SelectedBotDiff = diffId
+					Remotes.Get("BotDifficultySet"):FireServer(diffId)
+					rebuild()
+				end)
+			end
+		end
+	end
+
+	openBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		modal.Visible = not modal.Visible
+		if modal.Visible then
+			Remotes.Get("TournamentAction"):FireServer({ action = "Refresh" })
+			Remotes.Get("ClanAction"):FireServer({ action = "Refresh" })
+			rebuild()
+		end
+	end)
+
+	closeBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		modal.Visible = false
+	end)
+
+	tabTourneyBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		ActiveTab = "Tourney"
+		rebuild()
+	end)
+	tabClanBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		ActiveTab = "Clan"
+		rebuild()
+	end)
+	tabBotBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		ActiveTab = "Bot"
+		rebuild()
+	end)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
+		if gp or KeybindController.IsCapturing() then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.J then
+			AudioFX.Play("UiClick")
+			modal.Visible = not modal.Visible
+			if modal.Visible then
+				Remotes.Get("TournamentAction"):FireServer({ action = "Refresh" })
+				Remotes.Get("ClanAction"):FireServer({ action = "Refresh" })
+				rebuild()
+			end
+		end
+	end)
+
+	-- Bind Killcam POV Overlay Banner
+	ReplayController.SetBannerListener(function(st: ReplayController.KillcamBannerState)
+		killcamBar.Visible = st.active
+		if st.active then
+			local wdef = WeaponConfig.Get(st.weaponId)
+			local wname = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else st.weaponId
+			local hsTag = if st.headshot then " [HS]" else ""
+			killcamLabel.Text = `KILLCAM · {st.killerDisplay} [{wname}{hsTag}] · {Localization.T(Lang, "killcam_banner")}`
+		end
+	end)
+
+	Remotes.Get("TournamentUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local data = raw :: { [string]: unknown }
+		TourneyActive = data.active == true
+		TourneyInQueue = data.inQueue == true
+		TourneyInMatch = data.inTournament == true
+		TourneyQueueCount = if typeof(data.queueCount) == "number" then data.queueCount else 0
+		TourneyCountdown = if typeof(data.countdownLeft) == "number" then data.countdownLeft else 0
+		if typeof(data.bracket) == "table" then
+			local b = data.bracket :: { [string]: unknown }
+			TourneyChampion = if typeof(b.championName) == "string" then b.championName else ""
+			TourneyRoundKey = if typeof(b.roundLabelKey) == "string" then b.roundLabelKey else "tourney_round_qf"
+			if typeof(b.rounds) == "table" then
+				TourneyRounds = b.rounds :: { { [string]: BracketMatchRow } }
+			end
+		else
+			TourneyChampion = ""
+			TourneyRounds = {}
+		end
+		if modal.Visible and ActiveTab == "Tourney" then
+			rebuild()
+		end
+	end)
+
+	Remotes.Get("ClanUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local data = raw :: { [string]: unknown }
+		MyClanTag = if typeof(data.myTag) == "string" then data.myTag else ""
+		MyClanLevel = if typeof(data.myLevel) == "number" then data.myLevel else 1
+		MyClanWeeklyXp = if typeof(data.myWeeklyXp) == "number" then data.myWeeklyXp else 0
+		MyClanMembers = if typeof(data.myMembers) == "number" then data.myMembers else 0
+		MyClanXpContributed = if typeof(data.xpContributed) == "number" then data.xpContributed else 0
+		ClanNotice = if typeof(data.notice) == "string" then data.notice else ""
+		if typeof(data.leaderboard) == "table" then
+			ClanBoard = data.leaderboard :: { ClanBoardRow }
+		end
+		if modal.Visible and ActiveTab == "Clan" then
+			rebuild()
+		end
+	end)
+
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local prof = raw :: { [string]: unknown }
+		if typeof(prof.tournamentWins) == "number" then
+			TournamentWins = prof.tournamentWins
+		end
+		if typeof(prof.botBestDifficulty) == "string" then
+			BestBotDiff = prof.botBestDifficulty
+		end
+		if typeof(prof.clanTag) == "string" then
+			MyClanTag = prof.clanTag
+		end
+		local s = prof.settings
+		if typeof(s) == "table" then
+			local langVal = (s :: { [string]: unknown }).language
+			if langVal == "en" or langVal == "vi" then
+				Lang = langVal
+				openBtn.Text = `{Localization.T(Lang, "tc_btn")} (J)`
+			end
+		end
+		if modal.Visible then
+			rebuild()
+		end
+	end)
+end
+
+return TournamentClanUI
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">TowerHUD</string>
               <string name="Source"><![CDATA[--!strict
@@ -28174,7 +31502,7 @@ return TowerHUD
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">VFXController</string>
             <string name="Source"><![CDATA[--!strict
@@ -28727,7 +32055,7 @@ return VFXController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">ViewmodelAnimator</string>
             <string name="Source"><![CDATA[--!strict
@@ -29200,7 +32528,7 @@ return ViewmodelAnimator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">ViewmodelController</string>
             <string name="Source"><![CDATA[--!strict
@@ -29771,7 +33099,7 @@ return ViewmodelController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">WeaponController</string>
             <string name="Source"><![CDATA[--!strict
@@ -30619,7 +33947,7 @@ return WeaponController
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="64">
+  <Item class="Workspace" referent="70">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>

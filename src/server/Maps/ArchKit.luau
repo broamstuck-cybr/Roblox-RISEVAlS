@@ -63,6 +63,8 @@ export type WorldData = {
 	trainingZone: BasePart,
 	aimTrainerBounds: BasePart,
 	aimTrainerScoreLabel: TextLabel,
+	seasonalPropsFolder: Folder?,
+	tournamentPad: BasePart?,
 }
 
 export type ArchLayers = {

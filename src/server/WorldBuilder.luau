@@ -138,6 +138,115 @@ function WorldBuilder.BuildPracticeBot(parent: Instance, spawnCf: CFrame, name: 
 end
 
 -- ============================================================================
+-- 4-LAYER R15 HOLO-SPORT COMBAT BOT ARCHETYPES (RUSHER / MARKSMAN / TANK)
+-- ============================================================================
+
+function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name: string, archetype: string): Model
+	local normalized = if archetype == "Marksman" or archetype == "Tank" then archetype else "Rusher"
+	local bot = Instance.new("Model")
+	bot.Name = name
+
+	local isTank = normalized == "Tank"
+	local isMarksman = normalized == "Marksman"
+
+	local primaryColor = if isTank then C.OBSIDIAN elseif isMarksman then C.SLATE_DARK else C.SLATE
+	local armorColor = if isTank then C.GOLD elseif isMarksman then C.TITANIUM else C.CONCRETE
+	local trimColor = if isTank then C.SLATE_MID elseif isMarksman then C.SLATE else C.TITANIUM
+	local accentColor = if isTank then C.AMBER elseif isMarksman then C.MINT else C.CYAN
+
+	local torsoW = if isTank then 2.65 elseif isMarksman then 2.15 else 2.25
+	local torsoD = if isTank then 1.50 else 1.25
+
+	-- L1: PrimaryFrame (Root Torso, Pelvis, Articulated Limbs & Head)
+	local hrp = ArchKit.MakePart(bot, "HumanoidRootPart", Vector3.new(torsoW, 2.6, torsoD), spawnCf, primaryColor, Enum.Material.SmoothPlastic, nil, true)
+	ArchKit.MakePart(bot, "PelvisBelt", Vector3.new(torsoW + 0.14, 0.55, torsoD + 0.14), spawnCf * CFrame.new(0, -1.05, 0), trimColor, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(bot, "Head", Vector3.new(1.42, 1.42, 1.42), spawnCf * CFrame.new(0, 2.18, 0), if isTank then C.OBSIDIAN else armorColor, Enum.Material.SmoothPlastic, nil, true)
+
+	local legSpread = if isTank then 0.68 else 0.56
+	local legW = if isTank then 0.96 else 0.82
+	local armSpread = torsoW * 0.5 + (if isTank then 0.72 else 0.52)
+	for _, side in { -1, 1 } do
+		local tag = if side < 0 then "L" else "R"
+		ArchKit.MakePart(bot, `Leg{tag}`, Vector3.new(legW, 1.85, 0.94), spawnCf * CFrame.new(side * legSpread, -2.18, 0), primaryColor, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, `Boot{tag}`, Vector3.new(legW + 0.10, 0.45, 1.18), spawnCf * CFrame.new(side * legSpread, -3.12, -0.08), trimColor, Enum.Material.SmoothPlastic, nil, false)
+		ArchKit.MakePart(bot, `UpperArm{tag}`, Vector3.new(0.76, 1.25, 0.80), spawnCf * CFrame.new(side * armSpread, 0.45, 0), primaryColor, Enum.Material.SmoothPlastic, nil, false)
+		ArchKit.MakePart(bot, `Forearm{tag}`, Vector3.new(0.70, 1.10, 0.76), spawnCf * CFrame.new(side * armSpread, -0.58, -0.14) * CFrame.Angles(math.rad(14), 0, 0), armorColor, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, `KneeAccent{tag}`, Vector3.new(legW + 0.08, 0.24, 1.00), spawnCf * CFrame.new(side * legSpread, -2.06, -0.02), accentColor, Enum.Material.Neon, nil, false)
+	end
+
+	-- L2, L3 & L4: Archetype-Specific SubAssemblies, Mechanical Joinery & Luminous Micro-Details
+	ArchKit.MakePart(bot, "TorsoArmor", Vector3.new(torsoW + 0.22, 2.05, torsoD + 0.18), spawnCf * CFrame.new(0, 0.18, 0), armorColor, Enum.Material.SmoothPlastic, nil, false)
+	ArchKit.MakePart(bot, "ChestPlate", Vector3.new(torsoW - 0.30, 1.32, torsoD + 0.30), spawnCf * CFrame.new(0, 0.34, -0.04), trimColor, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(bot, "HoloCore", Vector3.new(0.78, 0.78, torsoD + 0.38), spawnCf * CFrame.new(0, 0.36, -0.04), accentColor, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(bot, "HelmetCrown", Vector3.new(1.52, 0.42, 1.54), spawnCf * CFrame.new(0, 2.75, 0.02), primaryColor, Enum.Material.Metal, nil, false)
+
+	if isTank then
+		-- Wide heavy Obsidian/Gold pauldrons, armored gorget collar, Amber slit visor & glowing front energy buckler
+		ArchKit.MakePart(bot, "GorgetCollar", Vector3.new(1.95, 0.45, 1.72), spawnCf * CFrame.new(0, 1.38, -0.05), C.GOLD, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "HeavyChestSlope", Vector3.new(2.25, 1.15, 0.42), spawnCf * CFrame.new(0, 0.36, -0.82) * CFrame.Angles(math.rad(-14), 0, 0), C.OBSIDIAN, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "Visor", Vector3.new(1.18, 0.24, 0.18), spawnCf * CFrame.new(0, 2.24, -0.71), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "HelmetCrest", Vector3.new(0.32, 0.38, 1.58), spawnCf * CFrame.new(0, 3.00, 0.02), C.GOLD, Enum.Material.Metal, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `TankPauldron{tag}`, Vector3.new(1.38, 1.18, 1.66), spawnCf * CFrame.new(side * 2.02, 0.96, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.OBSIDIAN, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `PauldronTrim{tag}`, Vector3.new(1.44, 0.26, 1.72), spawnCf * CFrame.new(side * 2.02, 1.24, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.GOLD, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `PauldronGlow{tag}`, Vector3.new(1.46, 0.14, 1.32), spawnCf * CFrame.new(side * 2.04, 0.88, 0) * CFrame.Angles(0, 0, math.rad(side * -12)), C.AMBER, Enum.Material.Neon, nil, false)
+		end
+		-- Cosmetic Front Energy Buckler mounted cleanly on Left Forearm (CanCollide = false)
+		local bucklerCf = spawnCf * CFrame.new(-2.12, -0.42, -0.72) * CFrame.Angles(0, math.rad(22), 0)
+		ArchKit.MakePart(bot, "BucklerFrame", Vector3.new(2.05, 2.45, 0.24), bucklerCf, C.OBSIDIAN, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "BucklerGlass", Vector3.new(1.68, 2.05, 0.18), bucklerCf * CFrame.new(0, 0, -0.06), C.GLASS, Enum.Material.Glass, 0.38, false)
+		ArchKit.MakePart(bot, "BucklerRimTop", Vector3.new(2.12, 0.18, 0.28), bucklerCf * CFrame.new(0, 1.24, -0.02), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "BucklerRimBot", Vector3.new(2.12, 0.18, 0.28), bucklerCf * CFrame.new(0, -1.24, -0.02), C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "BucklerCore", Vector3.new(0.55, 0.85, 0.30), bucklerCf * CFrame.new(0, 0, -0.06), C.GOLD, Enum.Material.Neon, nil, false)
+	elseif isMarksman then
+		-- High-contrast Mint optic mono-visor, targeting rangefinder lens, long recon antenna array & dorsal stabilizer pack
+		ArchKit.MakePart(bot, "Visor", Vector3.new(0.96, 0.30, 0.18), spawnCf * CFrame.new(0.10, 2.24, -0.72), C.MINT, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "OpticLensPod", Vector3.new(0.46, 0.46, 0.42), spawnCf * CFrame.new(-0.34, 2.24, -0.78), C.SLATE, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "OpticLensGlass", Vector3.new(0.30, 0.30, 0.14), spawnCf * CFrame.new(-0.34, 2.24, -0.96), C.MINT, Enum.Material.Neon, nil, false)
+		-- Long Recon Antenna Array (2-stage mast + glowing Mint beacon tip)
+		ArchKit.MakePart(bot, "AntennaMount", Vector3.new(0.28, 0.45, 0.32), spawnCf * CFrame.new(0.68, 2.65, 0.36), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "AntennaWhipLow", Vector3.new(0.10, 1.45, 0.10), spawnCf * CFrame.new(0.72, 3.55, 0.42), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "AntennaWhipTip", Vector3.new(0.14, 0.26, 0.14), spawnCf * CFrame.new(0.72, 4.38, 0.42), C.MINT, Enum.Material.Neon, nil, false)
+		-- Dorsal Stabilizer Pack + Twin Recon Shoulder Pads
+		ArchKit.MakePart(bot, "DorsalPack", Vector3.new(1.55, 1.85, 0.68), spawnCf * CFrame.new(0, 0.28, 0.96), C.SLATE, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalFinL", Vector3.new(0.14, 1.35, 0.56), spawnCf * CFrame.new(-0.62, 0.62, 1.32) * CFrame.Angles(math.rad(-14), 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalFinR", Vector3.new(0.14, 1.35, 0.56), spawnCf * CFrame.new(0.62, 0.62, 1.32) * CFrame.Angles(math.rad(-14), 0, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(bot, "DorsalGlow", Vector3.new(0.95, 0.18, 0.16), spawnCf * CFrame.new(0, 0.42, 1.32), C.MINT, Enum.Material.Neon, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `ReconShoulder{tag}`, Vector3.new(0.84, 0.72, 1.24), spawnCf * CFrame.new(side * 1.56, 0.88, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	else
+		-- Rusher: Sleek Cyan visor, twin shoulder fin thrusters + glowing cyan nozzles & forearm aero-trim
+		ArchKit.MakePart(bot, "Visor", Vector3.new(1.28, 0.34, 0.16), spawnCf * CFrame.new(0, 2.22, -0.71), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(bot, "HelmetFin", Vector3.new(0.18, 0.44, 1.15), spawnCf * CFrame.new(0, 3.04, 0.12) * CFrame.Angles(math.rad(-18), 0, 0), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+		for _, side in { -1, 1 } do
+			local tag = if side < 0 then "L" else "R"
+			ArchKit.MakePart(bot, `Shoulder{tag}`, Vector3.new(0.88, 0.82, 1.32), spawnCf * CFrame.new(side * 1.58, 0.86, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(bot, `ThrusterFin{tag}`, Vector3.new(0.24, 1.12, 0.86), spawnCf * CFrame.new(side * 1.66, 1.28, 0.38) * CFrame.Angles(math.rad(-26), 0, math.rad(side * -14)), C.CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+			ArchKit.MakePart(bot, `ThrusterNozzle{tag}`, Vector3.new(0.30, 0.24, 0.24), spawnCf * CFrame.new(side * 1.66, 0.92, 0.82), C.CYAN, Enum.Material.Neon, nil, false)
+			ArchKit.MakePart(bot, `ForearmTrim{tag}`, Vector3.new(0.76, 0.18, 0.80), spawnCf * CFrame.new(side * armSpread, -0.72, -0.16) * CFrame.Angles(math.rad(14), 0, 0), C.CYAN, Enum.Material.Neon, nil, false)
+		end
+	end
+
+	local hum = Instance.new("Humanoid")
+	hum.MaxHealth = GameConfig.maxHp
+	hum.Health = GameConfig.maxHp
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	hum.Parent = bot
+
+	bot.PrimaryPart = hrp
+	bot:SetAttribute("BotArchetype", normalized)
+	bot:SetAttribute("IsCombatBot", true)
+	bot:SetAttribute("IsPracticeBot", true)
+	bot:SetAttribute("IsDuelBot", true)
+	bot:SetAttribute("HomeCFrame", spawnCf)
+	bot.Parent = parent
+	return bot
+end
+
+-- ============================================================================
 -- CHAMPIONSHIP LEADERBOARD MONOLITHS (WINS / WIN STREAK / RANKED ELO)
 -- ============================================================================
 
@@ -488,10 +597,460 @@ local function buildAimTrainerArena(
 end
 
 -- ============================================================================
--- UPGRADED CENTRAL HOLO-SPORT LOBBY (9 DUEL PADS, 3 MONOLITHS, AIM-TRAINER, VIP)
+-- WAVE-7: HOLO-ESPORTS BROADCAST STAGE, 3-STEP PODIUM & 8-PLAYER TOURNAMENT PAD
 -- ============================================================================
 
-local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel)
+local function addSurfacePlaque(
+	part: BasePart,
+	name: string,
+	face: Enum.NormalId,
+	canvas: Vector2,
+	title: string,
+	subtitle: string,
+	accent: Color3
+): SurfaceGui
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = name
+	sg.Face = face
+	sg.CanvasSize = canvas
+	sg.LightInfluence = 0.14
+
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = C.SLATE_DARK
+	bg.BorderSizePixel = 0
+	bg.Parent = sg
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, 0, 0, 8)
+	bar.BackgroundColor3 = accent
+	bar.BorderSizePixel = 0
+	bar.Parent = bg
+
+	local heading = Instance.new("TextLabel")
+	heading.Name = "Header"
+	heading.Size = UDim2.new(1, -28, 0.56, 0)
+	heading.Position = UDim2.fromOffset(14, 14)
+	heading.BackgroundTransparency = 1
+	heading.Font = Enum.Font.GothamBlack
+	heading.Text = title
+	heading.TextColor3 = accent
+	heading.TextScaled = true
+	heading.Parent = bg
+
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Subtext"
+	sub.Size = UDim2.new(1, -28, 0.34, 0)
+	sub.Position = UDim2.new(0, 14, 0.60, 0)
+	sub.BackgroundTransparency = 1
+	sub.Font = Enum.Font.GothamBold
+	sub.Text = subtitle
+	sub.TextColor3 = Color3.fromRGB(232, 240, 252)
+	sub.TextScaled = true
+	sub.Parent = bg
+
+	sg.Parent = part
+	return sg
+end
+
+local function buildTournamentStage(L: ArchKit.ArchLayers): BasePart
+	local stageCf = CFrame.new(0, 0, 80)
+
+	-- L1: PrimaryFrame (44x24 Championship Stage Deck facing North -Z + Rear Broadcast Wall)
+	ArchKit.MakePart(L.primary, "StageDeckBase", Vector3.new(44, 1.4, 24), stageCf * CFrame.new(0, 0.7, 0), C.SLATE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.primary, "StageDeckCrown", Vector3.new(42.4, 0.6, 22.4), stageCf * CFrame.new(0, 1.7, 0), C.MARBLE, Enum.Material.Marble)
+	ArchKit.MakePart(L.primary, "StageBackdropWall", Vector3.new(38, 17.0, 2.2), stageCf * CFrame.new(0, 10.5, 10.6), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+
+	-- L2: StructuralSubAssemblies (Front Approach Steps, Twin Gantry Trusses, Overhead Broadcast Header, 3-Step Podium)
+	ArchKit.MakePart(L.sub, "StageStepLow", Vector3.new(22, 0.65, 1.4), stageCf * CFrame.new(0, 0.325, -12.7), C.SLATE_MID, Enum.Material.Concrete)
+	ArchKit.MakePart(L.sub, "StageStepHigh", Vector3.new(22, 1.30, 1.2), stageCf * CFrame.new(0, 0.65, -11.9), C.CONCRETE_MID, Enum.Material.SmoothPlastic)
+
+	for _, side in { -1, 1 } do
+		local gx = side * 21.4
+		ArchKit.MakePart(L.sub, `StageGantryTower_{side}`, Vector3.new(2.8, 22.0, 3.2), stageCf * CFrame.new(gx, 11.0, 8.6), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `StageGantryPlinth_{side}`, Vector3.new(3.8, 1.8, 4.2), stageCf * CFrame.new(gx, 0.9, 8.6), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `StageGantryRib_{side}`, Vector3.new(0.45, 20.6, 3.6), stageCf * CFrame.new(gx - side * 1.45, 11.2, 8.6), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `StageTowerGlow_{side}`, Vector3.new(0.28, 18.2, 0.28), stageCf * CFrame.new(gx - side * 1.48, 11.2, 6.95), if side < 0 then C.CYAN else C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	local gantryHeader = ArchKit.MakePart(L.primary, "StageBroadcastHeader", Vector3.new(44.8, 4.2, 2.8), stageCf * CFrame.new(0, 22.4, 8.2), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.joinery, "StageHeaderCrown", Vector3.new(46.2, 0.85, 3.4), stageCf * CFrame.new(0, 24.85, 8.2), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.micro, "StageHeaderGlowTop", Vector3.new(44.0, 0.24, 0.35), stageCf * CFrame.new(0, 25.4, 6.7), C.GOLD, Enum.Material.Neon, nil, false)
+	addSurfacePlaque(
+		gantryHeader,
+		"StageBroadcastGui",
+		Enum.NormalId.Front,
+		Vector2.new(1280, 220),
+		"RISEVALS CHAMPIONSHIP STAGE",
+		"8-PLAYER KNOCKOUT TOURNAMENT · LIVE ARENA BRACKET",
+		C.GOLD
+	)
+
+	-- Overhead Spotlight Rig illuminating the 3-Step Championship Podium
+	ArchKit.MakePart(L.joinery, "StageSpotTruss", Vector3.new(34.0, 0.8, 1.2), stageCf * CFrame.new(0, 19.6, -2.5), C.TITANIUM, Enum.Material.Metal, nil, false)
+	for _, sx in { -10, 0, 10 } do
+		ArchKit.MakePart(L.joinery, `StageSpotArm_{sx}`, Vector3.new(0.65, 0.65, 10.5), stageCf * CFrame.new(sx, 20.0, 2.8), C.SLATE_MID, Enum.Material.Metal, nil, false)
+		local spotCan = ArchKit.MakePart(L.sub, `StageSpotCan_{sx}`, Vector3.new(1.8, 1.2, 1.8), stageCf * CFrame.new(sx, 18.8, -2.5) * CFrame.Angles(math.rad(14), 0, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+		local lensCol = if sx == 0 then C.GOLD elseif sx < 0 then C.CYAN else C.CORAL
+		local spotLens = ArchKit.MakePart(L.micro, `StageSpotLens_{sx}`, Vector3.new(1.3, 0.2, 1.3), spotCan.CFrame * CFrame.new(0, -0.62, 0), lensCol, Enum.Material.Neon, nil, false)
+		ArchKit.AttachSurfaceLight(spotLens, Enum.NormalId.Bottom, lensCol, 1.65, 42)
+	end
+
+	-- 3-Step Championship Podium (1st Gold Center, 2nd Cyan West, 3rd Coral East)
+	local podiumSpecs = {
+		{ name = "Podium_1st", x = 0, z = -1.0, w = 8.4, h = 3.6, d = 7.2, color = C.GOLD, rank = "1ST", sub = "CHAMPION" },
+		{ name = "Podium_2nd", x = -8.6, z = 0.4, w = 7.4, h = 2.6, d = 6.6, color = C.CYAN, rank = "2ND", sub = "FINALIST" },
+		{ name = "Podium_3rd", x = 8.6, z = 0.4, w = 7.4, h = 1.8, d = 6.6, color = C.CORAL, rank = "3RD", sub = "SEMI-FINALIST" },
+	}
+	for _, ps in podiumSpecs do
+		local baseY = 2.0
+		local block = ArchKit.MakePart(L.primary, ps.name, Vector3.new(ps.w, ps.h, ps.d), stageCf * CFrame.new(ps.x, baseY + ps.h * 0.5, ps.z), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `{ps.name}_TopDeck`, Vector3.new(ps.w + 0.35, 0.28, ps.d + 0.35), stageCf * CFrame.new(ps.x, baseY + ps.h + 0.14, ps.z), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(L.joinery, `{ps.name}_Plinth`, Vector3.new(ps.w + 0.55, 0.42, ps.d + 0.55), stageCf * CFrame.new(ps.x, baseY + 0.21, ps.z), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `{ps.name}_NeonRim`, Vector3.new(ps.w + 0.44, 0.16, ps.d + 0.44), stageCf * CFrame.new(ps.x, baseY + ps.h - 0.12, ps.z), ps.color, Enum.Material.Neon, nil, false)
+		addSurfacePlaque(block, `{ps.name}_Plaque`, Enum.NormalId.Front, Vector2.new(320, 220), ps.rank, ps.sub, ps.color)
+	end
+
+	-- L4: Stage Perimeter Trim & Glowing Walkway Strip connecting Spawn -> Tournament Pad
+	ArchKit.MakePart(L.micro, "StageDeckTrimFront", Vector3.new(43.2, 0.22, 0.28), stageCf * CFrame.new(0, 1.92, -11.9), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "StageDeckTrimL", Vector3.new(0.28, 0.22, 23.6), stageCf * CFrame.new(-21.9, 1.92, 0), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "StageDeckTrimR", Vector3.new(0.28, 0.22, 23.6), stageCf * CFrame.new(21.9, 1.92, 0), C.CORAL, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "WalkwayTournament", Vector3.new(1.5, 0.10, 16.0), CFrame.new(0, 0.05, 46.0), C.GOLD, Enum.Material.Neon, nil, false)
+
+	-- Dedicated 8-Player Tournament Pad at (0, 0.45, 58) — tagged ONLY "TournamentPad" (NEVER "DuelPad")
+	local padPos = Vector3.new(0, 0.45, 58)
+	local tournamentPad = ArchKit.MakePart(L.sub, "TournamentPad", Vector3.new(13.6, 0.9, 13.6), CFrame.new(padPos), C.SLATE, Enum.Material.Metal)
+	tournamentPad:SetAttribute("Mode", "tournament_8p")
+	tournamentPad:SetAttribute("MaxEntrants", 8)
+	CollectionService:AddTag(tournamentPad, "TournamentPad")
+
+	for _, bx in { -6.1, 6.1 } do
+		for _, bz in { -6.1, 6.1 } do
+			ArchKit.MakePart(L.joinery, `TourneyBollard_{bx}_{bz}`, Vector3.new(1.05, 1.65, 1.05), CFrame.new(padPos + Vector3.new(bx, 0.55, bz)), C.TITANIUM, Enum.Material.Metal)
+			ArchKit.MakePart(L.micro, `TourneyBollardTip_{bx}_{bz}`, Vector3.new(1.12, 0.20, 1.12), CFrame.new(padPos + Vector3.new(bx, 1.42, bz)), C.GOLD, Enum.Material.Neon, nil, false)
+		end
+	end
+	local padGlow = ArchKit.MakePart(L.micro, "TournamentPadGlow", Vector3.new(11.4, 0.24, 11.4), CFrame.new(padPos + Vector3.new(0, 0.48, 0)), C.GOLD, Enum.Material.Neon, 0.22, false)
+	ArchKit.AttachPointLight(padGlow, C.GOLD, 1.25, 24)
+	ArchKit.AddSign(tournamentPad, "8-PLAYER TOURNAMENT\nStep to Enter Bracket", C.GOLD, 6.6)
+
+	return tournamentPad :: BasePart
+end
+
+-- ============================================================================
+-- WAVE-7: 4-LAYER CLAN BANNER SHOWCASE PILLARS (FLANKING ESPORTS STAGE)
+-- ============================================================================
+
+local function buildClanBannerPillars(L: ArchKit.ArchLayers): ()
+	local specs = {
+		{ name = "ClanBannerPillarW", pos = Vector3.new(-32, 0, 68), accent = C.CYAN, subtitle = "WEEKLY CLAN XP LADDER\nPRESS [J] TO JOIN A CLAN" },
+		{ name = "ClanBannerPillarE", pos = Vector3.new(32, 0, 68), accent = C.GOLD, subtitle = "CHAMPION CREW TAGS\nWIN DUELS TO EARN CLAN XP" },
+	}
+	for _, spec in specs do
+		local p = spec.pos
+		-- L1: PrimaryFrame
+		ArchKit.MakePart(L.primary, `{spec.name}_Shaft`, Vector3.new(4.4, 15.8, 4.4), CFrame.new(p + Vector3.new(0, 8.9, 0)), C.SLATE, Enum.Material.Concrete)
+		-- L2: StructuralSubAssemblies (Plinth, Capital & Suspended Banner Frame)
+		ArchKit.MakePart(L.sub, `{spec.name}_Plinth`, Vector3.new(6.4, 1.2, 6.4), CFrame.new(p + Vector3.new(0, 0.6, 0)), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(L.sub, `{spec.name}_Capital`, Vector3.new(5.8, 1.3, 5.8), CFrame.new(p + Vector3.new(0, 17.3, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+		local plaqueBody = ArchKit.MakePart(L.sub, `{spec.name}_PlaqueBoard`, Vector3.new(5.4, 7.6, 0.55), CFrame.new(p + Vector3.new(0, 11.4, -2.45)), C.SLATE_DARK, Enum.Material.SmoothPlastic)
+		-- L3: MechanicalJoinery (Vertical Corner Ribs & Mounting Brackets)
+		for _, cx in { -2.25, 2.25 } do
+			ArchKit.MakePart(L.joinery, `{spec.name}_Rib_{cx}`, Vector3.new(0.45, 15.2, 4.75), CFrame.new(p + Vector3.new(cx, 8.9, 0)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+		ArchKit.MakePart(L.joinery, `{spec.name}_BracketTop`, Vector3.new(5.8, 0.35, 0.85), CFrame.new(p + Vector3.new(0, 15.35, -2.45)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.joinery, `{spec.name}_BracketBot`, Vector3.new(5.8, 0.35, 0.85), CFrame.new(p + Vector3.new(0, 7.45, -2.45)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		-- L4: SurfaceMicroDetails (Holo Diamond Crest Inlay, Crown Glow & SurfaceGui Header)
+		ArchKit.MakePart(L.micro, `{spec.name}_CrestOuter`, Vector3.new(2.2, 2.2, 0.25), CFrame.new(p + Vector3.new(0, 4.3, -2.28)) * CFrame.Angles(0, 0, math.rad(45)), spec.accent, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `{spec.name}_CrestInner`, Vector3.new(1.15, 1.15, 0.34), CFrame.new(p + Vector3.new(0, 4.3, -2.30)) * CFrame.Angles(0, 0, math.rad(45)), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+		local crownGlow = ArchKit.MakePart(L.micro, `{spec.name}_CrownGlow`, Vector3.new(5.2, 0.32, 5.2), CFrame.new(p + Vector3.new(0, 18.12, 0)), spec.accent, Enum.Material.Neon, nil, false)
+		ArchKit.AttachPointLight(crownGlow, spec.accent, 1.0, 22)
+		addSurfacePlaque(plaqueBody, `{spec.name}_Gui`, Enum.NormalId.Front, Vector2.new(480, 640), "TOP CLANS", spec.subtitle, spec.accent)
+	end
+end
+
+-- ============================================================================
+-- WAVE-7: 4-LAYER TROPHY DISPLAY CASE (SYMMETRIC TO PRIVATE SERVER CONSOLE)
+-- ============================================================================
+
+local function buildTrophyDisplayCase(L: ArchKit.ArchLayers): ()
+	local origin = CFrame.lookAt(Vector3.new(28, 0, 32), Vector3.new(0, 0, 34))
+
+	-- L1: PrimaryFrame (Stepped Titanium Plinth, Pedestal Core & Marble Showcase Deck)
+	local plinth = ArchKit.MakePart(L.primary, "TrophyCasePlinth", Vector3.new(6.4, 0.70, 5.2), origin * CFrame.new(0, 0.35, 0), C.SLATE, Enum.Material.Metal)
+	ArchKit.MakePart(L.primary, "TrophyCaseMid", Vector3.new(5.0, 1.45, 4.0), origin * CFrame.new(0, 1.425, 0), C.SLATE_MID, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.primary, "TrophyCaseDeck", Vector3.new(4.6, 0.25, 3.6), origin * CFrame.new(0, 2.275, 0), C.MARBLE, Enum.Material.Marble)
+
+	-- L2: StructuralSubAssemblies (Smoked Glass Showcase Enclosure + Overhead Canopy Arch)
+	ArchKit.MakePart(L.sub, "TrophyGlassFront", Vector3.new(4.4, 3.8, 0.14), origin * CFrame.new(0, 4.3, -1.72), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassBack", Vector3.new(4.4, 3.8, 0.14), origin * CFrame.new(0, 4.3, 1.72), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassL", Vector3.new(0.14, 3.8, 3.4), origin * CFrame.new(-2.18, 4.3, 0), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyGlassR", Vector3.new(0.14, 3.8, 3.4), origin * CFrame.new(2.18, 4.3, 0), C.GLASS, Enum.Material.Glass, 0.45, true)
+	ArchKit.MakePart(L.sub, "TrophyCanopy", Vector3.new(5.2, 0.48, 4.2), origin * CFrame.new(0, 6.44, 0), C.SLATE, Enum.Material.Metal)
+
+	-- L3: MechanicalJoinery (4 Corner Mullions, Base Anchor Feet & Bezel Trim)
+	for _, cx in { -2.22, 2.22 } do
+		for _, cz in { -1.74, 1.74 } do
+			ArchKit.MakePart(L.joinery, `TrophyMullion_{cx}_{cz}`, Vector3.new(0.24, 4.05, 0.24), origin * CFrame.new(cx, 4.32, cz), C.TITANIUM, Enum.Material.Metal, nil, false)
+			ArchKit.MakePart(L.joinery, `TrophyFoot_{cx}_{cz}`, Vector3.new(0.45, 0.24, 0.45), origin * CFrame.new(cx * 1.24, 0.78, cz * 1.24), C.TITANIUM, Enum.Material.Metal, nil, false)
+		end
+	end
+	ArchKit.MakePart(L.joinery, "TrophyTopFrame", Vector3.new(4.8, 0.22, 3.8), origin * CFrame.new(0, 6.12, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+
+	-- L4: SurfaceMicroDetails (Gold Championship Cup + Dual Crossed Blade Trophy + Cyan Overhead Bar)
+	-- Gleaming Gold Championship Cup (Center-Left inside glass)
+	local cupBase = origin * CFrame.new(-0.75, 2.40, 0)
+	ArchKit.MakePart(L.micro, "CupPlinth", Vector3.new(1.15, 0.34, 1.15), cupBase * CFrame.new(0, 0.17, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupStem", Vector3.new(0.32, 0.82, 0.32), cupBase * CFrame.new(0, 0.75, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupCollar", Vector3.new(0.56, 0.16, 0.56), cupBase * CFrame.new(0, 1.12, 0), C.TITANIUM, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupBowl", Vector3.new(1.18, 1.05, 1.18), cupBase * CFrame.new(0, 1.72, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupRim", Vector3.new(1.30, 0.16, 1.30), cupBase * CFrame.new(0, 2.26, 0), C.GOLD, Enum.Material.Neon, 0.15, false)
+	ArchKit.MakePart(L.micro, "CupHandleL", Vector3.new(0.18, 0.72, 0.20), cupBase * CFrame.new(-0.76, 1.74, 0) * CFrame.Angles(0, 0, math.rad(14)), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupHandleR", Vector3.new(0.18, 0.72, 0.20), cupBase * CFrame.new(0.76, 1.74, 0) * CFrame.Angles(0, 0, math.rad(-14)), C.GOLD, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CupJewel", Vector3.new(0.42, 0.42, 0.42), cupBase * CFrame.new(0, 2.52, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.CYAN, Enum.Material.Neon, nil, false)
+
+	-- Dual Crossed Holo-Blade Trophy (Center-Right inside glass)
+	local bladeBase = origin * CFrame.new(0.95, 2.40, 0.05)
+	ArchKit.MakePart(L.micro, "BladePlinth", Vector3.new(1.05, 0.30, 0.90), bladeBase * CFrame.new(0, 0.15, 0), C.SLATE_DARK, Enum.Material.Metal, nil, false)
+	for _, side in { -1, 1 } do
+		local bCf = bladeBase * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, 0, math.rad(side * 28))
+		ArchKit.MakePart(L.micro, `TrophyBladeSpine_{side}`, Vector3.new(0.18, 2.15, 0.14), bCf, C.TITANIUM, Enum.Material.Metal, nil, false)
+		ArchKit.MakePart(L.micro, `TrophyBladeEdge_{side}`, Vector3.new(0.08, 2.05, 0.18), bCf * CFrame.new(side * 0.10, 0.05, 0), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `TrophyBladeGuard_{side}`, Vector3.new(0.56, 0.14, 0.22), bCf * CFrame.new(0, -0.78, 0), C.GOLD, Enum.Material.Metal, nil, false)
+	end
+
+	-- Floor Halo & Overhead Cyan Accent Bar
+	ArchKit.MakePart(L.micro, "TrophyFloorHalo", Vector3.new(6.8, 0.12, 5.6), origin * CFrame.new(0, 0.06, 0), C.GOLD, Enum.Material.Neon, nil, false)
+	local accentBar = ArchKit.MakePart(L.micro, "TrophyOverheadCyan", Vector3.new(4.6, 0.14, 0.22), origin * CFrame.new(0, 6.74, -1.78), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AttachPointLight(accentBar, C.CYAN, 1.0, 20)
+	ArchKit.AddSign(plinth, "CHAMPIONSHIP TROPHIES · SEASON 1", C.GOLD, 8.2)
+end
+
+-- ============================================================================
+-- WAVE-7: DYNAMIC 3D LOBBY SEASONAL PROPS (5 SWAP GROUPS UNDER LobbySeasonalProps)
+-- ============================================================================
+
+local function stampSeasonalGroup(groupFolder: Folder, startVisible: boolean): ()
+	for _, desc in groupFolder:GetDescendants() do
+		if desc:IsA("BasePart") then
+			desc:SetAttribute("BaseTransparency", desc.Transparency)
+			desc:SetAttribute("BaseCanCollide", desc.CanCollide)
+			if not startVisible then
+				desc.Transparency = 1
+				desc.CanCollide = false
+			end
+		else
+			if desc:IsA("Light") then
+				desc.Enabled = startVisible
+			end
+			if desc:IsA("ParticleEmitter") then
+				desc.Enabled = startVisible
+			end
+		end
+	end
+end
+
+local function makeSeasonalEmitter(
+	parent: BasePart,
+	name: string,
+	color: Color3,
+	rate: number,
+	size: number,
+	speedMin: number,
+	speedMax: number
+): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = name
+	emitter.Color = ColorSequence.new(color)
+	emitter.Rate = rate
+	emitter.Lifetime = NumberRange.new(2.2, 4.0)
+	emitter.Speed = NumberRange.new(speedMin, speedMax)
+	emitter.Size = NumberSequence.new(size, size * 0.35)
+	emitter.Transparency = NumberSequence.new(0.15, 1.0)
+	emitter.LightEmission = 0.6
+	emitter.Parent = parent
+	return emitter
+end
+
+local function buildLobbySeasonalProps(lobby: Folder): Folder
+	local root = Instance.new("Folder")
+	root.Name = "LobbySeasonalProps"
+	root.Parent = lobby
+
+	-- Perimeter anchor spots completely clear of all pads, walkways, Spawn, Terminals, SlideRamp, VIP Arch & Stage
+	local perimeterSpots = {
+		Vector3.new(-98, 0, -24),
+		Vector3.new(-98, 0, 0),
+		Vector3.new(-98, 0, 60),
+		Vector3.new(-98, 0, 92),
+		Vector3.new(98, 0, -24),
+		Vector3.new(98, 0, 76),
+		Vector3.new(98, 0, 96),
+		Vector3.new(-58, 0, 96),
+		Vector3.new(58, 0, 96),
+	}
+	local stageWings = {
+		Vector3.new(-58, 0, 82),
+		Vector3.new(58, 0, 82),
+		Vector3.new(-94, 0, -92),
+		Vector3.new(94, 0, -92),
+	}
+
+	-- 1. DefaultProps: Sleek Holo-Cyan perimeter beacons & floor corner pylons
+	local defaultFolder = Instance.new("Folder")
+	defaultFolder.Name = "DefaultProps"
+	defaultFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		ArchKit.MakePart(defaultFolder, `DefBeaconBase_{idx}`, Vector3.new(3.4, 0.7, 3.4), CFrame.new(pos + Vector3.new(0, 0.35, 0)), C.SLATE_MID, Enum.Material.Metal)
+		ArchKit.MakePart(defaultFolder, `DefBeaconPost_{idx}`, Vector3.new(1.4, 7.6, 1.4), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(defaultFolder, `DefBeaconTrim_{idx}`, Vector3.new(1.7, 0.35, 1.7), CFrame.new(pos + Vector3.new(0, 8.3, 0)), C.TITANIUM, Enum.Material.Metal, nil, false)
+		local orb = ArchKit.MakePart(defaultFolder, `DefBeaconOrb_{idx}`, Vector3.new(1.05, 1.05, 1.05), CFrame.new(pos + Vector3.new(0, 9.45, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(defaultFolder, `DefBeaconSpine_{idx}`, Vector3.new(0.24, 6.2, 1.56), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.CYAN, Enum.Material.Neon, nil, false)
+		if idx % 2 == 1 then
+			ArchKit.AttachPointLight(orb, C.CYAN, 0.85, 22)
+		end
+	end
+
+	-- 2. WinterProps: White-Pine cyber trees, faceted Holo-Snow drifts & frost crystal clusters
+	local winterFolder = Instance.new("Folder")
+	winterFolder.Name = "WinterProps"
+	winterFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 6 then
+			-- White-Pine Cyber Tree (3 tiered frosted Snow/Ice canopy + Sky-Blue star crown)
+			ArchKit.MakePart(winterFolder, `WinterTreePlinth_{idx}`, Vector3.new(5.4, 0.65, 5.4), CFrame.new(pos + Vector3.new(0, 0.325, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterTreeTrunk_{idx}`, Vector3.new(1.3, 3.6, 1.3), CFrame.new(pos + Vector3.new(0, 2.4, 0)), C.SLATE, Enum.Material.Metal)
+			ArchKit.MakePart(winterFolder, `WinterTier1_{idx}`, Vector3.new(6.8, 3.2, 6.8), CFrame.new(pos + Vector3.new(0, 5.2, 0)) * CFrame.Angles(0, math.rad(22), 0), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterTier2_{idx}`, Vector3.new(4.9, 3.0, 4.9), CFrame.new(pos + Vector3.new(0, 8.2, 0)) * CFrame.Angles(0, math.rad(45), 0), C.ICE, Enum.Material.Ice)
+			ArchKit.MakePart(winterFolder, `WinterTier3_{idx}`, Vector3.new(2.8, 2.6, 2.8), CFrame.new(pos + Vector3.new(0, 10.9, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `WinterRing_{idx}`, Vector3.new(5.2, 0.24, 5.2), CFrame.new(pos + Vector3.new(0, 6.7, 0)) * CFrame.Angles(0, math.rad(45), 0), C.SKY, Enum.Material.Neon, nil, false)
+			local star = ArchKit.MakePart(winterFolder, `WinterStar_{idx}`, Vector3.new(1.25, 1.25, 1.25), CFrame.new(pos + Vector3.new(0, 13.0, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), C.SKY, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(star, C.SKY, 1.0, 26)
+			if idx <= 2 then
+				makeSeasonalEmitter(star, `Snowfall_{idx}`, C.SNOW, 10, 0.45, 1.2, 2.8)
+			end
+		else
+			-- Faceted Holo-Snow Drift & Frost Crystal Cluster
+			ArchKit.MakePart(winterFolder, `SnowDrift_{idx}`, Vector3.new(8.2, 1.4, 6.4), CFrame.new(pos + Vector3.new(0, 0.7, 0)), C.SNOW, Enum.Material.Snow)
+			ArchKit.MakePart(winterFolder, `FrostCrystalMain_{idx}`, Vector3.new(1.6, 6.2, 1.6), CFrame.new(pos + Vector3.new(0, 4.1, 0)) * CFrame.Angles(math.rad(8), math.rad(35), math.rad(-6)), C.ICE, Enum.Material.Ice, 0.20, true)
+			ArchKit.MakePart(winterFolder, `FrostCrystalSide_{idx}`, Vector3.new(1.1, 4.0, 1.1), CFrame.new(pos + Vector3.new(1.8, 2.8, 0.9)) * CFrame.Angles(math.rad(-14), 0, math.rad(18)), C.SKY, Enum.Material.Neon, 0.25, false)
+		end
+	end
+	ArchKit.MakePart(winterFolder, "WinterTrussFrostN", Vector3.new(180, 0.35, 1.2), CFrame.new(0, 34.4, -34), C.SKY, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(winterFolder, "WinterTrussFrostS", Vector3.new(180, 0.35, 1.2), CFrame.new(0, 34.4, 34), C.ICE, Enum.Material.Neon, nil, false)
+
+	-- 3. SpookyProps: Glowing Amber Holo-Lanterns, twisted dark arches & floating Violet wisp pedestals
+	local spookyFolder = Instance.new("Folder")
+	spookyFolder.Name = "SpookyProps"
+	spookyFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 6 then
+			-- Glowing Amber Holo-Lantern Pillar
+			ArchKit.MakePart(spookyFolder, `LanternPlinth_{idx}`, Vector3.new(3.8, 1.0, 3.8), CFrame.new(pos + Vector3.new(0, 0.5, 0)), C.OBSIDIAN, Enum.Material.Concrete)
+			ArchKit.MakePart(spookyFolder, `LanternShaft_{idx}`, Vector3.new(1.6, 6.4, 1.6), CFrame.new(pos + Vector3.new(0, 4.2, 0)), C.SLATE_DARK, Enum.Material.Metal)
+			ArchKit.MakePart(spookyFolder, `LanternCageTop_{idx}`, Vector3.new(2.8, 0.35, 2.8), CFrame.new(pos + Vector3.new(0, 9.6, 0)), C.OBSIDIAN, Enum.Material.Metal)
+			ArchKit.MakePart(spookyFolder, `LanternCageBot_{idx}`, Vector3.new(2.8, 0.35, 2.8), CFrame.new(pos + Vector3.new(0, 7.4, 0)), C.OBSIDIAN, Enum.Material.Metal)
+			local core = ArchKit.MakePart(spookyFolder, `LanternAmberCore_{idx}`, Vector3.new(1.85, 1.85, 1.85), CFrame.new(pos + Vector3.new(0, 8.5, 0)) * CFrame.Angles(0, math.rad(45), 0), C.AMBER, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(core, C.AMBER, 1.2, 26)
+		else
+			-- Floating Violet Wisp Pedestal
+			ArchKit.MakePart(spookyFolder, `WispPedestal_{idx}`, Vector3.new(4.2, 2.6, 4.2), CFrame.new(pos + Vector3.new(0, 1.3, 0)), C.OBSIDIAN, Enum.Material.Concrete)
+			ArchKit.MakePart(spookyFolder, `WispRuneRing_{idx}`, Vector3.new(4.6, 0.24, 4.6), CFrame.new(pos + Vector3.new(0, 2.65, 0)), C.VIOLET, Enum.Material.Neon, nil, false)
+			local orb = ArchKit.MakePart(spookyFolder, `WispOrb_{idx}`, Vector3.new(2.0, 2.0, 2.0), CFrame.new(pos + Vector3.new(0, 5.4, 0)) * CFrame.Angles(math.rad(35), math.rad(45), 0), C.VIOLET, Enum.Material.Neon, 0.18, false)
+			ArchKit.AttachPointLight(orb, C.VIOLET, 1.15, 24)
+			makeSeasonalEmitter(orb, `VioletWisp_{idx}`, C.VIOLET, 8, 0.55, 0.8, 2.2)
+		end
+	end
+	for idx, wPos in stageWings do
+		ArchKit.MakePart(spookyFolder, `SpookyArchPierL_{idx}`, Vector3.new(1.6, 11.2, 1.6), CFrame.new(wPos + Vector3.new(-4.8, 5.6, 0)) * CFrame.Angles(0, 0, math.rad(-8)), C.OBSIDIAN, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchPierR_{idx}`, Vector3.new(1.6, 11.2, 1.6), CFrame.new(wPos + Vector3.new(4.8, 5.6, 0)) * CFrame.Angles(0, 0, math.rad(8)), C.OBSIDIAN, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchCrown_{idx}`, Vector3.new(9.2, 1.4, 1.8), CFrame.new(wPos + Vector3.new(0, 11.4, 0)), C.SLATE_DARK, Enum.Material.Metal)
+		ArchKit.MakePart(spookyFolder, `SpookyArchGlow_{idx}`, Vector3.new(7.4, 0.26, 1.95), CFrame.new(wPos + Vector3.new(0, 10.6, 0)), C.VIOLET, Enum.Material.Neon, nil, false)
+	end
+
+	-- 4. AnniversaryProps: Metallic Gold celebratory arches, confetti prism columns & cake/ribbon pylons
+	local anniFolder = Instance.new("Folder")
+	anniFolder.Name = "AnniversaryProps"
+	anniFolder.Parent = root
+	local confettiPalette = { C.GOLD, C.CYAN, C.CORAL, C.MINT }
+	for idx, pos in perimeterSpots do
+		local accent = confettiPalette[((idx - 1) % #confettiPalette) + 1]
+		ArchKit.MakePart(anniFolder, `PrismBase_{idx}`, Vector3.new(4.2, 1.2, 4.2), CFrame.new(pos + Vector3.new(0, 0.6, 0)), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(anniFolder, `PrismCore_{idx}`, Vector3.new(1.8, 8.8, 1.8), CFrame.new(pos + Vector3.new(0, 5.6, 0)), C.GOLD, Enum.Material.Metal)
+		for ringIdx = 1, 3 do
+			local ringCol = confettiPalette[((idx + ringIdx - 1) % #confettiPalette) + 1]
+			ArchKit.MakePart(anniFolder, `PrismRing_{idx}_{ringIdx}`, Vector3.new(3.1, 0.34, 3.1), CFrame.new(pos + Vector3.new(0, 2.6 + ringIdx * 2.1, 0)) * CFrame.Angles(0, math.rad(ringIdx * 30), 0), ringCol, Enum.Material.Neon, nil, false)
+		end
+		local finial = ArchKit.MakePart(anniFolder, `PrismFinial_{idx}`, Vector3.new(1.5, 1.5, 1.5), CFrame.new(pos + Vector3.new(0, 11.0, 0)) * CFrame.Angles(math.rad(45), math.rad(45), 0), accent, Enum.Material.Neon, nil, false)
+		if idx <= 3 then
+			ArchKit.AttachPointLight(finial, C.GOLD, 1.1, 24)
+			makeSeasonalEmitter(finial, `ConfettiBurst_{idx}`, accent, 12, 0.42, 1.5, 3.6)
+		end
+	end
+	for idx, wPos in stageWings do
+		ArchKit.MakePart(anniFolder, `GoldArchPierL_{idx}`, Vector3.new(1.8, 12.0, 1.8), CFrame.new(wPos + Vector3.new(-5.2, 6.0, 0)), C.GOLD, Enum.Material.Metal)
+		ArchKit.MakePart(anniFolder, `GoldArchPierR_{idx}`, Vector3.new(1.8, 12.0, 1.8), CFrame.new(wPos + Vector3.new(5.2, 6.0, 0)), C.GOLD, Enum.Material.Metal)
+		ArchKit.MakePart(anniFolder, `GoldArchBeam_{idx}`, Vector3.new(12.2, 1.6, 2.0), CFrame.new(wPos + Vector3.new(0, 12.6, 0)), C.MARBLE, Enum.Material.Marble)
+		ArchKit.MakePart(anniFolder, `GoldArchRibbon_{idx}`, Vector3.new(11.4, 0.36, 2.2), CFrame.new(wPos + Vector3.new(0, 13.5, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+	end
+
+	-- 5. SummerProps: Stylized AquaHolo palms, sunlit Gold/White beach parasols & lifeguard beacon towers
+	local summerFolder = Instance.new("Folder")
+	summerFolder.Name = "SummerProps"
+	summerFolder.Parent = root
+	for idx, pos in perimeterSpots do
+		if idx <= 5 then
+			-- Stylized AquaHolo Palm
+			ArchKit.MakePart(summerFolder, `PalmPlanter_{idx}`, Vector3.new(4.8, 0.8, 4.8), CFrame.new(pos + Vector3.new(0, 0.4, 0)), C.SANDSTONE, Enum.Material.Concrete)
+			ArchKit.MakePart(summerFolder, `PalmTrunkLow_{idx}`, Vector3.new(1.3, 4.4, 1.3), CFrame.new(pos + Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(6)), C.SAND_DARK, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `PalmTrunkHigh_{idx}`, Vector3.new(1.05, 4.6, 1.05), CFrame.new(pos + Vector3.new(-0.45, 7.0, 0)) * CFrame.Angles(0, 0, math.rad(-8)), C.SANDSTONE, Enum.Material.SmoothPlastic)
+			local crownPos = pos + Vector3.new(-0.2, 9.4, 0)
+			for fIdx = 0, 4 do
+				local ang = math.rad(fIdx * 72)
+				local frondCf = CFrame.new(crownPos) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0.2, -2.5) * CFrame.Angles(math.rad(-22), 0, 0)
+				ArchKit.MakePart(summerFolder, `PalmFrond_{idx}_{fIdx}`, Vector3.new(1.5, 0.22, 4.8), frondCf, if fIdx % 2 == 0 then C.MINT else C.CYAN, Enum.Material.Neon, 0.12, false)
+			end
+			ArchKit.MakePart(summerFolder, `PalmCrownOrb_{idx}`, Vector3.new(1.1, 1.1, 1.1), CFrame.new(crownPos), C.GOLD, Enum.Material.Neon, nil, false)
+		elseif idx <= 7 then
+			-- Sunlit Gold/White Beach Parasol on Marble Deck Pad
+			ArchKit.MakePart(summerFolder, `ParasolDeck_{idx}`, Vector3.new(7.4, 0.45, 7.4), CFrame.new(pos + Vector3.new(0, 0.225, 0)), C.MARBLE, Enum.Material.Marble)
+			ArchKit.MakePart(summerFolder, `ParasolPole_{idx}`, Vector3.new(0.45, 8.6, 0.45), CFrame.new(pos + Vector3.new(0, 4.5, 0)), C.TITANIUM, Enum.Material.Metal)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyMain_{idx}`, Vector3.new(8.2, 0.55, 8.2), CFrame.new(pos + Vector3.new(0, 8.9, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyGold_{idx}`, Vector3.new(8.4, 0.30, 3.2), CFrame.new(pos + Vector3.new(0, 9.25, 0)), C.GOLD, Enum.Material.SmoothPlastic, nil, false)
+			ArchKit.MakePart(summerFolder, `ParasolCanopyGoldX_{idx}`, Vector3.new(3.2, 0.30, 8.4), CFrame.new(pos + Vector3.new(0, 9.25, 0)), C.GOLD, Enum.Material.SmoothPlastic, nil, false)
+			local lantern = ArchKit.MakePart(summerFolder, `ParasolGlow_{idx}`, Vector3.new(1.2, 0.30, 1.2), CFrame.new(pos + Vector3.new(0, 8.45, 0)), C.GOLD, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(lantern, C.GOLD, 0.95, 22)
+		else
+			-- Lifeguard Holo-Beacon Tower on South-West / South-East Stage Wings
+			ArchKit.MakePart(summerFolder, `LifeguardBase_{idx}`, Vector3.new(5.6, 0.9, 5.6), CFrame.new(pos + Vector3.new(0, 0.45, 0)), C.CONCRETE, Enum.Material.Concrete)
+			for _, lx in { -2.0, 2.0 } do
+				for _, lz in { -2.0, 2.0 } do
+					ArchKit.MakePart(summerFolder, `LifeguardLeg_{idx}_{lx}_{lz}`, Vector3.new(0.55, 7.8, 0.55), CFrame.new(pos + Vector3.new(lx, 4.6, lz)), C.TITANIUM, Enum.Material.Metal)
+				end
+			end
+			ArchKit.MakePart(summerFolder, `LifeguardCab_{idx}`, Vector3.new(5.0, 3.2, 5.0), CFrame.new(pos + Vector3.new(0, 9.8, 0)), C.CONCRETE, Enum.Material.SmoothPlastic)
+			ArchKit.MakePart(summerFolder, `LifeguardStripe_{idx}`, Vector3.new(5.2, 0.75, 5.2), CFrame.new(pos + Vector3.new(0, 9.2, 0)), C.CORAL, Enum.Material.Neon, nil, false)
+			local beacon = ArchKit.MakePart(summerFolder, `LifeguardBeacon_{idx}`, Vector3.new(2.2, 0.65, 2.2), CFrame.new(pos + Vector3.new(0, 11.8, 0)), C.CYAN, Enum.Material.Neon, nil, false)
+			ArchKit.AttachPointLight(beacon, C.CYAN, 1.15, 28)
+		end
+	end
+
+	-- Stamp BaseTransparency & BaseCanCollide on EVERY BasePart across all 5 sub-folders!
+	-- DefaultProps starts visible; seasonal themes start hidden until EventDirectorService activates them.
+	stampSeasonalGroup(defaultFolder, true)
+	stampSeasonalGroup(winterFolder, false)
+	stampSeasonalGroup(spookyFolder, false)
+	stampSeasonalGroup(anniFolder, false)
+	stampSeasonalGroup(summerFolder, false)
+
+	return root
+end
+
+-- ============================================================================
+-- UPGRADED CENTRAL HOLO-SPORT LOBBY (10 DUEL PADS, TOURNAMENT STAGE, TROPHY, SEASONAL)
+-- ============================================================================
+
+local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, LeaderboardGuis, BasePart, BasePart, TextLabel, Folder, BasePart)
 	local lobby = Instance.new("Folder")
 	lobby.Name = "Lobby"
 	lobby.Parent = world
@@ -595,9 +1154,15 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		})
 	end
 
-	-- Private Server Pro Console Plinth near Spawn + VIP Holo Archway & Aura Podium
+	-- Private Server Pro Console Plinth + Symmetric Trophy Display Case + VIP Holo Archway
 	buildPrivateServerConsole(L)
+	buildTrophyDisplayCase(L)
 	buildVipLoungeArch(L)
+
+	-- Wave-7: Holo-Esports Broadcast Stage + 3-Step Podium + 8-Player Tournament Pad + Clan Pillars + 3D Seasonal Props
+	local tournamentPad = buildTournamentStage(L)
+	buildClanBannerPillars(L)
+	local seasonalPropsFolder = buildLobbySeasonalProps(lobby)
 
 	-- Upgraded Interactive Holo Aim-Trainer Zone + Multi-Tier Shooting Range (4 live 150 HP Bots)
 	local rangeFolder = Instance.new("Folder")
@@ -626,7 +1191,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 
 	local botFar = WorldBuilder.BuildPracticeBot(rangeFolder, CFrame.new(34, 6.7, -104), "RangeBot_FarSniper")
 
-	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel
+	return CFrame.new(0, 5, 34), pads, { botNear, botMidL, botMidR, botFar }, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel, seasonalPropsFolder, tournamentPad
 end
 
 -- ============================================================================
@@ -645,7 +1210,7 @@ function WorldBuilder.BuildAll(): WorldData
 	world.Name = "RisevalsWorld"
 	world.Parent = Workspace
 
-	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildLobby(world)
+	local lobbySpawn, pads, rangeBots, leaderboardGuis, trainingZone, aimTrainerBounds, aimTrainerScoreLabel, seasonalPropsFolder, tournamentPad = buildLobby(world)
 
 	local arenas: { [string]: ArenaRef } = {}
 	for _, mapDef in MapRegistry.AllArenas do
@@ -671,6 +1236,8 @@ function WorldBuilder.BuildAll(): WorldData
 		trainingZone = trainingZone,
 		aimTrainerBounds = aimTrainerBounds,
 		aimTrainerScoreLabel = aimTrainerScoreLabel,
+		seasonalPropsFolder = seasonalPropsFolder,
+		tournamentPad = tournamentPad,
 	}
 end
 

@@ -5,6 +5,7 @@ local process = require("@lune/process")
 
 local BallisticsConfig = require("../src/shared/BallisticsConfig")
 local CombatMath = require("../src/shared/CombatMath")
+local CompetitiveConfig = require("../src/shared/CompetitiveConfig")
 local CrosshairCode = require("../src/shared/CrosshairCode")
 local EventsTasksConfig = require("../src/shared/EventsTasksConfig")
 local GameConfig = require("../src/shared/GameConfig")
@@ -100,8 +101,10 @@ for _, w in allWeapons do
 	assert(fs.isFile(w.glbPath), `Missing Blender GLB file: {w.glbPath}`)
 end
 
--- 2. Verify Compliance & Schema v5
-assertEq(GameConfig.schemaVersion, 5, "Profile schemaVersion must be 5")
+-- 2. Verify Compliance & Schema v6
+assertEq(GameConfig.schemaVersion, 6, "Profile schemaVersion must be 6")
+assertEq(GameConfig.defaultSettings.reducedMotion, false, "Default reducedMotion = false")
+assertEq(GameConfig.defaultSettings.killcamEnabled, true, "Default killcamEnabled = true")
 assertEq(GameConfig.hasPaidRandomItems, false, "ZERO paid random boxes in GameConfig")
 assertEq(SkinsWrapsConfig.hasPaidRandomItems, false, "ZERO paid random boxes in SkinsWrapsConfig")
 assertEq(MonetizationConfig.hasPaidRandomItems, false, "ZERO paid random boxes in MonetizationConfig")
@@ -510,7 +513,124 @@ for _, pal in BallisticsConfig.ColorblindPalettes do
 	assert(vi[pal.nameKey] ~= nil and en[pal.nameKey] ~= nil, `Missing VI/EN localization for palette {pal.id}`)
 end
 
--- 9g. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
+-- 9g. Verify Wave-7 Smart Bot AI, 8-Player Knockout Bracket, Clans, Killcam Buffer, Seasonal Props (11/11) & Schema v6
+assertEq(#CompetitiveConfig.DifficultyOrder, 4, "4 Smart Bot AI difficulty tiers configured")
+local dRookie = CompetitiveConfig.GetDifficulty("Rookie")
+local dCont = CompetitiveConfig.GetDifficulty("Contender")
+local dOnyx = CompetitiveConfig.GetDifficulty("Onyx")
+local dArch = CompetitiveConfig.GetDifficulty("Archnemesis")
+assert(dRookie.reactionDelaySec > dCont.reactionDelaySec and dCont.reactionDelaySec > dOnyx.reactionDelaySec and dOnyx.reactionDelaySec > dArch.reactionDelaySec, "Bot reaction delay tightens monotonically with difficulty")
+assert(dRookie.accuracyConeDeg > dCont.accuracyConeDeg and dCont.accuracyConeDeg > dOnyx.accuracyConeDeg and dOnyx.accuracyConeDeg > dArch.accuracyConeDeg, "Bot accuracy cone tightens monotonically with difficulty")
+assert(dRookie.slideJumpChance < dArch.slideJumpChance and dRookie.jumpPadChance < dArch.jumpPadChance, "Higher bot tiers slide-jump & use jump pads more aggressively")
+assertEq(CompetitiveConfig.IsHigherDifficulty("Archnemesis", "Onyx"), true, "Archnemesis > Onyx")
+assertEq(CompetitiveConfig.IsHigherDifficulty("Rookie", "Onyx"), false, "Rookie < Onyx")
+assertEq(CompetitiveConfig.SelectBotWeaponSlot(5, 18, "Tank"), "Melee", "Bot switches to Melee at <= 7 studs")
+assertEq(CompetitiveConfig.SelectBotWeaponSlot(16, 18, "Rusher"), "Secondary", "Bot switches to Secondary at close range")
+assertEq(CompetitiveConfig.SelectBotWeaponSlot(45, 0, "Marksman"), "Secondary", "Bot switches to Secondary when primary mag is empty")
+assertEq(CompetitiveConfig.SelectBotWeaponSlot(45, 12, "Marksman"), "Primary", "Bot uses Primary at mid/long range with ammo")
+for _, diffId in CompetitiveConfig.DifficultyOrder do
+	local dd = CompetitiveConfig.GetDifficulty(diffId)
+	assert(vi[dd.nameKey] ~= nil and en[dd.nameKey] ~= nil, `Missing VI/EN localization for bot difficulty {diffId}`)
+end
+
+-- 8-Player Single-Elimination Knockout Bracket Progression (QF -> SF -> Finals)
+local mockEntrants: { CompetitiveConfig.BracketEntrant } = {}
+for i = 1, 8 do
+	table.insert(mockEntrants, {
+		id = `E_{i}`,
+		name = `Fighter{i}`,
+		isBot = i > 1,
+		userId = if i == 1 then 1001 else nil,
+		difficulty = "Contender",
+		archetype = "Rusher",
+		clanTag = if i == 1 then "PRO" else "",
+	})
+end
+local bracket = CompetitiveConfig.CreateBracket(mockEntrants)
+assertEq(#bracket.rounds[1], 4, "Bracket has 4 Quarterfinal matches")
+assertEq(#bracket.rounds[2], 2, "Bracket has 2 Semifinal matches")
+assertEq(#bracket.rounds[3], 1, "Bracket has 1 Finals match")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 1, 1, "E_1"), true, "QF1 winner recorded")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 1, 2, "E_3"), true, "QF2 winner recorded")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 1, 3, "E_5"), true, "QF3 winner recorded")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 1, 4, "E_7"), true, "QF4 winner recorded")
+assertEq(bracket.currentRound, 2, "Bracket advances to Semifinals after 4 QF wins")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 2, 1, "E_1"), true, "SF1 winner recorded")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 2, 2, "E_7"), true, "SF2 winner recorded")
+assertEq(bracket.currentRound, 3, "Bracket advances to Finals after 2 SF wins")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 3, 1, "BAD_ID"), false, "Invalid finalist rejected")
+assertEq(CompetitiveConfig.RecordBracketMatchWinner(bracket, 3, 1, "E_1"), true, "Finals winner recorded")
+assertEq(bracket.championId, "E_1", "Tournament Champion ID resolved cleanly")
+assertEq(bracket.championName, "Fighter1", "Tournament Champion Name resolved cleanly")
+
+-- Clans / Crews Tag Regex, Profanity/Reserved Block & XP Level
+local validTag, tagErr = CompetitiveConfig.ValidateClanTag("  rv9 ")
+assertEq(validTag, "RV9", "Valid 3-char clan tag uppercased & trimmed")
+assertEq(tagErr, nil, "Valid clan tag returns nil error")
+local badShort, _ = CompetitiveConfig.ValidateClanTag("A")
+assertEq(badShort, nil, "1-char clan tag rejected")
+local badLong, _ = CompetitiveConfig.ValidateClanTag("ABCDE")
+assertEq(badLong, nil, "5-char clan tag rejected")
+local badChars, _ = CompetitiveConfig.ValidateClanTag("R-V!")
+assertEq(badChars, nil, "Non-alphanumeric clan tag rejected")
+local badReserved, _ = CompetitiveConfig.ValidateClanTag("admin")
+assertEq(badReserved, nil, "Reserved ADMIN clan tag rejected")
+local badProfane, _ = CompetitiveConfig.ValidateClanTag("fuck")
+assertEq(badProfane, nil, "Profane clan tag rejected")
+assertEq(CompetitiveConfig.FormatTaggedName("Hero", "RV9"), "[RV9] Hero", "Clan tag formatted cleanly")
+assertEq(CompetitiveConfig.FormatTaggedName("Hero", ""), "Hero", "Empty clan tag omits brackets")
+assertEq(CompetitiveConfig.ComputeClanLevel(0), 1, "0 Clan XP = Lv.1")
+assertEq(CompetitiveConfig.ComputeClanLevel(500), 3, "500 Clan XP = Lv.3")
+assertEq(CompetitiveConfig.ComputeClanLevel(0 / 0), 1, "NaN Clan XP = Lv.1")
+
+-- Killcam Replay Circular Buffer Cap & 2.5s Window Slice
+local rFrames: { CompetitiveConfig.ReplayFrame } = {}
+for i = 1, 85 do
+	CompetitiveConfig.PushReplayFrame(rFrames, {
+		t = i * 0.05,
+		px = i,
+		py = 5,
+		pz = 0,
+		lx = 0,
+		ly = 0,
+		lz = -1,
+		health = 150,
+		shotFlash = i % 10 == 0,
+	}, CompetitiveConfig.ReplayMaxFrames)
+end
+assertEq(#rFrames, 60, "Replay buffer strictly capped at 60 frames (3.0s @ 20Hz)")
+local sliced = CompetitiveConfig.SliceReplayFrames(rFrames, 85 * 0.05, CompetitiveConfig.ReplayDurationSec)
+assert(#sliced >= 48 and #sliced <= 52, `Replay 2.5s slice expected ~50 frames, got {#sliced}`)
+
+-- All 11/11 Seasonal Themes -> 5 LobbySeasonalProps Group Mapping
+local expectedPropMap: { [string]: string } = {
+	festive_2024 = "WinterProps",
+	festive_2025 = "WinterProps",
+	spooky_2024 = "SpookyProps",
+	spooky_2025 = "SpookyProps",
+	spooky_2026 = "SpookyProps",
+	birthday_1st = "AnniversaryProps",
+	birthday_2nd = "AnniversaryProps",
+	valentine_2026 = "AnniversaryProps",
+	april_fools = "AnniversaryProps",
+	summer_2026 = "SummerProps",
+	lucky_2026 = "SummerProps",
+}
+for _, th in SeasonalThemesConfig.Themes do
+	assertEq(CompetitiveConfig.GetSeasonalPropGroup(th.id), expectedPropMap[th.id], `Theme {th.id} maps to exact LobbySeasonalProps folder`)
+end
+assertEq(CompetitiveConfig.GetSeasonalPropGroup("unknown_theme"), "DefaultProps", "Unknown theme falls back to DefaultProps")
+
+-- DataService v6 migration fields & Replay skip static invariants
+local dataServiceSrc = fs.readFile("src/server/DataService.luau")
+for _, field in { "clanTag", "clanXpContributed", "tournamentWins", "botBestDifficulty" } do
+	assert(string.find(dataServiceSrc, field, 1, true) ~= nil, `DataService v6 missing field: {field}`)
+end
+local replaySrc = fs.readFile("src/client/ReplayController.luau")
+assert(string.find(replaySrc, "Enum.KeyCode.Space", 1, true) ~= nil, "ReplayController must support Space skip")
+assert(string.find(replaySrc, "ReducedMotion", 1, true) ~= nil, "ReplayController must respect reducedMotion")
+
+-- 9h. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
 local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
 assert(string.find(modelBuildersSrc, "SightAnchor", 1, true) ~= nil, "WeaponModels must expose SightAnchor")
 assert(string.find(modelBuildersSrc, "EjectPort", 1, true) ~= nil, "WeaponModels must expose EjectPort")
@@ -540,7 +660,7 @@ end
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 55, `Expected >= 55 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 61, `Expected >= 61 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -568,6 +688,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-6 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas, {#TowerConfig.Waves} PvE Tower waves, {#BallisticsConfig.KeybindActions} custom keybinds, {#BallisticsConfig.KillSounds} kill sounds, {#BallisticsConfig.ColorblindPalettes} colorblind palettes, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#luauFiles} strict modules verified.`
+	`RISEVALS Wave-7 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas, {#TowerConfig.Waves} PvE Tower waves, {#CompetitiveConfig.DifficultyOrder} Smart Bot tiers, 8P Tournament bracket, Clans, Killcam replay, {#SeasonalThemesConfig.Themes}/11 seasonal prop mappings, {#BallisticsConfig.KeybindActions} keybinds, {#luauFiles} strict modules verified.`
 )
 process.exit(0)

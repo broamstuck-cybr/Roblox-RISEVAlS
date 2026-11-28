@@ -1,6 +1,6 @@
 # RISEVALS
 
-Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 uniform hero-detail multi-material 3D weapon models, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), full shooting and aiming ballistics parity, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, custom keybinds and pro settings, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
+Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 uniform hero-detail multi-material 3D weapon models, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), 4-tier Smart Bot AI, 8-Player Knockout Tournaments, Clans with `[TAG]` leaderboards, post-round Killcam replays, dynamic 3D Seasonal Lobby Props, full shooting and aiming ballistics parity, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, custom keybinds and pro settings, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
 
 ![RISEVALS First-Person Aim / ADS & HUD Showcase](assets/previews/showcase_aim_fpv.png)
 
@@ -40,9 +40,9 @@ Competitive first-person Holo-Sport arena duel and co-op PvE game built for Robl
 
 ## Overview
 
-RISEVALS implements a complete competitive arena FPS and co-op PvE experience across Standard Duels (1v1 Bot, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, 10 Arcade & Limited-Time Modes (TDM, FFA, Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Trouble, Big Head Arena, Budget Duels, RNG Chaos), a 10-Wave Co-Op PvE Holo-Tower boss mode (1-4 players), 11 dynamic Seasonal Event visual/lighting themes, 5-player Online Parties with Instant Rematch and anti-ghosting Spectate, cross-server Top 50 Global Leaderboards, a Lobby Aim-Trainer with free 55-weapon trial, Private Server Pro host controls, and transparent Robux monetization.
+RISEVALS implements a complete competitive arena FPS and co-op PvE experience across Standard Duels (1v1 Bot with 4-tier Smart Bot AI, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, 8-Player Knockout Tournaments with a Lobby Esports Broadcast Stage, Clans/Crews (`[TAG]`) with Weekly Clan Leaderboards, Post-Round Killcam Replays, 10 Arcade & Limited-Time Modes (TDM, FFA, Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Trouble, Big Head Arena, Budget Duels, RNG Chaos), a 10-Wave Co-Op PvE Holo-Tower boss mode (1-4 players), 11 dynamic Seasonal Event lighting themes with 3D Lobby Seasonal Props, 5-player Online Parties with Instant Rematch and anti-ghosting Spectate, cross-server Top 50 Global Leaderboards, a Lobby Aim-Trainer with free 55-weapon trial, Private Server Pro host controls, and transparent Robux monetization.
 
-The codebase spans 55 `--!strict` Luau modules (`34,994` total lines including tests and Blender scripts) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 uniform hero-detail Blender `.glb` weapons (`704-3,316` triangles each, `< 4,000` tris), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
+The codebase spans 61 `--!strict` Luau modules (`38,406` total lines including tests and Blender scripts) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 uniform hero-detail Blender `.glb` weapons (`704-3,316` triangles each, `< 4,000` tris), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
 
 ## 55-Weapon Arsenal
 
@@ -187,10 +187,13 @@ All **29 arenas** (18 Regular + 7 Big Maps + 2 Experimental + Spleef LTM + PvE H
 
 ## Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes
 
-- **Standard & Ranked Duels (`MatchService.luau`, `RankedService.luau`):** `1v1_bot` through `5v5` First-to-5 duels (150 HP, smart Regular/Big map vote, 10s Loadout Pick) plus 20-tier Ranked Competitive (`Bronze I` `0 ELO` through `Archnemesis` `4,000+` / Top 200) with 1 Map Ban + 2 Weapon Bans per team, 50% Aim Assist reduction, Third-Person strictly disabled, max 2 loadout swaps, and Daily ELO Shield below Platinum I.
+- **Standard & Ranked Duels (`MatchService.luau`, `RankedService.luau`, `BotAIService.luau`):** `1v1_bot` (4 selectable Smart Bot difficulty tiers `Rookie`, `Contender`, `Onyx`, `Archnemesis` across 3 4-layer Bot Archetypes `Rusher`, `Marksman`, `Tank`, locked per match against mid-match spoofing) through `5v5` First-to-5 duels (150 HP, smart Regular/Big map vote, 10s Loadout Pick), plus 20-tier Ranked Competitive (`Bronze I` `0 ELO` through `Archnemesis` `4,000+` / Top 200) with 1 Map Ban + 2 Weapon Bans per team, 50% Aim Assist reduction, Third-Person strictly disabled, max 2 loadout swaps, and Daily ELO Shield below Platinum I.
+- **8-Player Knockout Tournaments & Lobby Esports Stage (`TournamentService.luau`, `src/client/UI/TournamentClanUI.luau`):** Single-elimination 8-slot bracket (`Quarterfinals` -> `Semifinals` -> `Finals`) joined via the Lobby `TournamentPad` on the 4-layer Holo-Esports Broadcast Stage (3-step Championship Podium + Trophy Display Case) or `J` Hub, with automatic Smart-Bot backfill, live bracket updates, eliminated player spectate integration, and Champion Keys/Coins/`tournamentWins` rewards.
+- **Clans / Crews (`ClanService.luau`):** Server-validated 2-4 character uppercase alphanumeric `[TAG]` (`^[A-Z0-9]{2,4}$`) surfaced across killfeeds and scoreboards, shared Clan XP accumulated from Duel/Tower/Tournament wins (reset safely on clan switch), and live Weekly Clan Leaderboards rendered on the Lobby Clan Banner Showcase Pillars and `J` Hub.
+- **Post-Round Killcam Replay (`ReplayController.luau`):** Rolling 3.0s @ 20Hz circular snapshot buffer replaying the final 2.5s from the killer's POV on round elimination (skippable via `Space`/Click, respects `reducedMotion`/`killcamEnabled`, and preserves active Spectate POV when exiting).
 - **Online Party, Instant Rematch & Live Spectate (`PartyService.luau`, `SpectateController.luau`, `src/client/UI/PartySpectateUI.luau`):** Invite/manage up to 5-player squads that queue together onto the same team, one-click Instant Rematch Vote after duels, and anti-ghosting teammate-only Spectate during active rounds plus Lobby Arena Spectate.
 - **Cross-Server Global Leaderboards (`GlobalLeaderboardService.luau`):** Live Global Top 50 Wins, Win Streaks, and Ranked ELO via `OrderedDataStore` + `MessagingService` (with graceful offline Studio fallback) rendered onto the 3 Lobby Monoliths, plus server-wide alerts on 25+ Win Streaks.
-- **11 Seasonal Event Themes (`EventDirectorService.luau`, `SeasonalThemesConfig.luau`):** Live `Lighting`, `Atmosphere`, `ColorCorrection`, `Bloom`, and ambient mood palettes across `spooky_2024`, `festive_2024`, `april_fools`, `birthday_1st`, `spooky_2025`, `festive_2025`, `valentine_2026`, `lucky_2026`, `summer_2026`, `birthday_2nd`, and `spooky_2026` (selectable via Event rotation or Private Server Pro Host).
+- **11 Seasonal Event Themes & Dynamic 3D Lobby Props (`EventDirectorService.luau`, `SeasonalThemesConfig.luau`, `WorldBuilder.luau`):** Live `Lighting`, `Atmosphere`, `ColorCorrection`, `Bloom`, ambient mood palettes, AND physical 3D `LobbySeasonalProps` switching (`DefaultProps`, `WinterProps`, `SpookyProps`, `AnniversaryProps`, `SummerProps`) mapped across all 11 seasonal events (`spooky_2024` through `spooky_2026`).
 - **10 Arcade & LTM Modes (`ArcadeService.luau`):** `TDM` (100 HP / 25 pts), `FFA` (100 HP / 20 pts), `Gun Game` (20-weapon ladder ending `prism_cannon` -> `shard_edge`), `Mirror Matchup`, `Spleef` (`spleef_grid`), `Shield Surge` (0.5x ability CD), `Double Trouble` (2.0x damage), `Big Head Arena` (2.2x head scale), `Budget Duels` (`<= 25K` weapons), and `RNG Chaos` (draws from all 55 weapons).
 
 ## Aim-Trainer, Private Server Pro & Gunfeel
@@ -221,8 +224,8 @@ RISEVALS is engineered to pass both Roblox Global and Roblox VNG (Vietnam) polic
 ## Architecture
 
 - **Pure `--!strict` Service/Controller Bootstrapper:** Single server entrypoint (`src/server/init.server.luau`) and client entrypoint (`src/client/init.client.luau`) statically `require` typed Service and Controller modules with two-phase `Init()` -> `Start()` lifecycles.
-- **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, PvE Tower waves/revives, economy, Private Server rules, and receipt grants server-side (`42/42` active remotes, `0` orphaned handlers).
-- **Data Persistence (`schemaVersion = 5`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, custom 15-action keybinds and pro settings, seamless v1-v4->v5 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
+- **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, 8-player Tournament brackets, Clans, PvE Tower waves/revives, economy, Private Server rules, and receipt grants server-side (`48/48` active remotes, `0` orphaned handlers).
+- **Data Persistence (`schemaVersion = 6`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, `clanTag`, `clanXpContributed`, `tournamentWins`, `botBestDifficulty`, custom 15-action keybinds and pro settings (`reducedMotion`, `killcamEnabled`), seamless v1-v5->v6 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
 
 ## Prerequisites
 
@@ -259,7 +262,7 @@ curl -fsSL https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts
 
 ### Open Directly in Roblox Studio
 
-Open `risevals.rbxlx` (`1.1 MB`) in Roblox Studio and press **Play** (or **Local Server** for multi-player duel, Co-Op PvE Tower, Party, Spectate, Ranked, gifting, and Private Server testing).
+Open `risevals.rbxlx` (`1.3 MB`) in Roblox Studio and press **Play** (or **Local Server** for multi-player duel, 8-Player Tournament, Co-Op PvE Tower, Party, Spectate, Ranked, gifting, and Private Server testing).
 
 ### Live Sync with Rojo
 
@@ -273,10 +276,10 @@ Connect the Rojo `7.7.1` Studio plugin to `localhost:34872`.
 ### Typecheck, Lint, Test & Build
 
 ```bash
-# Run strict Luau type analysis across all 55 modules
+# Run strict Luau type analysis across all 61 modules
 npm run typecheck
 
-# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, ballistics, 15 keybinds, 6 kill sounds, 4 colorblind palettes)
+# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, 4 Bot AI tiers, 8P Tournament, Clans, Killcam, 15 keybinds)
 npm test
 
 # Rebuild standalone risevals.rbxlx place file
@@ -319,7 +322,7 @@ cp .env.example .env
 | :--- | :--- | :--- |
 | `rokit.toml` | Pinned versions of `rojo`, `lune`, `luau-lsp`, `wally`, `selene` | Managed by Rokit |
 | `default.project.json` | Rojo DataModel mount (`Shared`, `Server`, `Client`) and `Future` lighting settings | `RISEVALS` |
-| `src/shared/GameConfig.luau` | `schemaVersion = 5`, duel rules, VNG compliance flags, pro settings & keybind defaults | Built-in |
+| `src/shared/GameConfig.luau` | `schemaVersion = 6`, duel rules, VNG compliance flags, pro settings, Killcam & keybind defaults | Built-in |
 | `src/shared/MonetizationConfig.luau` | Live GamePass & Developer Product numeric IDs (`productId`) and transparent prices | `0` (safe notice until configured) |
 | `.env.example` (`ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID`, `ROBLOX_API_KEY`) | Local gitignored Open Cloud credentials used by `scripts/publish_roblox.sh` | `0` / empty |
 | `PATH` (`$HOME/.rokit/bin`) | Rokit bin directory for `rojo`, `lune`, `luau-lsp`, `wally`, `selene` | `$HOME/.rokit/bin` |
@@ -354,11 +357,11 @@ cp .env.example .env
 │   ├── render_visual_showcase.py# Blender 5.3 + Pillow visual showcase renderer (Skins, Maps, FPV+HUD, Characters)
 │   └── publish_roblox.sh        # Roblox Open Cloud Places API publisher (--dry-run & live)
 ├── src/
-│   ├── client/                  # Bootstrapper, Controllers (HUD, Keybind, Movement, Replication, Spectate, VFX, Viewmodel, ViewmodelAnimator, Weapon)
-│   │   └── UI/                  # Modular UI panels (PartySpectateUI, ProSettingsUI, TowerHUD)
-│   ├── server/                  # Bootstrapper & 16 Services (Arcade, Combat, Data, EventDirector, GlobalLeaderboard, Match, Monetization, Party, PrivateServer, Ranked, Replication, Rollback, Shop, Tower, Training, World)
+│   ├── client/                  # Bootstrapper, Controllers (HUD, Keybind, Movement, Replay, Replication, Spectate, VFX, Viewmodel, ViewmodelAnimator, Weapon)
+│   │   └── UI/                  # Modular UI panels (PartySpectateUI, ProSettingsUI, TournamentClanUI, TowerHUD)
+│   ├── server/                  # Bootstrapper & 19 Services (Arcade, BotAI, Clan, Combat, Data, EventDirector, GlobalLeaderboard, Match, Monetization, Party, PrivateServer, Ranked, Replication, Rollback, Shop, Tournament, Tower, Training, World)
 │   │   └── Maps/                # Modular 4-layer map builders (ArchKit, MapsCore5, MapsEasy, MapsMedium, MapsHard, MapsBigAndExp, MapHoloTower)
-│   └── shared/                  # Configs (Ballistics, Weapon, Map, Ranked, Monetization, SeasonalThemes, SkinsWraps, EventsTasks, Tower, Game), CombatMath, CrosshairCode, PartyMath, WeaponModels/Specs
+│   └── shared/                  # Configs (Ballistics, Competitive, Weapon, Map, Ranked, Monetization, SeasonalThemes, SkinsWraps, EventsTasks, Tower, Game), CombatMath, CrosshairCode, PartyMath, WeaponModels/Specs
 ├── tests/
 │   └── run_tests.luau           # Headless Lune verification suite
 ├── default.project.json

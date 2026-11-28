@@ -4,9 +4,9 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CompetitiveConfig = require(Shared:WaitForChild("CompetitiveConfig"))
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
@@ -15,6 +15,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local ArcadeService = require(script.Parent.ArcadeService)
+local BotAIService = require(script.Parent.BotAIService)
+local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
 local GlobalLeaderboardService = require(script.Parent.GlobalLeaderboardService)
@@ -22,6 +24,7 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local PartyService = require(script.Parent.PartyService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TournamentService = require(script.Parent.TournamentService)
 local TowerService = require(script.Parent.TowerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
@@ -52,6 +55,7 @@ type ActiveMatch = {
 	teamA: { Player },
 	teamB: { Player },
 	duelBot: Model?,
+	botDifficulty: string,
 	scoreA: number,
 	scoreB: number,
 	round: number,
@@ -116,8 +120,10 @@ local function buildScoreboardRows(match: ActiveMatch): { MatchStatsRow }
 		local st = match.stats[p] or { kills = 0, deaths = 0, assists = 0 }
 		local prof = DataService.Get(p)
 		local pingMs = math.floor(p:GetNetworkPing() * 1000 + 0.5)
+		local tagAttr = p:GetAttribute("ClanTag")
+		local clanTag = if typeof(tagAttr) == "string" then tagAttr else ""
 		table.insert(rows, {
-			name = p.Name,
+			name = CompetitiveConfig.FormatTaggedName(p.Name, clanTag),
 			team = if match.isFfa then "FFA" elseif isInTeam(match.teamA, p) then "A" else "B",
 			kills = st.kills,
 			deaths = st.deaths,
@@ -193,53 +199,15 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	CombatService.ResetLoadoutAmmo(player)
 end
 
-local function runDuelBotAI(match: ActiveMatch, bot: Model)
-	task.spawn(function()
-		local dir = 1
-		local elapsed = 0
-		while match.roundActive and bot.Parent ~= nil do
-			local hum = bot:FindFirstChildOfClass("Humanoid")
-			local root = bot.PrimaryPart
-			if hum == nil or hum.Health <= 0 or root == nil then
-				break
-			end
-			elapsed += 0.1
-			if elapsed >= 1.6 then
-				elapsed = 0
-				dir = -dir
-			end
-			local target: Player? = match.teamA[1]
-			local tChar = if target ~= nil then target.Character else nil
-			local tRoot = if tChar ~= nil then tChar:FindFirstChild("HumanoidRootPart") else nil
-			if tChar ~= nil and tRoot ~= nil and tRoot:IsA("BasePart") then
-				local look = CFrame.lookAt(root.Position, Vector3.new(tRoot.Position.X, root.Position.Y, tRoot.Position.Z))
-				local strafePos = root.Position + look.RightVector * (dir * 1.45)
-				local delta = Vector3.new(strafePos.X - root.Position.X, 0, strafePos.Z - root.Position.Z)
-				for _, p in bot:GetChildren() do
-					if p:IsA("BasePart") then
-						p.CFrame = p.CFrame + delta
-					end
-				end
-				if math.random() < 0.12 then
-					local tHum = tChar:FindFirstChildOfClass("Humanoid")
-					if tHum ~= nil and tHum.Health > 0 then
-						local rp = RaycastParams.new()
-						rp.FilterType = Enum.RaycastFilterType.Exclude
-						rp.FilterDescendantsInstances = { bot }
-						local hit = Workspace:Raycast(
-							root.Position + Vector3.new(0, 1.5, 0),
-							(tRoot.Position - root.Position).Unit * 160,
-							rp
-						)
-						if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
-							tHum:TakeDamage(8)
-						end
-					end
-				end
-			end
-			task.wait(0.1)
-		end
-	end)
+local function startSmartDuelBot(match: ActiveMatch, arena: WorldBuilder.ArenaRef, bot: Model, botDiff: string, botArch: string)
+	local mapDef = MapRegistry.ById[match.mapId] or MapRegistry.Maps[1]
+	local center = Vector3.new(mapDef.originOffset[1], mapDef.originOffset[2], mapDef.originOffset[3])
+	local halfSpan = math.min(mapDef.sizeX, mapDef.sizeZ) * 0.5 - 12
+	BotAIService.RunSmartBotAI(bot, botDiff, botArch, function(): { Player }
+		return match.teamA
+	end, function(): boolean
+		return match.roundActive
+	end, center, halfSpan, arena.jumpPads)
 end
 
 local function writeMonolith(gui: SurfaceGui?, text: string)
@@ -307,6 +275,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		ggTiers[p] = 1
 	end
 
+	local lockedBotDiff: string = if isBotDuel and #teamA > 0
+		then BotAIService.GetPlayerDifficulty(teamA[1])
+		else "Contender"
 	local match: ActiveMatch = {
 		id = `M_{MatchCounter}`,
 		mode = mode,
@@ -321,6 +292,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		teamA = teamA,
 		teamB = teamB,
 		duelBot = nil,
+		botDifficulty = lockedBotDiff,
 		scoreA = 0,
 		scoreB = 0,
 		round = 0,
@@ -481,13 +453,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				end
 			end
 
+			local activeBotDiff: string = match.botDifficulty
+			local activeBotArch: string = CompetitiveConfig.PickArchetypeForDifficulty(activeBotDiff, match.round)
 			if match.duelBot ~= nil then
 				match.duelBot:Destroy()
 				match.duelBot = nil
 			end
 			if isBotDuel then
-				local bot = WorldBuilder.BuildPracticeBot(arena.folder, arena.teamBSpawns[1], "RISEVALS_DuelBot")
-				bot:SetAttribute("IsDuelBot", true)
+				local bot = BotAIService.SpawnDuelBot(arena.folder, arena.teamBSpawns[1], activeBotDiff, activeBotArch, `RISEVALS_{activeBotArch}_{activeBotDiff}`)
 				local bHum = bot:FindFirstChildOfClass("Humanoid")
 				if bHum ~= nil then
 					bHum.MaxHealth = matchHp
@@ -515,7 +488,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			match.phase = "Combat"
 			match.roundActive = true
 			if match.duelBot ~= nil then
-				runDuelBotAI(match, match.duelBot)
+				startSmartDuelBot(match, arena, match.duelBot, activeBotDiff, activeBotArch)
 			end
 
 			local roundDur = if isRespawnMode then math.max(180, evDef.timeLimitSec) else GameConfig.roundTimeSec
@@ -538,15 +511,15 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						if bh ~= nil and bh.Health <= 0 then
 							match.duelBot:Destroy()
 							local sp = arena.teamBSpawns[math.random(1, #arena.teamBSpawns)]
-							local nextBot = WorldBuilder.BuildPracticeBot(arena.folder, sp, "RISEVALS_DuelBot")
-							nextBot:SetAttribute("IsDuelBot", true)
+							local nextArch = CompetitiveConfig.PickArchetypeForDifficulty(activeBotDiff, math.random(1, 3))
+							local nextBot = BotAIService.SpawnDuelBot(arena.folder, sp, activeBotDiff, nextArch, `RISEVALS_{nextArch}_{activeBotDiff}`)
 							local nHum = nextBot:FindFirstChildOfClass("Humanoid")
 							if nHum ~= nil then
 								nHum.MaxHealth = matchHp
 								nHum.Health = matchHp
 							end
 							match.duelBot = nextBot
-							runDuelBotAI(match, nextBot)
+							startSmartDuelBot(match, arena, nextBot, activeBotDiff, nextArch)
 						end
 					end
 					for _, p in allParticipants(match) do
@@ -637,11 +610,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		end
 
 		local matchWinner = if match.scoreA >= match.scoreB then "A" else "B"
-		local winTeam = if matchWinner == "A" then match.teamA else match.teamB
-		local loseTeam = if matchWinner == "A" then match.teamB else match.teamA
+		local winTeam: { Player } = if matchWinner == "A" then match.teamA else match.teamB
+		local loseTeam: { Player } = if matchWinner == "A" then match.teamB else match.teamA
 
 		if isRanked then
 			RankedService.ApplyMatchOutcome(winTeam, loseTeam)
+			for _, wp in winTeam do
+				ClanService.AddPlayerClanXp(wp, CompetitiveConfig.ClanXpRewards.duelWin)
+			end
 		else
 			local isLtm = evDef.kind == "LTM"
 			for _, p in allParticipants(match) do
@@ -660,6 +636,10 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						if profile.winStreak >= PartyMath.GLOBAL_STREAK_ANNOUNCE_THRESHOLD then
 							GlobalLeaderboardService.AnnounceHighStreak(p.Name, profile.winStreak)
 						end
+						if isBotDuel then
+							DataService.RecordBotDifficultyVictory(p, match.botDifficulty)
+						end
+						ClanService.AddPlayerClanXp(p, CompetitiveConfig.ClanXpRewards.duelWin)
 						DataService.CheckStreakAndRankUnlocks(p)
 						DataService.AddTaskProgress(p, "MatchesWon", 1)
 						DataService.GrantRewards(
@@ -842,10 +822,22 @@ function MatchService.Start(worldData: WorldData)
 	WorldDataRef = worldData
 
 	CombatService.SetCallbacks(
-		function(attacker: Player, victim: Player?, _victimName: string, _weaponId: string, isHeadshot: boolean)
+		function(attacker: Player, victim: Player?, _victimName: string, weaponId: string, isHeadshot: boolean)
 			local xp = GameConfig.rewards.eliminationXp
 				+ (if isHeadshot then GameConfig.rewards.headshotBonusXp else 0)
 			DataService.GrantRewards(attacker, 0, GameConfig.rewards.eliminationCoins, xp, 0, GameConfig.rewards.seasonXpElim)
+
+			if victim ~= nil and victim.Parent ~= nil then
+				local kTagAttr = attacker:GetAttribute("ClanTag")
+				Remotes.Get("KillcamTrigger"):FireClient(victim, {
+					killerUserId = attacker.UserId,
+					killerName = attacker.Name,
+					killerClanTag = if typeof(kTagAttr) == "string" then kTagAttr else "",
+					weaponId = weaponId,
+					headshot = isHeadshot,
+					durationSec = CompetitiveConfig.ReplayDurationSec,
+				})
+			end
 
 			local m = PlayerMatch[attacker]
 			if m == nil then
@@ -924,6 +916,9 @@ function MatchService.Start(worldData: WorldData)
 			end
 		end,
 		function(attacker: Player, victim: Player): boolean
+			if TournamentService.CanDamagePlayers(attacker, victim) then
+				return true
+			end
 			local mA = PlayerMatch[attacker]
 			local mB = PlayerMatch[victim]
 			if mA == nil or mA ~= mB or mA.phase ~= "Combat" then
@@ -1113,7 +1108,7 @@ function MatchService.Start(worldData: WorldData)
 				local onPad: { Player } = {}
 				local pPos = pad.part.Position
 				for _, player in Players:GetPlayers() do
-					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) then
+					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) and not TournamentService.IsPlayerInTournament(player) then
 						local char = player.Character
 						local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
 						if hrp ~= nil and hrp:IsA("BasePart") then
@@ -1182,6 +1177,7 @@ function MatchService.Start(worldData: WorldData)
 						return cand.Parent ~= nil
 							and PlayerMatch[cand] == nil
 							and not TowerService.IsPlayerInTower(cand)
+							and not TournamentService.IsPlayerInTournament(cand)
 							and (cand == anchor or isCompatibleQueue(anchor, cand))
 					end)
 					local inA: { [Player]: boolean } = {}
@@ -1200,6 +1196,7 @@ function MatchService.Start(worldData: WorldData)
 							return cand.Parent ~= nil
 								and PlayerMatch[cand] == nil
 								and not TowerService.IsPlayerInTower(cand)
+								and not TournamentService.IsPlayerInTournament(cand)
 								and not inA[cand]
 								and isCompatibleQueue(anchor, cand)
 						end)
