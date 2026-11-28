@@ -26,6 +26,7 @@ local CurrentState: SpectateState = {
 	total = 0,
 }
 local Listener: ((state: SpectateState) -> ())? = nil
+local RestorePerspectiveCb: (() -> ())? = nil
 local Started = false
 
 local function notify()
@@ -34,12 +35,23 @@ local function notify()
 	end
 end
 
+function SpectateController.SetRestorePerspectiveCallback(fn: () -> ())
+	RestorePerspectiveCb = fn
+end
+
 local function restoreLocalCamera()
 	local cam = Workspace.CurrentCamera
 	local char = LocalPlayer.Character
 	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 	if cam ~= nil and hum ~= nil then
 		cam.CameraSubject = hum
+	end
+	if RestorePerspectiveCb ~= nil then
+		RestorePerspectiveCb()
+	else
+		LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+		LocalPlayer.CameraMinZoomDistance = 0.5
+		LocalPlayer.CameraMaxZoomDistance = 0.5
 	end
 end
 
@@ -52,6 +64,10 @@ local function applySpectateCamera(targetUserId: number)
 	local char = if target ~= nil then target.Character else nil
 	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 	if hum ~= nil then
+		-- WHY: Unlock Classic orbit camera so spectate does not clip inside target head or trap cursor
+		LocalPlayer.CameraMode = Enum.CameraMode.Classic
+		LocalPlayer.CameraMinZoomDistance = 6.0
+		LocalPlayer.CameraMaxZoomDistance = 12.0
 		cam.CameraSubject = hum
 	else
 		restoreLocalCamera()

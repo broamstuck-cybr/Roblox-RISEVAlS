@@ -794,9 +794,70 @@ for _, p in clientFiles do
 	clientBlob ..= "\n" .. fs.readFile(p)
 end
 local remotesSrc = fs.readFile("src/shared/Remotes.luau")
+local definedRemotes: { [string]: boolean } = {}
 for remoteName in string.gmatch(remotesSrc, '\t"([A-Za-z0-9_]+)",') do
+	definedRemotes[remoteName] = true
 	assert(string.find(serverBlob, `"{remoteName}"`, 1, true) ~= nil, `Dead remote on server: {remoteName}`)
 	assert(string.find(clientBlob, `"{remoteName}"`, 1, true) ~= nil, `Dead remote on client: {remoteName}`)
+end
+
+-- 9j. Studio F5 Boot, RIVALS Shooting Parity & Runtime Hardening Regression Invariants
+local allSrcFiles: { string } = {}
+collectLuauFiles("src", allSrcFiles)
+for _, path in allSrcFiles do
+	local src = fs.readFile(path)
+	for usedRemote in string.gmatch(src, 'Remotes%.Get%(%s*"([A-Za-z0-9_]+)"%s*%)') do
+		assert(definedRemotes[usedRemote] == true, `Undefined remote "{usedRemote}" referenced in {path}`)
+	end
+end
+
+local clientBootSrc = fs.readFile("src/client/init.client.luau")
+assert(string.find(clientBootSrc, "Enum.CoreGuiType.Backpack", 1, true) ~= nil, "init.client must disable CoreGui Backpack")
+local lastStartPos = string.find(clientBootSrc, "TournamentClanUI.Start()", 1, true)
+local readySyncPos = string.find(clientBootSrc, 'Remotes.Get("DeviceReport")', 1, true)
+assert(lastStartPos ~= nil and readySyncPos ~= nil and readySyncPos > lastStartPos, "DeviceReport ready handshake must fire after all 13 controllers start")
+
+local weaponCtrlSrc = fs.readFile("src/client/WeaponController.luau")
+assert(string.find(weaponCtrlSrc, "WeaponController.SetModalActive", 1, true) ~= nil, "WeaponController must expose SetModalActive")
+assert(string.find(weaponCtrlSrc, "WeaponController.QuickSwap", 1, true) ~= nil, "WeaponController must support RIVALS Q QuickSwap")
+assert(string.find(weaponCtrlSrc, "if not hadProfile or curWid ~= LastEquippedVisualId", 1, true) ~= nil, "SyncProfile must equip viewmodel on first boot")
+assert(string.find(weaponCtrlSrc, 'def.fireMode == "Burst"', 1, true) ~= nil, "WeaponController hold-fire must support Burst weapons")
+
+for _, uiPath in {
+	"src/client/HUDController.luau",
+	"src/client/UI/ProSettingsUI.luau",
+	"src/client/UI/PartySpectateUI.luau",
+	"src/client/UI/TournamentClanUI.luau",
+} do
+	local uiSrc = fs.readFile(uiPath)
+	assert(string.find(uiSrc, ".Modal = true", 1, true) ~= nil, `{uiPath} must unlock First-Person mouse with Modal = true`)
+	assert(string.find(uiSrc, "SetModalActive(", 1, true) ~= nil, `{uiPath} must sync WeaponController.SetModalActive`)
+end
+
+local specSrc = fs.readFile("src/client/SpectateController.luau")
+assert(string.find(specSrc, "Enum.CameraMode.Classic", 1, true) ~= nil, "SpectateController must unlock Classic camera while spectating")
+assert(string.find(vmCtrlSrc, "CFrame.Angles(deltaPitch, deltaYaw, CamRollCurrent)", 1, true) ~= nil, "ViewmodelController must apply absolute CamRollCurrent")
+assert(string.find(vmCtrlSrc, "0.01344", 1, true) ~= nil, "ViewmodelController InvertY must compensate 2x BaseCamera Y sensitivity")
+
+local moveSrc = fs.readFile("src/client/MovementController.luau")
+assert(string.find(moveSrc, "Enum.HumanoidRigType.R15", 1, true) ~= nil, "MovementController must guard HipHeight crouch for R15 only")
+
+assert(string.find(dataServiceSrc, "RunService:IsStudio()", 1, true) ~= nil, "DataService must fast-fallback in Studio when API Services are off")
+assert(string.find(fs.readFile("src/server/WorldBuilder.luau"), 'CollectionService:AddTag(bot, "PracticeBot")', 1, true) ~= nil, "WorldBuilder bots must be tagged PracticeBot")
+assert(string.find(combatSrc, "ResetMagazinesKeepSlot", 1, true) ~= nil, "CombatService must expose ResetMagazinesKeepSlot")
+assert(string.find(combatSrc, "ValidateLookAlignment", 1, true) == nil, "CombatService must use anti-wall-clip clamp instead of fragile head-look rejection")
+assert(string.find(combatSrc, "freshHum.BreakJointsOnDeath = false", 1, true) ~= nil, "CombatService must respawn PracticeBot with fresh Humanoid")
+assert(string.find(fs.readFile("src/server/BotAIService.luau"), 'Remotes.Get("DamageTaken")', 1, true) ~= nil, "BotAIService must fire DamageTaken feedback")
+assert(string.find(fs.readFile("src/server/RollbackService.luau"), "char:PivotTo(", 1, true) ~= nil, "RollbackService must rewind rigidly via PivotTo")
+
+for _, svcPath in {
+	"src/server/MatchService.luau",
+	"src/server/TournamentService.luau",
+	"src/server/TowerService.luau",
+} do
+	local svcSrc = fs.readFile(svcPath)
+	assert(string.find(svcSrc, "Enum.HumanoidStateType.Dead", 1, true) ~= nil, `{svcPath} teleportPlayerAsync must reload dead Humanoids`)
+	assert(string.find(svcSrc, "hum.UseJumpPower = true", 1, true) ~= nil, `{svcPath} teleportPlayerAsync must enforce UseJumpPower = true`)
 end
 
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files

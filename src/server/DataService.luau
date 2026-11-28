@@ -3,6 +3,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
@@ -772,6 +773,11 @@ function DataService.LoadAsync(player: Player): PlayerProfile
 				acquired = true
 				break
 			end
+			-- WHY: Avoid 6s Studio boot hang when "Enable Studio Access to API Services" is disabled
+			if not ok and RunService:IsStudio() then
+				Store = nil
+				break
+			end
 			task.wait(0.6 * attempt)
 		end
 	end
@@ -823,6 +829,10 @@ function DataService.SaveAsync(player: Player, releaseLock: boolean?): boolean
 			return false
 		end
 		if ok then
+			return true
+		end
+		if RunService:IsStudio() then
+			Store = nil
 			return true
 		end
 		task.wait(0.4 * attempt)

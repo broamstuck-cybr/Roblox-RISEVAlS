@@ -13,6 +13,7 @@ local BotAIService = require(script.Parent.BotAIService)
 local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local MonetizationService = require(script.Parent.MonetizationService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
@@ -124,8 +125,10 @@ local function broadcastTournamentState()
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -135,6 +138,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
@@ -204,12 +208,14 @@ local function runTournamentMatch(
 	t.activeDuelB = pB
 	t.activeDuelBot = nil
 
+	CombatService.ClearArenaHazards()
 	if pA ~= nil then
 		TrainingService.ForceExitTraining(pA)
 		CombatService.ResetDamageLog(pA)
 		CombatService.SetMatchModifiers(pA, nil, 1.0, nil, {}, 1.0)
 		Remotes.Get("SpectateUpdate"):FireClient(pA, { active = false })
 		teleportPlayerAsync(pA, spA, GameConfig.maxHp)
+		MonetizationService.SyncVipAura(pA)
 	end
 	if pB ~= nil then
 		TrainingService.ForceExitTraining(pB)
@@ -217,6 +223,7 @@ local function runTournamentMatch(
 		CombatService.SetMatchModifiers(pB, nil, 1.0, nil, {}, 1.0)
 		Remotes.Get("SpectateUpdate"):FireClient(pB, { active = false })
 		teleportPlayerAsync(pB, spB, GameConfig.maxHp)
+		MonetizationService.SyncVipAura(pB)
 	end
 
 	-- Put eliminated tournament spectators onto active fighter POV
@@ -454,12 +461,15 @@ local function launchTournament(humans: { Player })
 		broadcastTournamentState()
 		task.wait(4.5)
 
+		CombatService.ClearArenaHazards()
 		for _, p in tourney.humans do
 			PlayerInTournament[p] = nil
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			if p.Parent ~= nil then
 				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				p:SetAttribute("ActiveMatchMaxHp", nil)
+				MonetizationService.SyncVipAura(p)
 			end
 		end
 		if tourney.activeDuelBot ~= nil then

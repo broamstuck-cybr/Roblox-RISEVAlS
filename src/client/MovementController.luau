@@ -238,10 +238,8 @@ function MovementController.TrySlide()
 	local mult = 1.0
 	SlideOnRamp = false
 	SlideRampNormal = Vector3.new(0, 1, 0)
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = { char }
-	local floorHit = Workspace:Raycast(hrp.Position, Vector3.new(0, -6, 0), rp)
+	MoveRayParams.FilterDescendantsInstances = { char }
+	local floorHit = Workspace:Raycast(hrp.Position, Vector3.new(0, -6, 0), MoveRayParams)
 	if floorHit ~= nil then
 		SlideRampNormal = floorHit.Normal
 		if CollectionService:HasTag(floorHit.Instance, "SlideRamp") then
@@ -419,12 +417,19 @@ function MovementController.Start()
 		local hum = char:WaitForChild("Humanoid", 5)
 		if hum ~= nil and hum:IsA("Humanoid") then
 			TrackedHumanoid = hum
-			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			-- WHY: R6 avatars have HipHeight == 0; forcing 2.0 makes R6 float off the floor
+			if hum.RigType == Enum.HumanoidRigType.R15 then
+				DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			else
+				DefaultHipHeight = hum.HipHeight
+			end
 			hum.Died:Connect(function()
 				IsSliding = false
 				IsCrouching = false
 				CrouchHeld = false
-				hum.HipHeight = DefaultHipHeight
+				if hum.RigType == Enum.HumanoidRigType.R15 then
+					hum.HipHeight = DefaultHipHeight
+				end
 				ViewmodelController.SetSliding(false)
 				ViewmodelController.SetCrouching(false)
 			end)
@@ -490,7 +495,11 @@ function MovementController.Start()
 		end
 		if TrackedHumanoid ~= hum then
 			TrackedHumanoid = hum
-			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			if hum.RigType == Enum.HumanoidRigType.R15 then
+				DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			else
+				DefaultHipHeight = hum.HipHeight
+			end
 		end
 
 		local now = os.clock()
@@ -626,12 +635,14 @@ function MovementController.Start()
 		ViewmodelController.SetCrouching(IsCrouching)
 		CurrentHorizSpeed = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
 
-		-- Lower actual Humanoid.HipHeight smoothly on Crouch/Slide so player hitbox genuinely ducks behind cover!
-		if hum.Health > 0 then
-			local targetHip = if IsSliding or IsCrouching then math.min(DefaultHipHeight, 1.05) else DefaultHipHeight
-			hum.HipHeight += (targetHip - hum.HipHeight) * math.min(1, dt * 16)
-		else
-			hum.HipHeight = DefaultHipHeight
+		-- Lower actual Humanoid.HipHeight smoothly on R15 Crouch/Slide so player hitbox genuinely ducks behind cover!
+		if hum.RigType == Enum.HumanoidRigType.R15 then
+			if hum.Health > 0 then
+				local targetHip = if IsSliding or IsCrouching then math.min(DefaultHipHeight, 1.05) else DefaultHipHeight
+				hum.HipHeight += (targetHip - hum.HipHeight) * math.min(1, dt * 16)
+			else
+				hum.HipHeight = DefaultHipHeight
+			end
 		end
 
 		-- CollectionService JumpPad & UpPortal bounce detection

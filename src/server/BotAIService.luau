@@ -227,8 +227,14 @@ function BotAIService.RunSmartBotAI(
 					local tHum = if tChar ~= nil then tChar:FindFirstChildOfClass("Humanoid") else nil
 					if tChar ~= nil and tHum ~= nil and tHum.Health > 0 then
 						if activeSlot == "Melee" and nearestDist <= 9.5 then
+							local meleeDmg = diff.damagePerHit * 2.2
 							spawnBotTracer(nextPos + Vector3.new(0, 1.5, 0), nearestPos, "Melee")
-							tHum:TakeDamage(diff.damagePerHit * 2.2)
+							tHum:TakeDamage(meleeDmg)
+							Remotes.Get("DamageTaken"):FireClient(nearest, {
+								attackerPos = nextPos,
+								damage = math.max(1, math.floor(meleeDmg + 0.5)),
+								weaponId = "aero_katana",
+							})
 							nextBurstAt = now + 0.65
 						else
 							local muzzle = nextPos + Vector3.new(0, 1.6, 0)
@@ -249,6 +255,11 @@ function BotAIService.RunSmartBotAI(
 								spawnBotTracer(muzzle, endPos, activeSlot)
 								if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
 									tHum:TakeDamage(diff.damagePerHit)
+									Remotes.Get("DamageTaken"):FireClient(nearest, {
+										attackerPos = muzzle,
+										damage = math.max(1, math.floor(diff.damagePerHit + 0.5)),
+										weaponId = if activeSlot == "Secondary" then "volt_19" else "akv_pulse",
+									})
 								end
 
 								if activeSlot == "Primary" then

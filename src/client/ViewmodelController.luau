@@ -471,6 +471,7 @@ function ViewmodelController.Start()
 		return
 	end
 	Started = true
+	SpectateController.SetRestorePerspectiveCallback(applyCameraPerspective)
 
 	Remotes.Get("CombatVfx").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
@@ -550,9 +551,9 @@ function ViewmodelController.Start()
 		end
 
 		local delta = UserInputService:GetMouseDelta()
-		-- Pro Setting: Invert Y-Axis pitch compensation
+		-- WHY: Roblox BaseCamera applies -0.00672 rad/px on mouse Y; +2x cancels and genuinely inverts Y
 		if InvertYEnabled and math.abs(delta.Y) > 0.01 then
-			local invertRad = delta.Y * 0.0052 * UserInputService.MouseDeltaSensitivity
+			local invertRad = delta.Y * 0.01344 * UserInputService.MouseDeltaSensitivity
 			cam.CFrame = cam.CFrame * CFrame.Angles(invertRad, 0, 0)
 		end
 
@@ -562,13 +563,12 @@ function ViewmodelController.Start()
 		local deltaYaw = curSpringPos.Y - PrevCamRecoilPos.Y
 		PrevCamRecoilPos = curSpringPos
 
-		local prevRoll = CamRollCurrent
+		-- WHY: Roblox BaseCamera resets roll to 0 each frame; apply absolute CamRollCurrent instead of delta
 		local targetRoll = if ViewmodelController.IsThirdPerson() then 0 else PendingCameraRollRad
 		CamRollCurrent += (targetRoll - CamRollCurrent) * math.min(1, dt * 14)
-		local deltaRoll = CamRollCurrent - prevRoll
 
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(CamRollCurrent) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, CamRollCurrent)
 		end
 	end)
 

@@ -180,8 +180,11 @@ local function resetArenaProps(arena: WorldBuilder.ArenaRef)
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	-- WHY: RoundEnd (2.5s) < RespawnTime (5s); reload dead ragdoll before Round 2+ teleport
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -191,9 +194,11 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
+		hum.JumpPower = GameConfig.jumpPower
 	end
 	char:PivotTo(cf)
 	CombatService.ResetLoadoutAmmo(player)
@@ -491,6 +496,10 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			setBarriers(arena, false)
 			match.phase = "Combat"
 			match.roundActive = true
+			-- WHY: Refill magazines cleanly on Combat start so Countdown shots never desync client/server ammo
+			for _, p in allParticipants(match) do
+				CombatService.ResetMagazinesKeepSlot(p)
+			end
 			if match.duelBot ~= nil then
 				startSmartDuelBot(match, arena, match.duelBot, activeBotDiff, activeBotArch)
 			end
@@ -770,7 +779,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
+				p:SetAttribute("ActiveMatchMaxHp", nil)
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				p:SetAttribute("ActiveMatchMaxHp", nil)
 				MonetizationService.SyncVipAura(p)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",

@@ -971,6 +971,32 @@ function HUDController.Start()
 		end
 	end
 
+	local function bindModalCursorUnlock(frame: Frame, modalId: string)
+		-- WHY: GuiButton.Modal = true releases LockFirstPerson cursor while modal is visible
+		local unlock = Instance.new("TextButton")
+		unlock.Name = "ModalCursorUnlock"
+		unlock.Size = UDim2.fromScale(1, 1)
+		unlock.BackgroundTransparency = 1
+		unlock.Text = ""
+		unlock.AutoButtonColor = false
+		unlock.Modal = true
+		unlock.ZIndex = 0
+		unlock.Parent = frame
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			WeaponController.SetModalActive(modalId, frame.Visible)
+		end)
+	end
+
+	local freeCursorUnlock = Instance.new("TextButton")
+	freeCursorUnlock.Name = "FreeCursorUnlock"
+	freeCursorUnlock.Size = UDim2.fromOffset(1, 1)
+	freeCursorUnlock.BackgroundTransparency = 1
+	freeCursorUnlock.Text = ""
+	freeCursorUnlock.AutoButtonColor = false
+	freeCursorUnlock.Modal = true
+	freeCursorUnlock.Visible = false
+	freeCursorUnlock.Parent = gui
+
 	-- 7. 8-Tab Armory / Skins / Wraps / Charms+Emotes / Shop / Season Pass / Tasks / Career Modal (Key B)
 	local shopModal = Instance.new("Frame")
 	shopModal.Name = "ArmoryModal"
@@ -984,6 +1010,7 @@ function HUDController.Start()
 	addSizeBounds(shopModal, 340, 260, 880, 580)
 	addCornerAndStroke(shopModal, 12, THEME.accent)
 	shopModal.Parent = gui
+	bindModalCursorUnlock(shopModal, "ArmoryModal")
 
 	local shopTitle = Instance.new("TextLabel")
 	shopTitle.Size = UDim2.fromScale(0.82, 0.085)
@@ -1723,6 +1750,7 @@ function HUDController.Start()
 	addSizeBounds(setModal, 320, 360, 520, 540)
 	addCornerAndStroke(setModal, 12, THEME.border)
 	setModal.Parent = gui
+	bindModalCursorUnlock(setModal, "SettingsModal")
 
 	local setTitle = Instance.new("TextLabel")
 	setTitle.Size = UDim2.fromScale(0.80, 0.085)
@@ -1841,6 +1869,7 @@ function HUDController.Start()
 	addSizeBounds(psModal, 320, 340, 520, 520)
 	addCornerAndStroke(psModal, 12, THEME.gold)
 	psModal.Parent = gui
+	bindModalCursorUnlock(psModal, "PrivateServerModal")
 
 	local psTitle = Instance.new("TextLabel")
 	psTitle.Size = UDim2.fromScale(0.80, 0.09)
@@ -2005,6 +2034,7 @@ function HUDController.Start()
 	addSizeBounds(voteModal, 340, 120, 820, 190)
 	addCornerAndStroke(voteModal, 12, THEME.accent)
 	voteModal.Parent = gui
+	bindModalCursorUnlock(voteModal, "MapVoteModal")
 
 	local voteHeader = Instance.new("TextLabel")
 	voteHeader.Size = UDim2.fromScale(1, 0.24)
@@ -2065,6 +2095,7 @@ function HUDController.Start()
 	addSizeBounds(banModal, 340, 240, 780, 440)
 	addCornerAndStroke(banModal, 12, THEME.coral)
 	banModal.Parent = gui
+	bindModalCursorUnlock(banModal, "RankedBanModal")
 
 	local banTitle = Instance.new("TextLabel")
 	banTitle.Size = UDim2.fromScale(1, 0.14)
@@ -2330,12 +2361,18 @@ function HUDController.Start()
 		elseif KeybindController.Matches("Scoreboard", input.KeyCode) then
 			rebuildScoreboard()
 			tabModal.Visible = true
+		elseif input.KeyCode == Enum.KeyCode.LeftAlt then
+			freeCursorUnlock.Visible = true
+			WeaponController.SetModalActive("FreeCursor", true)
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
 		if KeybindController.Matches("Scoreboard", input.KeyCode) then
 			tabModal.Visible = false
+		elseif input.KeyCode == Enum.KeyCode.LeftAlt then
+			freeCursorUnlock.Visible = false
+			WeaponController.SetModalActive("FreeCursor", false)
 		end
 	end)
 

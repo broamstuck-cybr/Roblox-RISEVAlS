@@ -13,6 +13,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local KeybindController = require(script.Parent.Parent.KeybindController)
 local ViewmodelController = require(script.Parent.Parent.ViewmodelController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 local ProSettingsUI = {}
 
@@ -150,6 +151,19 @@ function ProSettingsUI.Start()
 	sz.Parent = modal
 	styleBox(modal, 12, THEME.accent)
 	modal.Parent = gui
+
+	local modalUnlock = Instance.new("TextButton")
+	modalUnlock.Name = "ModalCursorUnlock"
+	modalUnlock.Size = UDim2.fromScale(1, 1)
+	modalUnlock.BackgroundTransparency = 1
+	modalUnlock.Text = ""
+	modalUnlock.AutoButtonColor = false
+	modalUnlock.Modal = true
+	modalUnlock.ZIndex = 0
+	modalUnlock.Parent = modal
+	modal:GetPropertyChangedSignal("Visible"):Connect(function()
+		WeaponController.SetModalActive("ProSettingsModal", modal.Visible)
+	end)
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Size = UDim2.fromScale(0.76, 0.085)

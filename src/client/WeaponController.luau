@@ -36,6 +36,8 @@ local WeaponController = {}
 local LocalPlayer = Players.LocalPlayer
 local Profile: ProfileLike? = nil
 local ActiveSlot: WeaponConfig.WeaponSlot = "Primary"
+local PreviousSlot: WeaponConfig.WeaponSlot = "Secondary"
+local LastEquippedVisualId = ""
 local ForcedWeaponId: string? = nil
 local OverrideLoadout: WeaponConfig.Loadout? = nil
 local TrialLoadout: WeaponConfig.Loadout? = nil
@@ -69,6 +71,8 @@ local OverheatedUntil = 0
 local CurrentMatchPhase = "Lobby"
 local InTrainingZone = false
 local InTowerRun = false
+local InTournament = false
+local OpenModals: { [string]: boolean } = {}
 local AbilityReadyAt: { [string]: number } = {}
 local AimQueryParams = RaycastParams.new()
 AimQueryParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -99,6 +103,50 @@ local function isCombatContextAllowed(): boolean
 		or CurrentMatchPhase == "Countdown"
 		or InTrainingZone
 		or InTowerRun
+		or InTournament
+end
+
+local function hasActiveAbility(def: WeaponConfig.WeaponDef): boolean
+	if def.ability == "None" or def.ability == "Scope" then
+		return false
+	end
+	if
+		def.ability == "BladeSwitch"
+		or def.ability == "FrontShield"
+		or def.ability == "Airblast"
+		or def.ability == "FanShot"
+		or def.ability == "RemoteSatchel"
+	then
+		return true
+	end
+	return def.slot == "Melee" or def.slot == "Utility"
+end
+
+function WeaponController.IsModalOpen(): boolean
+	return next(OpenModals) ~= nil
+end
+
+function WeaponController.SetModalActive(modalId: string, active: boolean)
+	if active then
+		OpenModals[modalId] = true
+		FiringHeld = false
+		CookStartedAt = nil
+		BowChargeStart = nil
+		SpinupStart = nil
+		RmbSpinupHeld = false
+		MedkitHoldStart = nil
+		if IsAds then
+			IsAds = false
+			MovementController.SetAds(false)
+			ViewmodelController.SetAds(false)
+			local baseSens = if Profile ~= nil then Profile.settings.sensitivity else GameConfig.defaultSettings.sensitivity
+			UserInputService.MouseDeltaSensitivity = baseSens
+		end
+		VFXController.UpdateThrowArc(false)
+		MovementController.SetActionSpeedScale(1.0)
+	else
+		OpenModals[modalId] = nil
+	end
 end
 
 local function lowerAegisShield()
@@ -237,6 +285,7 @@ local function refreshEquippedVisuals()
 	if def == nil then
 		return
 	end
+	LastEquippedVisualId = def.id
 	local skin = if Profile ~= nil then Profile.equippedSkin else "default_sport"
 	local wrap = if Profile ~= nil then Profile.equippedWrap else "none"
 	local charm = if Profile ~= nil then Profile.equippedCharm else "none"
@@ -317,6 +366,7 @@ function WeaponController.ResetAmmo()
 end
 
 function WeaponController.SyncProfile(newProfile: ProfileLike)
+	local hadProfile = Profile ~= nil
 	local prevSkin = if Profile ~= nil then Profile.equippedSkin else ""
 	local prevWrap = if Profile ~= nil then Profile.equippedWrap else ""
 	local prevCharm = if Profile ~= nil then Profile.equippedCharm else ""
@@ -341,14 +391,17 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	KeybindController.SyncFromSettings(newProfile.settings.keybinds)
 	applyAimSensitivity()
 
-	if
+	local curDef = WeaponController.GetEquippedDef()
+	local curWid = if curDef ~= nil then curDef.id else ""
+	-- WHY: First boot or weapon swap must call Equip via refreshEquippedVisuals; ApplyCosmetics alone skips when CurrentModel is nil
+	if not hadProfile or curWid ~= LastEquippedVisualId then
+		refreshEquippedVisuals()
+	elseif
 		prevSkin ~= newProfile.equippedSkin
 		or prevWrap ~= newProfile.equippedWrap
 		or prevCharm ~= newProfile.equippedCharm
 	then
 		ViewmodelController.ApplyCosmetics(newProfile.equippedSkin, newProfile.equippedWrap, newProfile.equippedCharm)
-	else
-		refreshEquippedVisuals()
 	end
 	notifyChanged()
 end
@@ -358,6 +411,7 @@ function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
 		return
 	end
 	lowerAegisShield()
+	PreviousSlot = ActiveSlot
 	ActiveSlot = slot
 	IsAds = false
 	ReloadingUntil = 0
@@ -388,6 +442,17 @@ function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
 	Remotes.Get("EquipSlot"):FireServer(slot)
 	refreshEquippedVisuals()
 	notifyChanged()
+end
+
+function WeaponController.QuickSwap()
+	if ForcedWeaponId ~= nil or not isLocalAlive() then
+		return
+	end
+	local target: WeaponConfig.WeaponSlot = if PreviousSlot ~= ActiveSlot
+		then PreviousSlot
+		elseif ActiveSlot == "Primary" then "Secondary"
+		else "Primary"
+	WeaponController.EquipSlot(target)
 end
 
 function WeaponController.Reload()
@@ -958,7 +1023,7 @@ function WeaponController.Start()
 	Started = true
 
 	WeaponController.ResetAmmo()
-	Remotes.Get("DeviceReport"):FireServer(if IsMobile then "Mobile" else "PC")
+	refreshEquippedVisuals()
 
 	LocalPlayer.CharacterAdded:Connect(function()
 		ReloadToken += 1
@@ -997,12 +1062,20 @@ function WeaponController.Start()
 		end
 	end)
 
-	Remotes.Get("TowerStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+	Remotes.Get("TowerUpdate").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
 		end
 		local st = raw :: { [string]: unknown }
 		InTowerRun = st.active == true
+	end)
+
+	Remotes.Get("TournamentUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		InTournament = st.inTournament == true and st.phase == "Running"
 	end)
 
 	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
@@ -1072,8 +1145,14 @@ function WeaponController.Start()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if WeaponController.IsModalOpen() then
+				return
+			end
 			WeaponController.SetFireHeld(true)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			if WeaponController.IsModalOpen() then
+				return
+			end
 			local def = WeaponController.GetEquippedDef()
 			if def ~= nil and (def.fireMode == "SpinupAuto" or def.ability == "FrontShield") then
 				WeaponController.ToggleAds(true)
@@ -1116,7 +1195,12 @@ function WeaponController.Start()
 		elseif KeybindController.Matches("QuickUtility", input.KeyCode) then
 			WeaponController.QuickUseUtility()
 		elseif KeybindController.Matches("Ability", input.KeyCode) then
-			WeaponController.UseAbility()
+			local def = WeaponController.GetEquippedDef()
+			if def ~= nil and hasActiveAbility(def) then
+				WeaponController.UseAbility()
+			else
+				WeaponController.QuickSwap()
+			end
 		elseif KeybindController.Matches("Inspect", input.KeyCode) then
 			ViewmodelController.TriggerInspect()
 		elseif KeybindController.Matches("Emote", input.KeyCode) then
@@ -1129,10 +1213,10 @@ function WeaponController.Start()
 		end
 	end)
 
-	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly, guarded on alive/forced/reload)
+	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly, guarded on alive/forced/modal)
 	local wheelSlots: { WeaponConfig.WeaponSlot } = { "Primary", "Secondary", "Melee", "Utility" }
 	UserInputService.InputChanged:Connect(function(input: InputObject, gp: boolean)
-		if gp or KeybindController.IsCapturing() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+		if gp or KeybindController.IsCapturing() or WeaponController.IsModalOpen() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
 			return
 		end
 		if ForcedWeaponId ~= nil or not isLocalAlive() then
@@ -1325,8 +1409,15 @@ function WeaponController.Start()
 		end
 
 		local autoShootToggle = if Profile ~= nil then (Profile.settings.mobileAutoShoot ~= false) else true
-		if FiringHeld then
-			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
+		if FiringHeld and not WeaponController.IsModalOpen() then
+			if
+				def.fireMode == "Auto"
+				or def.fireMode == "Burst"
+				or def.fireMode == "Beam"
+				or def.fireMode == "Stream"
+				or def.fireMode == "Projectile"
+				or def.fireMode == "PlasmaSplash"
+			then
 				WeaponController.FireOnce(0, 1.0)
 			elseif def.fireMode == "SpinupAuto" and SpinupStart ~= nil then
 				if (now - SpinupStart) >= def.windupTime then

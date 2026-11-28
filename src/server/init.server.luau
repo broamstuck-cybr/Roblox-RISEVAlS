@@ -81,18 +81,43 @@ TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldD
 ShopService.Start()
 
 local CharacterConns: { [Player]: RBXScriptConnection? } = {}
+local ClientReadySynced: { [Player]: boolean } = {}
 
 local function setupCharacter(player: Player, char: Model)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum ~= nil and hum:IsA("Humanoid") then
-		hum.MaxHealth = GameConfig.maxHp
-		hum.Health = GameConfig.maxHp
+		local matchHpAttr = player:GetAttribute("ActiveMatchMaxHp")
+		local targetHp = if typeof(matchHpAttr) == "number" and matchHpAttr > 0 then matchHpAttr else GameConfig.maxHp
+		hum.UseJumpPower = true
+		hum.MaxHealth = targetHp
+		hum.Health = targetHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
 		hum.JumpPower = GameConfig.jumpPower
 	end
 	PrivateServerService.ApplyToCharacter(char)
 	CombatService.ResetLoadoutAmmo(player)
 end
+
+local function syncInitialStateToClient(player: Player)
+	if DataService.Get(player) == nil then
+		return
+	end
+	DataService.Sync(player)
+	EventDirectorService.SyncToPlayer(player)
+	PrivateServerService.SyncToPlayer(player)
+	ClanService.SyncToPlayer(player)
+	PartyService.SyncToPlayer(player)
+	ReplicationService.SyncAllToPlayer(player)
+end
+
+-- WHY: Client fires DeviceReport after all 13 controllers connect remotes; re-sync prevents fast-boot missed packets
+Remotes.Get("DeviceReport").OnServerEvent:Connect(function(player: Player)
+	if ClientReadySynced[player] then
+		return
+	end
+	ClientReadySynced[player] = true
+	syncInitialStateToClient(player)
+end)
 
 local function onPlayerAdded(player: Player)
 	DataService.LoadAsync(player)
@@ -121,6 +146,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		existingConn:Disconnect()
 		CharacterConns[player] = nil
 	end
+	ClientReadySynced[player] = nil
 	DataService.ReleaseAsync(player)
 end)
 

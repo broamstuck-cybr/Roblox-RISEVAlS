@@ -279,7 +279,8 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 	end
 
 	States[player] = {
-		equippedSlot = "Primary",
+		-- WHY: Preserve active slot across respawns/round resets so client ActiveSlot never desyncs from server
+		equippedSlot = if existing ~= nil then existing.equippedSlot else "Primary",
 		forcedWeaponId = if existing ~= nil then existing.forcedWeaponId else nil,
 		overrideLoadout = if existing ~= nil then existing.overrideLoadout else nil,
 		trialLoadout = if existing ~= nil then existing.trialLoadout else nil,
@@ -312,6 +313,24 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 	}
 	local eq = CombatService.GetEquippedWeapon(player)
 	ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, if existing ~= nil then (existing.overrideLoadout or existing.trialLoadout) else nil)
+end
+
+function CombatService.ResetMagazinesKeepSlot(player: Player)
+	local st = States[player]
+	if st == nil then
+		CombatService.ResetLoadoutAmmo(player)
+		return
+	end
+	for _, w in WeaponConfig.ListAll() do
+		st.ammo[w.id] = { mag = w.magSize, reserve = w.reserveAmmo }
+	end
+	st.reloadingUntil = 0
+	st.reloadToken += 1
+	st.burstRemaining = 0
+	st.energyHeat = 0
+	st.energyHeatUpdatedAt = os.clock()
+	st.overheatedUntil = 0
+	st.shieldRaised = false
 end
 
 local function getActiveLoadout(player: Player, st: PlayerCombatState): WeaponConfig.Loadout
@@ -648,9 +667,33 @@ local function applyDamageToModel(
 		elseif targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
 			DataService.AddTaskProgress(attacker, "RangeBots", 1)
 			DataService.AddTaskProgress(attacker, "RangeVisit", 1)
+			-- WHY: Dead Roblox Humanoids ignore Health assignment; replace Humanoid cleanly after 2s fade
+			local savedPartState: { { part: BasePart, trans: number, query: boolean } } = {}
+			for _, desc in targetModel:GetDescendants() do
+				if desc:IsA("BasePart") then
+					table.insert(savedPartState, { part = desc, trans = desc.Transparency, query = desc.CanQuery })
+					desc.Transparency = math.min(1, desc.Transparency + 0.78)
+					desc.CanQuery = false
+				end
+			end
 			task.delay(2.0, function()
-				if targetModel.Parent ~= nil and hum.Parent ~= nil then
-					hum.Health = GameConfig.maxHp
+				if targetModel.Parent == nil then
+					return
+				end
+				if hum.Parent ~= nil then
+					hum:Destroy()
+				end
+				local freshHum = Instance.new("Humanoid")
+				freshHum.MaxHealth = GameConfig.maxHp
+				freshHum.Health = GameConfig.maxHp
+				freshHum.BreakJointsOnDeath = false
+				freshHum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+				freshHum.Parent = targetModel
+				for _, rec in savedPartState do
+					if rec.part.Parent ~= nil then
+						rec.part.Transparency = rec.trans
+						rec.part.CanQuery = rec.query
+					end
 				end
 			end)
 		end
@@ -834,11 +877,13 @@ local function spawnSolarZoneAt(owner: Player, detPos: Vector3, weapon: WeaponCo
 				applyDamageToModel(owner, tc, weapon.splashDamage, false, false, weapon, hrp.Position, nil)
 			end
 		end
-		for _, botInst in CollectionService:GetTagged("TowerBot") do
-			if botInst:IsA("Model") then
-				local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-				if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
-					applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+		for _, tagName in { "TowerBot", "PracticeBot" } do
+			for _, botInst in CollectionService:GetTagged(tagName) do
+				if botInst:IsA("Model") then
+					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
+						applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+					end
 				end
 			end
 		end
@@ -1321,14 +1366,16 @@ local function handleFire(player: Player, rawPayload: unknown)
 	end
 
 	local unitDir = direction.Unit
-	local lookDot = unitDir:Dot(head.CFrame.LookVector)
-	if not CombatMath.ValidateLookAlignment(lookDot, GameConfig.maxLookAngleDot) then
-		local horizHead = Vector3.new(head.CFrame.LookVector.X, 0, head.CFrame.LookVector.Z)
-		local horizShot = Vector3.new(unitDir.X, 0, unitDir.Z)
-		if horizHead.Magnitude > 0.01 and horizShot.Magnitude > 0.01 then
-			if not CombatMath.ValidateLookAlignment(horizHead.Unit:Dot(horizShot.Unit), GameConfig.maxLookAngleDot) then
-				return
-			end
+	-- WHY: Clamp origin against solid walls from head->origin instead of head-look dot check (fixes 3P strafe & 1P flick false drops)
+	local headToOrigin = origin - head.Position
+	if headToOrigin.Magnitude > 0.35 then
+		local clipParams = RaycastParams.new()
+		clipParams.FilterType = Enum.RaycastFilterType.Exclude
+		clipParams.FilterDescendantsInstances = { char }
+		clipParams.IgnoreWater = true
+		local wallHit = Workspace:Raycast(head.Position, headToOrigin, clipParams)
+		if wallHit ~= nil then
+			origin = head.Position + headToOrigin.Unit * math.max(0.05, wallHit.Distance - 0.15)
 		end
 	end
 
@@ -1558,12 +1605,14 @@ local function handleReload(player: Player)
 		return
 	end
 	local dur = if ammoBox.mag == 0 then weapon.emptyReloadTime else weapon.reloadTime
-	st.reloadingUntil = now + dur
+	-- WHY: 80ms server latency grace ensures the first shot right after client reload never drops
+	local serverDur = math.max(0.05, dur - 0.08)
+	st.reloadingUntil = now + serverDur
 	st.reloadToken += 1
 	local myToken = st.reloadToken
 	local wid = weapon.id
 	local magSize = weapon.magSize
-	task.delay(dur, function()
+	task.delay(serverDur, function()
 		local cur = States[player]
 		if cur == nil or cur.reloadToken ~= myToken then
 			return
@@ -2143,11 +2192,13 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 					end
 				end
 			end
-			for _, botInst in CollectionService:GetTagged("TowerBot") do
-				if botInst:IsA("Model") then
-					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
-						applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+			for _, tagName in { "TowerBot", "PracticeBot" } do
+				for _, botInst in CollectionService:GetTagged(tagName) do
+					if botInst:IsA("Model") then
+						local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+						if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
+							applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+						end
 					end
 				end
 			end
@@ -2186,7 +2237,7 @@ function CombatService.Start()
 			local swapDelay = if eq ~= nil
 				then (if eq.id == "volt_19" or eq.ability == "Backstab" then 0.18 else math.min(0.42, eq.equipCooldown * 0.42))
 				else 0.18
-			st.equipReadyAt = st.lastSlotSwitchAt + swapDelay
+			st.equipReadyAt = st.lastSlotSwitchAt + math.max(0, swapDelay - 0.08)
 			ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, getActiveLoadout(player, st))
 		end
 	end)
@@ -2227,15 +2278,21 @@ function CombatService.Start()
 							end
 						end
 						if not detonated then
-							for _, botInst in CollectionService:GetTagged("TowerBot") do
-								if botInst:IsA("Model") then
-									local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-									if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 9.2 then
-										m.part:Destroy()
-										table.remove(ActiveTripmines, i)
-										applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, launchVel, m.weapon, true)
-										break
+							for _, tagName in { "TowerBot", "PracticeBot" } do
+								for _, botInst in CollectionService:GetTagged(tagName) do
+									if botInst:IsA("Model") then
+										local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+										if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 9.2 then
+											m.part:Destroy()
+											table.remove(ActiveTripmines, i)
+											applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, launchVel, m.weapon, true)
+											detonated = true
+											break
+										end
 									end
+								end
+								if detonated then
+									break
 								end
 							end
 						end
@@ -2284,13 +2341,15 @@ function CombatService.Start()
 							end
 						end
 					end
-					for _, botInst in CollectionService:GetTagged("TowerBot") do
-						if botInst:IsA("Model") then
-							local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-							if bRoot ~= nil and bRoot:IsA("BasePart") then
-								local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
-								if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
-									applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+					for _, tagName in { "TowerBot", "PracticeBot" } do
+						for _, botInst in CollectionService:GetTagged(tagName) do
+							if botInst:IsA("Model") then
+								local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+								if bRoot ~= nil and bRoot:IsA("BasePart") then
+									local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
+									if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
+										applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+									end
 								end
 							end
 						end

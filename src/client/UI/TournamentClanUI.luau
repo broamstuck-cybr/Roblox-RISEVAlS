@@ -13,6 +13,7 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local KeybindController = require(script.Parent.Parent.KeybindController)
 local ReplayController = require(script.Parent.Parent.ReplayController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 type BracketMatchRow = {
 	roundIndex: number,
@@ -195,6 +196,19 @@ function TournamentClanUI.Start()
 	sz.Parent = modal
 	styleBox(modal, 12, THEME.violet)
 	modal.Parent = gui
+
+	local modalUnlock = Instance.new("TextButton")
+	modalUnlock.Name = "ModalCursorUnlock"
+	modalUnlock.Size = UDim2.fromScale(1, 1)
+	modalUnlock.BackgroundTransparency = 1
+	modalUnlock.Text = ""
+	modalUnlock.AutoButtonColor = false
+	modalUnlock.Modal = true
+	modalUnlock.ZIndex = 0
+	modalUnlock.Parent = modal
+	modal:GetPropertyChangedSignal("Visible"):Connect(function()
+		WeaponController.SetModalActive("TournamentClanModal", modal.Visible)
+	end)
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Size = UDim2.fromScale(0.80, 0.085)

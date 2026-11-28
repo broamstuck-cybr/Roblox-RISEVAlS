@@ -6,53 +6,34 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
 type Snapshot = {
 	time: number,
-	parts: { [BasePart]: CFrame },
+	hrpCf: CFrame,
 }
 
 local RollbackService = {}
 local History: { [Player]: { Snapshot } } = {}
+local RewindRayParams = RaycastParams.new()
+RewindRayParams.FilterType = Enum.RaycastFilterType.Exclude
+RewindRayParams.IgnoreWater = true
 local SampleAccum = 0
 local Started = false
 
-local TRACKED_PART_NAMES: { string } = {
-	"Head",
-	"Torso",
-	"UpperTorso",
-	"LowerTorso",
-	"HumanoidRootPart",
-	"Left Arm",
-	"Right Arm",
-	"LeftUpperArm",
-	"RightUpperArm",
-	"Left Leg",
-	"Right Leg",
-	"LeftUpperLeg",
-	"RightUpperLeg",
-}
-
 local function sampleAll(now: number)
 	local cutoff = now - GameConfig.historyWindowSec
-	for _, player in ipairs(Players:GetPlayers()) do
+	for _, player in Players:GetPlayers() do
 		local char = player.Character
-		if char then
-			local parts: { [BasePart]: CFrame } = {}
-			for _, partName in ipairs(TRACKED_PART_NAMES) do
-				local p = char:FindFirstChild(partName)
-				if p and p:IsA("BasePart") then
-					parts[p] = p.CFrame
-				end
-			end
+		local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+		if char ~= nil and hrp ~= nil and hrp:IsA("BasePart") then
 			local list = History[player]
-			if not list then
+			if list == nil then
 				list = {}
 				History[player] = list
 			end
-			table.insert(list, { time = now, parts = parts })
+			table.insert(list, { time = now, hrpCf = hrp.CFrame })
 			while #list > 2 and list[1].time < cutoff do
 				table.remove(list, 1)
 			end
@@ -84,16 +65,16 @@ function RollbackService.Start()
 	end)
 end
 
-local function computeInterpolatedCFrames(player: Player, targetTime: number): { [BasePart]: CFrame }?
+local function computeInterpolatedRootCFrame(player: Player, targetTime: number): CFrame?
 	local list = History[player]
-	if not list or #list == 0 then
+	if list == nil or #list == 0 then
 		return nil
 	end
 	if #list == 1 or targetTime <= list[1].time then
-		return list[1].parts
+		return list[1].hrpCf
 	end
 	if targetTime >= list[#list].time then
-		return list[#list].parts
+		return list[#list].hrpCf
 	end
 
 	local prevSnap = list[1]
@@ -108,16 +89,7 @@ local function computeInterpolatedCFrames(player: Player, targetTime: number): {
 
 	local span = math.max(0.0001, nextSnap.time - prevSnap.time)
 	local alpha = math.clamp((targetTime - prevSnap.time) / span, 0, 1)
-	local blended: { [BasePart]: CFrame } = {}
-	for bp, prevCf in pairs(prevSnap.parts) do
-		local nextCf = nextSnap.parts[bp]
-		if nextCf then
-			blended[bp] = prevCf:Lerp(nextCf, alpha)
-		else
-			blended[bp] = prevCf
-		end
-	end
-	return blended
+	return prevSnap.hrpCf:Lerp(nextSnap.hrpCf, alpha)
 end
 
 -- Server-authoritative raycast against lag-compensated interpolated hitboxes (strictly clamped <= 250ms)
@@ -132,34 +104,32 @@ function RollbackService.RaycastRewound(
 	local rewindSec = CombatMath.ClampLagRewind(clientTimestamp, now, GameConfig.maxLagRewindSec)
 	local targetTime = now - rewindSec
 
-	local saved: { [BasePart]: CFrame } = {}
+	-- WHY: Pivot whole character model rigidly via HRP delta so Motor6D limbs stay aligned with zero physics jitter
+	local saved: { { char: Model, pivot: CFrame } } = {}
 	if rewindSec > 0.012 then
-		for _, p in ipairs(Players:GetPlayers()) do
+		for _, p in Players:GetPlayers() do
 			if p ~= shooter then
-				local hist = computeInterpolatedCFrames(p, targetTime)
-				if hist then
-					for bp, cf in pairs(hist) do
-						if bp.Parent then
-							saved[bp] = bp.CFrame
-							bp.CFrame = cf
-						end
+				local char = p.Character
+				local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+				if char ~= nil and hrp ~= nil and hrp:IsA("BasePart") then
+					local histCf = computeInterpolatedRootCFrame(p, targetTime)
+					if histCf ~= nil then
+						local livePivot = char:GetPivot()
+						local delta = histCf * hrp.CFrame:Inverse()
+						table.insert(saved, { char = char, pivot = livePivot })
+						char:PivotTo(delta * livePivot)
 					end
 				end
 			end
 		end
 	end
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = excludeInstances
-	params.IgnoreWater = true
+	RewindRayParams.FilterDescendantsInstances = excludeInstances
+	local result = Workspace:Raycast(origin, direction, RewindRayParams)
 
-	local result = Workspace:Raycast(origin, direction, params)
-
-	-- Restore live positions synchronously in the same frame so physics never diverges
-	for bp, liveCf in pairs(saved) do
-		if bp.Parent then
-			bp.CFrame = liveCf
+	for _, rec in saved do
+		if rec.char.Parent ~= nil then
+			rec.char:PivotTo(rec.pivot)
 		end
 	end
 

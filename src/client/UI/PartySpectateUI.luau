@@ -10,6 +10,7 @@ local Localization = require(Shared:WaitForChild("Localization"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SpectateController = require(script.Parent.Parent.SpectateController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 type PartyMemberRow = {
 	userId: number,
@@ -141,6 +142,22 @@ function PartySpectateUI.Start()
 	styleBox(partyModal, 12, THEME.accent)
 	partyModal.Parent = gui
 
+	local function bindModalUnlock(frame: Frame, modalId: string)
+		local unlock = Instance.new("TextButton")
+		unlock.Name = "ModalCursorUnlock"
+		unlock.Size = UDim2.fromScale(1, 1)
+		unlock.BackgroundTransparency = 1
+		unlock.Text = ""
+		unlock.AutoButtonColor = false
+		unlock.Modal = true
+		unlock.ZIndex = 0
+		unlock.Parent = frame
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			WeaponController.SetModalActive(modalId, frame.Visible)
+		end)
+	end
+	bindModalUnlock(partyModal, "PartyModal")
+
 	local partyTitle = Instance.new("TextLabel")
 	partyTitle.Size = UDim2.fromScale(0.80, 0.10)
 	partyTitle.Position = UDim2.fromScale(0.04, 0.02)
@@ -236,6 +253,7 @@ function PartySpectateUI.Start()
 	rSz.Parent = rematchCard
 	styleBox(rematchCard, 10, THEME.gold)
 	rematchCard.Parent = gui
+	bindModalUnlock(rematchCard, "RematchBanner")
 
 	local rematchLbl = Instance.new("TextLabel")
 	rematchLbl.Size = UDim2.fromScale(0.54, 1)
@@ -274,6 +292,7 @@ function PartySpectateUI.Start()
 	sSz.Parent = specBar
 	styleBox(specBar, 10, THEME.accent)
 	specBar.Parent = gui
+	bindModalUnlock(specBar, "SpectateBar")
 
 	local specPrevBtn = makeBtn(specBar, Localization.T(Lang, "spectate_prev"), UDim2.fromScale(0.16, 0.72), UDim2.fromScale(0.02, 0.14), THEME.surface, THEME.fg, THEME.border)
 	local specNameLbl = Instance.new("TextLabel")

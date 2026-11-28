@@ -126,6 +126,7 @@ function WorldBuilder.BuildPracticeBot(parent: Instance, spawnCf: CFrame, name: 
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = GameConfig.maxHp
 	hum.Health = GameConfig.maxHp
+	hum.BreakJointsOnDeath = false
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.Parent = bot
 
@@ -233,6 +234,7 @@ function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name:
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = GameConfig.maxHp
 	hum.Health = GameConfig.maxHp
+	hum.BreakJointsOnDeath = false
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.Parent = bot
 
@@ -242,6 +244,8 @@ function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name:
 	bot:SetAttribute("IsPracticeBot", true)
 	bot:SetAttribute("IsDuelBot", true)
 	bot:SetAttribute("HomeCFrame", spawnCf)
+	-- WHY: Tagging PracticeBot enables AoE explosions, Red Enemy Highlights & Aim Assist on 1v1 Duel/Tournament bots
+	CollectionService:AddTag(bot, "PracticeBot")
 	bot.Parent = parent
 	return bot
 end

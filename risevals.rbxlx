@@ -113,54 +113,54 @@ local PRESETS: { [SoundCategory]: SoundPreset } = {
 	Burst = { id = "rbxassetid://9125402735", volume = 0.38, basePitch = 1.22, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.0 },
 	Shotgun = { id = "rbxassetid://9125402735", volume = 0.58, basePitch = 0.72, minJitter = 0.93, maxJitter = 1.06, lifetimeSec = 1.4 },
 	Sniper = { id = "rbxassetid://9125402735", volume = 0.65, basePitch = 0.64, minJitter = 0.94, maxJitter = 1.05, lifetimeSec = 1.8 },
-	Bow = { id = "rbxassetid://9114488653", volume = 0.48, basePitch = 0.88, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	Crossbow = { id = "rbxassetid://9114488653", volume = 0.52, basePitch = 1.12, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	RPG = { id = "rbxassetid://9125402735", volume = 0.68, basePitch = 0.54, minJitter = 0.93, maxJitter = 1.06, lifetimeSec = 1.8 },
+	Bow = { id = "rbxasset://sounds/action_falling.ogg", volume = 0.48, basePitch = 1.65, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.55 },
+	Crossbow = { id = "rbxassetid://9119713951", volume = 0.54, basePitch = 1.35, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
+	RPG = { id = "rbxasset://sounds/impact_explosion_03.mp3", volume = 0.68, basePitch = 0.62, minJitter = 0.93, maxJitter = 1.06, lifetimeSec = 1.8 },
 	Minigun = { id = "rbxassetid://9125402735", volume = 0.34, basePitch = 1.32, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.8 },
 	FlameStream = { id = "rbxassetid://9114127078", volume = 0.36, basePitch = 0.66, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	Airblast = { id = "rbxassetid://9114488653", volume = 0.58, basePitch = 0.58, minJitter = 0.93, maxJitter = 1.06, lifetimeSec = 1.2 },
-	Pistol = { id = "rbxassetid://9114488653", volume = 0.42, basePitch = 1.15, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.0 },
-	SMG = { id = "rbxassetid://9114488653", volume = 0.35, basePitch = 1.38, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
+	Airblast = { id = "rbxasset://sounds/impact_explosion_03.mp3", volume = 0.58, basePitch = 1.35, minJitter = 0.93, maxJitter = 1.06, lifetimeSec = 1.0 },
+	Pistol = { id = "rbxassetid://9125402735", volume = 0.44, basePitch = 1.48, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
+	SMG = { id = "rbxassetid://9125402735", volume = 0.36, basePitch = 1.72, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.8 },
 	Revolver = { id = "rbxassetid://9125402735", volume = 0.56, basePitch = 0.85, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.4 },
 	Beam = { id = "rbxassetid://9114127078", volume = 0.45, basePitch = 0.92, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	MeleeSlash = { id = "rbxassetid://9114488653", volume = 0.48, basePitch = 0.82, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	MeleeDeflect = { id = "rbxassetid://9114127078", volume = 0.62, basePitch = 1.42, minJitter = 0.95, maxJitter = 1.08, lifetimeSec = 1.1 },
-	MeleeDash = { id = "rbxassetid://9114488653", volume = 0.50, basePitch = 0.76, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.0 },
+	MeleeSlash = { id = "rbxasset://sounds/action_falling.ogg", volume = 0.48, basePitch = 1.85, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.45 },
+	MeleeDeflect = { id = "rbxassetid://9119713951", volume = 0.62, basePitch = 1.68, minJitter = 0.95, maxJitter = 1.08, lifetimeSec = 1.1 },
+	MeleeDash = { id = "rbxasset://sounds/action_falling.ogg", volume = 0.50, basePitch = 1.45, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.55 },
 	Backstab = { id = "rbxassetid://9119713951", volume = 0.68, basePitch = 1.18, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 1.3 },
-	ShieldBlock = { id = "rbxassetid://9114127078", volume = 0.55, basePitch = 0.74, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.0 },
+	ShieldBlock = { id = "rbxasset://sounds/action_jump_land.mp3", volume = 0.58, basePitch = 0.78, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.0 },
 	Chainsaw = { id = "rbxassetid://9125402735", volume = 0.46, basePitch = 0.68, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.0 },
-	MaulSlam = { id = "rbxassetid://9125402735", volume = 0.72, basePitch = 0.48, minJitter = 0.93, maxJitter = 1.05, lifetimeSec = 1.6 },
+	MaulSlam = { id = "rbxasset://sounds/impact_explosion_03.mp3", volume = 0.72, basePitch = 0.54, minJitter = 0.93, maxJitter = 1.05, lifetimeSec = 1.6 },
 	TrowelWall = { id = "rbxassetid://9114127078", volume = 0.52, basePitch = 1.04, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	Throw = { id = "rbxassetid://9114488653", volume = 0.40, basePitch = 0.90, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	Explosion = { id = "rbxassetid://9125402735", volume = 0.70, basePitch = 0.55, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.8 },
-	Smoke = { id = "rbxassetid://9114488653", volume = 0.42, basePitch = 0.62, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.4 },
+	Throw = { id = "rbxasset://sounds/action_jump.mp3", volume = 0.42, basePitch = 1.25, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.8 },
+	Explosion = { id = "rbxasset://sounds/impact_explosion_03.mp3", volume = 0.72, basePitch = 0.82, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.8 },
+	Smoke = { id = "rbxasset://sounds/impact_water.mp3", volume = 0.42, basePitch = 0.75, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.2 },
 	SolarPool = { id = "rbxassetid://9114127078", volume = 0.48, basePitch = 0.68, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.4 },
-	Grapple = { id = "rbxassetid://9114127078", volume = 0.52, basePitch = 1.24, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	Flashbang = { id = "rbxassetid://9114127078", volume = 0.60, basePitch = 1.55, minJitter = 0.94, maxJitter = 1.06, lifetimeSec = 1.4 },
-	Freeze = { id = "rbxassetid://9114127078", volume = 0.56, basePitch = 1.32, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.2 },
+	Grapple = { id = "rbxassetid://9119713951", volume = 0.52, basePitch = 1.34, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
+	Flashbang = { id = "rbxassetid://9119713951", volume = 0.60, basePitch = 1.75, minJitter = 0.94, maxJitter = 1.06, lifetimeSec = 1.4 },
+	Freeze = { id = "rbxasset://sounds/impact_water.mp3", volume = 0.56, basePitch = 1.45, minJitter = 0.93, maxJitter = 1.07, lifetimeSec = 1.2 },
 	WarHorn = { id = "rbxassetid://9119713951", volume = 0.68, basePitch = 0.72, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.8 },
 	Medkit = { id = "rbxassetid://9119713951", volume = 0.54, basePitch = 1.26, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 1.3 },
-	Tripmine = { id = "rbxassetid://9114127078", volume = 0.50, basePitch = 1.16, minJitter = 0.94, maxJitter = 1.06, lifetimeSec = 1.1 },
-	Warpstone = { id = "rbxassetid://9114127078", volume = 0.58, basePitch = 1.48, minJitter = 0.94, maxJitter = 1.08, lifetimeSec = 1.2 },
+	Tripmine = { id = "rbxassetid://9119713951", volume = 0.50, basePitch = 1.16, minJitter = 0.94, maxJitter = 1.06, lifetimeSec = 1.1 },
+	Warpstone = { id = "rbxassetid://9119713951", volume = 0.58, basePitch = 1.48, minJitter = 0.94, maxJitter = 1.08, lifetimeSec = 1.2 },
 	ChaosDice = { id = "rbxassetid://9119713951", volume = 0.55, basePitch = 1.34, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.2 },
-	Portal = { id = "rbxassetid://9114127078", volume = 0.52, basePitch = 1.38, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
-	TileBreak = { id = "rbxassetid://9114488653", volume = 0.45, basePitch = 0.72, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	Reload = { id = "rbxassetid://9114488653", volume = 0.34, basePitch = 0.95, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.0 },
-	Equip = { id = "rbxassetid://9114488653", volume = 0.28, basePitch = 1.18, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.8 },
-	Hit = { id = "rbxassetid://9114488653", volume = 0.52, basePitch = 1.05, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	Headshot = { id = "rbxassetid://9114127078", volume = 0.62, basePitch = 1.35, minJitter = 0.94, maxJitter = 1.08, lifetimeSec = 1.1 },
+	Portal = { id = "rbxassetid://9119713951", volume = 0.52, basePitch = 1.38, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 1.1 },
+	TileBreak = { id = "rbxassetid://9125402735", volume = 0.45, basePitch = 0.92, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
+	Reload = { id = "rbxassetid://9119713951", volume = 0.36, basePitch = 0.95, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
+	Equip = { id = "rbxasset://sounds/action_get_up.mp3", volume = 0.30, basePitch = 1.28, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.7 },
+	Hit = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.56, basePitch = 1.35, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 0.5 },
+	Headshot = { id = "rbxassetid://9119713951", volume = 0.66, basePitch = 1.65, minJitter = 0.96, maxJitter = 1.05, lifetimeSec = 0.8 },
 	Elimination = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.02, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 1.5 },
-	Slide = { id = "rbxassetid://9114488653", volume = 0.32, basePitch = 0.66, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.9 },
-	JumpPad = { id = "rbxassetid://9114127078", volume = 0.56, basePitch = 1.28, minJitter = 0.94, maxJitter = 1.08, lifetimeSec = 1.2 },
-	UiClick = { id = "rbxassetid://9114488653", volume = 0.28, basePitch = 1.45, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 0.6 },
+	Slide = { id = "rbxasset://sounds/action_footsteps_plastic.mp3", volume = 0.34, basePitch = 0.72, minJitter = 0.93, maxJitter = 1.08, lifetimeSec = 0.8 },
+	JumpPad = { id = "rbxasset://sounds/action_jump.mp3", volume = 0.56, basePitch = 1.38, minJitter = 0.94, maxJitter = 1.08, lifetimeSec = 1.0 },
+	UiClick = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.30, basePitch = 1.55, minJitter = 0.95, maxJitter = 1.06, lifetimeSec = 0.4 },
 	Purchase = { id = "rbxassetid://9119713951", volume = 0.56, basePitch = 1.14, minJitter = 0.96, maxJitter = 1.05, lifetimeSec = 1.3 },
 	RoundWin = { id = "rbxassetid://9119713951", volume = 0.65, basePitch = 1.00, minJitter = 0.97, maxJitter = 1.04, lifetimeSec = 1.6 },
-	MatchPoint = { id = "rbxassetid://9114127078", volume = 0.65, basePitch = 0.88, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.5 },
+	MatchPoint = { id = "rbxassetid://9125402735", volume = 0.65, basePitch = 0.88, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.5 },
 	RankUp = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.22, minJitter = 0.97, maxJitter = 1.03, lifetimeSec = 1.8 },
 	Emote = { id = "rbxassetid://9119713951", volume = 0.52, basePitch = 1.10, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.4 },
-	BulletWhiz = { id = "rbxassetid://9114488653", volume = 0.36, basePitch = 1.88, minJitter = 0.92, maxJitter = 1.12, lifetimeSec = 0.45 },
-	LowAmmoClick = { id = "rbxassetid://9114488653", volume = 0.34, basePitch = 1.65, minJitter = 0.98, maxJitter = 1.02, lifetimeSec = 0.35 },
-	ShellBounce = { id = "rbxassetid://9114488653", volume = 0.16, basePitch = 2.15, minJitter = 0.90, maxJitter = 1.14, lifetimeSec = 0.35 },
+	BulletWhiz = { id = "rbxasset://sounds/action_falling.ogg", volume = 0.36, basePitch = 2.15, minJitter = 0.92, maxJitter = 1.12, lifetimeSec = 0.35 },
+	LowAmmoClick = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.36, basePitch = 1.85, minJitter = 0.98, maxJitter = 1.02, lifetimeSec = 0.30 },
+	ShellBounce = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.18, basePitch = 2.25, minJitter = 0.90, maxJitter = 1.14, lifetimeSec = 0.30 },
 	KillClassicDing = { id = "rbxassetid://9119713951", volume = 0.72, basePitch = 1.04, minJitter = 0.97, maxJitter = 1.04, lifetimeSec = 1.4 },
 	KillCrystalChime = { id = "rbxassetid://9114127078", volume = 0.68, basePitch = 1.62, minJitter = 0.96, maxJitter = 1.04, lifetimeSec = 1.2 },
 	KillLaserSnap = { id = "rbxassetid://9114127078", volume = 0.64, basePitch = 1.28, minJitter = 0.95, maxJitter = 1.05, lifetimeSec = 1.0 },
@@ -11919,18 +11919,43 @@ TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldD
 ShopService.Start()
 
 local CharacterConns: { [Player]: RBXScriptConnection? } = {}
+local ClientReadySynced: { [Player]: boolean } = {}
 
 local function setupCharacter(player: Player, char: Model)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum ~= nil and hum:IsA("Humanoid") then
-		hum.MaxHealth = GameConfig.maxHp
-		hum.Health = GameConfig.maxHp
+		local matchHpAttr = player:GetAttribute("ActiveMatchMaxHp")
+		local targetHp = if typeof(matchHpAttr) == "number" and matchHpAttr > 0 then matchHpAttr else GameConfig.maxHp
+		hum.UseJumpPower = true
+		hum.MaxHealth = targetHp
+		hum.Health = targetHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
 		hum.JumpPower = GameConfig.jumpPower
 	end
 	PrivateServerService.ApplyToCharacter(char)
 	CombatService.ResetLoadoutAmmo(player)
 end
+
+local function syncInitialStateToClient(player: Player)
+	if DataService.Get(player) == nil then
+		return
+	end
+	DataService.Sync(player)
+	EventDirectorService.SyncToPlayer(player)
+	PrivateServerService.SyncToPlayer(player)
+	ClanService.SyncToPlayer(player)
+	PartyService.SyncToPlayer(player)
+	ReplicationService.SyncAllToPlayer(player)
+end
+
+-- WHY: Client fires DeviceReport after all 13 controllers connect remotes; re-sync prevents fast-boot missed packets
+Remotes.Get("DeviceReport").OnServerEvent:Connect(function(player: Player)
+	if ClientReadySynced[player] then
+		return
+	end
+	ClientReadySynced[player] = true
+	syncInitialStateToClient(player)
+end)
 
 local function onPlayerAdded(player: Player)
 	DataService.LoadAsync(player)
@@ -11959,6 +11984,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		existingConn:Disconnect()
 		CharacterConns[player] = nil
 	end
+	ClientReadySynced[player] = nil
 	DataService.ReleaseAsync(player)
 end)
 
@@ -12336,8 +12362,14 @@ function BotAIService.RunSmartBotAI(
 					local tHum = if tChar ~= nil then tChar:FindFirstChildOfClass("Humanoid") else nil
 					if tChar ~= nil and tHum ~= nil and tHum.Health > 0 then
 						if activeSlot == "Melee" and nearestDist <= 9.5 then
+							local meleeDmg = diff.damagePerHit * 2.2
 							spawnBotTracer(nextPos + Vector3.new(0, 1.5, 0), nearestPos, "Melee")
-							tHum:TakeDamage(diff.damagePerHit * 2.2)
+							tHum:TakeDamage(meleeDmg)
+							Remotes.Get("DamageTaken"):FireClient(nearest, {
+								attackerPos = nextPos,
+								damage = math.max(1, math.floor(meleeDmg + 0.5)),
+								weaponId = "aero_katana",
+							})
 							nextBurstAt = now + 0.65
 						else
 							local muzzle = nextPos + Vector3.new(0, 1.6, 0)
@@ -12358,6 +12390,11 @@ function BotAIService.RunSmartBotAI(
 								spawnBotTracer(muzzle, endPos, activeSlot)
 								if hit ~= nil and hit.Instance:IsDescendantOf(tChar) then
 									tHum:TakeDamage(diff.damagePerHit)
+									Remotes.Get("DamageTaken"):FireClient(nearest, {
+										attackerPos = muzzle,
+										damage = math.max(1, math.floor(diff.damagePerHit + 0.5)),
+										weaponId = if activeSlot == "Secondary" then "volt_19" else "akv_pulse",
+									})
 								end
 
 								if activeSlot == "Primary" then
@@ -12936,7 +12973,8 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 	end
 
 	States[player] = {
-		equippedSlot = "Primary",
+		-- WHY: Preserve active slot across respawns/round resets so client ActiveSlot never desyncs from server
+		equippedSlot = if existing ~= nil then existing.equippedSlot else "Primary",
 		forcedWeaponId = if existing ~= nil then existing.forcedWeaponId else nil,
 		overrideLoadout = if existing ~= nil then existing.overrideLoadout else nil,
 		trialLoadout = if existing ~= nil then existing.trialLoadout else nil,
@@ -12969,6 +13007,24 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 	}
 	local eq = CombatService.GetEquippedWeapon(player)
 	ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, if existing ~= nil then (existing.overrideLoadout or existing.trialLoadout) else nil)
+end
+
+function CombatService.ResetMagazinesKeepSlot(player: Player)
+	local st = States[player]
+	if st == nil then
+		CombatService.ResetLoadoutAmmo(player)
+		return
+	end
+	for _, w in WeaponConfig.ListAll() do
+		st.ammo[w.id] = { mag = w.magSize, reserve = w.reserveAmmo }
+	end
+	st.reloadingUntil = 0
+	st.reloadToken += 1
+	st.burstRemaining = 0
+	st.energyHeat = 0
+	st.energyHeatUpdatedAt = os.clock()
+	st.overheatedUntil = 0
+	st.shieldRaised = false
 end
 
 local function getActiveLoadout(player: Player, st: PlayerCombatState): WeaponConfig.Loadout
@@ -13305,9 +13361,33 @@ local function applyDamageToModel(
 		elseif targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
 			DataService.AddTaskProgress(attacker, "RangeBots", 1)
 			DataService.AddTaskProgress(attacker, "RangeVisit", 1)
+			-- WHY: Dead Roblox Humanoids ignore Health assignment; replace Humanoid cleanly after 2s fade
+			local savedPartState: { { part: BasePart, trans: number, query: boolean } } = {}
+			for _, desc in targetModel:GetDescendants() do
+				if desc:IsA("BasePart") then
+					table.insert(savedPartState, { part = desc, trans = desc.Transparency, query = desc.CanQuery })
+					desc.Transparency = math.min(1, desc.Transparency + 0.78)
+					desc.CanQuery = false
+				end
+			end
 			task.delay(2.0, function()
-				if targetModel.Parent ~= nil and hum.Parent ~= nil then
-					hum.Health = GameConfig.maxHp
+				if targetModel.Parent == nil then
+					return
+				end
+				if hum.Parent ~= nil then
+					hum:Destroy()
+				end
+				local freshHum = Instance.new("Humanoid")
+				freshHum.MaxHealth = GameConfig.maxHp
+				freshHum.Health = GameConfig.maxHp
+				freshHum.BreakJointsOnDeath = false
+				freshHum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+				freshHum.Parent = targetModel
+				for _, rec in savedPartState do
+					if rec.part.Parent ~= nil then
+						rec.part.Transparency = rec.trans
+						rec.part.CanQuery = rec.query
+					end
 				end
 			end)
 		end
@@ -13491,11 +13571,13 @@ local function spawnSolarZoneAt(owner: Player, detPos: Vector3, weapon: WeaponCo
 				applyDamageToModel(owner, tc, weapon.splashDamage, false, false, weapon, hrp.Position, nil)
 			end
 		end
-		for _, botInst in CollectionService:GetTagged("TowerBot") do
-			if botInst:IsA("Model") then
-				local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-				if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
-					applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+		for _, tagName in { "TowerBot", "PracticeBot" } do
+			for _, botInst in CollectionService:GetTagged(tagName) do
+				if botInst:IsA("Model") then
+					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
+						applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+					end
 				end
 			end
 		end
@@ -13978,14 +14060,16 @@ local function handleFire(player: Player, rawPayload: unknown)
 	end
 
 	local unitDir = direction.Unit
-	local lookDot = unitDir:Dot(head.CFrame.LookVector)
-	if not CombatMath.ValidateLookAlignment(lookDot, GameConfig.maxLookAngleDot) then
-		local horizHead = Vector3.new(head.CFrame.LookVector.X, 0, head.CFrame.LookVector.Z)
-		local horizShot = Vector3.new(unitDir.X, 0, unitDir.Z)
-		if horizHead.Magnitude > 0.01 and horizShot.Magnitude > 0.01 then
-			if not CombatMath.ValidateLookAlignment(horizHead.Unit:Dot(horizShot.Unit), GameConfig.maxLookAngleDot) then
-				return
-			end
+	-- WHY: Clamp origin against solid walls from head->origin instead of head-look dot check (fixes 3P strafe & 1P flick false drops)
+	local headToOrigin = origin - head.Position
+	if headToOrigin.Magnitude > 0.35 then
+		local clipParams = RaycastParams.new()
+		clipParams.FilterType = Enum.RaycastFilterType.Exclude
+		clipParams.FilterDescendantsInstances = { char }
+		clipParams.IgnoreWater = true
+		local wallHit = Workspace:Raycast(head.Position, headToOrigin, clipParams)
+		if wallHit ~= nil then
+			origin = head.Position + headToOrigin.Unit * math.max(0.05, wallHit.Distance - 0.15)
 		end
 	end
 
@@ -14215,12 +14299,14 @@ local function handleReload(player: Player)
 		return
 	end
 	local dur = if ammoBox.mag == 0 then weapon.emptyReloadTime else weapon.reloadTime
-	st.reloadingUntil = now + dur
+	-- WHY: 80ms server latency grace ensures the first shot right after client reload never drops
+	local serverDur = math.max(0.05, dur - 0.08)
+	st.reloadingUntil = now + serverDur
 	st.reloadToken += 1
 	local myToken = st.reloadToken
 	local wid = weapon.id
 	local magSize = weapon.magSize
-	task.delay(dur, function()
+	task.delay(serverDur, function()
 		local cur = States[player]
 		if cur == nil or cur.reloadToken ~= myToken then
 			return
@@ -14800,11 +14886,13 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 					end
 				end
 			end
-			for _, botInst in CollectionService:GetTagged("TowerBot") do
-				if botInst:IsA("Model") then
-					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
-						applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+			for _, tagName in { "TowerBot", "PracticeBot" } do
+				for _, botInst in CollectionService:GetTagged(tagName) do
+					if botInst:IsA("Model") then
+						local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+						if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
+							applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+						end
 					end
 				end
 			end
@@ -14843,7 +14931,7 @@ function CombatService.Start()
 			local swapDelay = if eq ~= nil
 				then (if eq.id == "volt_19" or eq.ability == "Backstab" then 0.18 else math.min(0.42, eq.equipCooldown * 0.42))
 				else 0.18
-			st.equipReadyAt = st.lastSlotSwitchAt + swapDelay
+			st.equipReadyAt = st.lastSlotSwitchAt + math.max(0, swapDelay - 0.08)
 			ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, getActiveLoadout(player, st))
 		end
 	end)
@@ -14884,15 +14972,21 @@ function CombatService.Start()
 							end
 						end
 						if not detonated then
-							for _, botInst in CollectionService:GetTagged("TowerBot") do
-								if botInst:IsA("Model") then
-									local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-									if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 9.2 then
-										m.part:Destroy()
-										table.remove(ActiveTripmines, i)
-										applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, launchVel, m.weapon, true)
-										break
+							for _, tagName in { "TowerBot", "PracticeBot" } do
+								for _, botInst in CollectionService:GetTagged(tagName) do
+									if botInst:IsA("Model") then
+										local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+										if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 9.2 then
+											m.part:Destroy()
+											table.remove(ActiveTripmines, i)
+											applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, launchVel, m.weapon, true)
+											detonated = true
+											break
+										end
 									end
+								end
+								if detonated then
+									break
 								end
 							end
 						end
@@ -14941,13 +15035,15 @@ function CombatService.Start()
 							end
 						end
 					end
-					for _, botInst in CollectionService:GetTagged("TowerBot") do
-						if botInst:IsA("Model") then
-							local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
-							if bRoot ~= nil and bRoot:IsA("BasePart") then
-								local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
-								if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
-									applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+					for _, tagName in { "TowerBot", "PracticeBot" } do
+						for _, botInst in CollectionService:GetTagged(tagName) do
+							if botInst:IsA("Model") then
+								local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+								if bRoot ~= nil and bRoot:IsA("BasePart") then
+									local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
+									if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
+										applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+									end
 								end
 							end
 						end
@@ -15028,6 +15124,7 @@ return CombatService
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
@@ -15797,6 +15894,11 @@ function DataService.LoadAsync(player: Player): PlayerProfile
 				acquired = true
 				break
 			end
+			-- WHY: Avoid 6s Studio boot hang when "Enable Studio Access to API Services" is disabled
+			if not ok and RunService:IsStudio() then
+				Store = nil
+				break
+			end
 			task.wait(0.6 * attempt)
 		end
 	end
@@ -15848,6 +15950,10 @@ function DataService.SaveAsync(player: Player, releaseLock: boolean?): boolean
 			return false
 		end
 		if ok then
+			return true
+		end
+		if RunService:IsStudio() then
+			Store = nil
 			return true
 		end
 		task.wait(0.4 * attempt)
@@ -16298,6 +16404,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PartyMath = require(Shared:WaitForChild("PartyMath"))
@@ -16365,6 +16472,9 @@ local function refreshBoardAsync(kind: BoardKind)
 		return store:GetSortedAsync(false, 50)
 	end)
 	if not ok then
+		if RunService:IsStudio() then
+			Stores[kind] = nil
+		end
 		return
 	end
 	local curOk, entries = pcall(function()
@@ -19757,8 +19867,11 @@ local function resetArenaProps(arena: WorldBuilder.ArenaRef)
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	-- WHY: RoundEnd (2.5s) < RespawnTime (5s); reload dead ragdoll before Round 2+ teleport
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -19768,9 +19881,11 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
+		hum.JumpPower = GameConfig.jumpPower
 	end
 	char:PivotTo(cf)
 	CombatService.ResetLoadoutAmmo(player)
@@ -20068,6 +20183,10 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			setBarriers(arena, false)
 			match.phase = "Combat"
 			match.roundActive = true
+			-- WHY: Refill magazines cleanly on Combat start so Countdown shots never desync client/server ammo
+			for _, p in allParticipants(match) do
+				CombatService.ResetMagazinesKeepSlot(p)
+			end
 			if match.duelBot ~= nil then
 				startSmartDuelBot(match, arena, match.duelBot, activeBotDiff, activeBotArch)
 			end
@@ -20347,7 +20466,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
+				p:SetAttribute("ActiveMatchMaxHp", nil)
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				p:SetAttribute("ActiveMatchMaxHp", nil)
 				MonetizationService.SyncVipAura(p)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",
@@ -22096,53 +22217,34 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
 
 type Snapshot = {
 	time: number,
-	parts: { [BasePart]: CFrame },
+	hrpCf: CFrame,
 }
 
 local RollbackService = {}
 local History: { [Player]: { Snapshot } } = {}
+local RewindRayParams = RaycastParams.new()
+RewindRayParams.FilterType = Enum.RaycastFilterType.Exclude
+RewindRayParams.IgnoreWater = true
 local SampleAccum = 0
 local Started = false
 
-local TRACKED_PART_NAMES: { string } = {
-	"Head",
-	"Torso",
-	"UpperTorso",
-	"LowerTorso",
-	"HumanoidRootPart",
-	"Left Arm",
-	"Right Arm",
-	"LeftUpperArm",
-	"RightUpperArm",
-	"Left Leg",
-	"Right Leg",
-	"LeftUpperLeg",
-	"RightUpperLeg",
-}
-
 local function sampleAll(now: number)
 	local cutoff = now - GameConfig.historyWindowSec
-	for _, player in ipairs(Players:GetPlayers()) do
+	for _, player in Players:GetPlayers() do
 		local char = player.Character
-		if char then
-			local parts: { [BasePart]: CFrame } = {}
-			for _, partName in ipairs(TRACKED_PART_NAMES) do
-				local p = char:FindFirstChild(partName)
-				if p and p:IsA("BasePart") then
-					parts[p] = p.CFrame
-				end
-			end
+		local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+		if char ~= nil and hrp ~= nil and hrp:IsA("BasePart") then
 			local list = History[player]
-			if not list then
+			if list == nil then
 				list = {}
 				History[player] = list
 			end
-			table.insert(list, { time = now, parts = parts })
+			table.insert(list, { time = now, hrpCf = hrp.CFrame })
 			while #list > 2 and list[1].time < cutoff do
 				table.remove(list, 1)
 			end
@@ -22174,16 +22276,16 @@ function RollbackService.Start()
 	end)
 end
 
-local function computeInterpolatedCFrames(player: Player, targetTime: number): { [BasePart]: CFrame }?
+local function computeInterpolatedRootCFrame(player: Player, targetTime: number): CFrame?
 	local list = History[player]
-	if not list or #list == 0 then
+	if list == nil or #list == 0 then
 		return nil
 	end
 	if #list == 1 or targetTime <= list[1].time then
-		return list[1].parts
+		return list[1].hrpCf
 	end
 	if targetTime >= list[#list].time then
-		return list[#list].parts
+		return list[#list].hrpCf
 	end
 
 	local prevSnap = list[1]
@@ -22198,16 +22300,7 @@ local function computeInterpolatedCFrames(player: Player, targetTime: number): {
 
 	local span = math.max(0.0001, nextSnap.time - prevSnap.time)
 	local alpha = math.clamp((targetTime - prevSnap.time) / span, 0, 1)
-	local blended: { [BasePart]: CFrame } = {}
-	for bp, prevCf in pairs(prevSnap.parts) do
-		local nextCf = nextSnap.parts[bp]
-		if nextCf then
-			blended[bp] = prevCf:Lerp(nextCf, alpha)
-		else
-			blended[bp] = prevCf
-		end
-	end
-	return blended
+	return prevSnap.hrpCf:Lerp(nextSnap.hrpCf, alpha)
 end
 
 -- Server-authoritative raycast against lag-compensated interpolated hitboxes (strictly clamped <= 250ms)
@@ -22222,34 +22315,32 @@ function RollbackService.RaycastRewound(
 	local rewindSec = CombatMath.ClampLagRewind(clientTimestamp, now, GameConfig.maxLagRewindSec)
 	local targetTime = now - rewindSec
 
-	local saved: { [BasePart]: CFrame } = {}
+	-- WHY: Pivot whole character model rigidly via HRP delta so Motor6D limbs stay aligned with zero physics jitter
+	local saved: { { char: Model, pivot: CFrame } } = {}
 	if rewindSec > 0.012 then
-		for _, p in ipairs(Players:GetPlayers()) do
+		for _, p in Players:GetPlayers() do
 			if p ~= shooter then
-				local hist = computeInterpolatedCFrames(p, targetTime)
-				if hist then
-					for bp, cf in pairs(hist) do
-						if bp.Parent then
-							saved[bp] = bp.CFrame
-							bp.CFrame = cf
-						end
+				local char = p.Character
+				local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+				if char ~= nil and hrp ~= nil and hrp:IsA("BasePart") then
+					local histCf = computeInterpolatedRootCFrame(p, targetTime)
+					if histCf ~= nil then
+						local livePivot = char:GetPivot()
+						local delta = histCf * hrp.CFrame:Inverse()
+						table.insert(saved, { char = char, pivot = livePivot })
+						char:PivotTo(delta * livePivot)
 					end
 				end
 			end
 		end
 	end
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = excludeInstances
-	params.IgnoreWater = true
+	RewindRayParams.FilterDescendantsInstances = excludeInstances
+	local result = Workspace:Raycast(origin, direction, RewindRayParams)
 
-	local result = Workspace:Raycast(origin, direction, params)
-
-	-- Restore live positions synchronously in the same frame so physics never diverges
-	for bp, liveCf in pairs(saved) do
-		if bp.Parent then
-			bp.CFrame = liveCf
+	for _, rec in saved do
+		if rec.char.Parent ~= nil then
+			rec.char:PivotTo(rec.pivot)
 		end
 	end
 
@@ -22839,6 +22930,7 @@ local BotAIService = require(script.Parent.BotAIService)
 local ClanService = require(script.Parent.ClanService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local MonetizationService = require(script.Parent.MonetizationService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
@@ -22950,8 +23042,10 @@ local function broadcastTournamentState()
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -22961,6 +23055,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
@@ -23030,12 +23125,14 @@ local function runTournamentMatch(
 	t.activeDuelB = pB
 	t.activeDuelBot = nil
 
+	CombatService.ClearArenaHazards()
 	if pA ~= nil then
 		TrainingService.ForceExitTraining(pA)
 		CombatService.ResetDamageLog(pA)
 		CombatService.SetMatchModifiers(pA, nil, 1.0, nil, {}, 1.0)
 		Remotes.Get("SpectateUpdate"):FireClient(pA, { active = false })
 		teleportPlayerAsync(pA, spA, GameConfig.maxHp)
+		MonetizationService.SyncVipAura(pA)
 	end
 	if pB ~= nil then
 		TrainingService.ForceExitTraining(pB)
@@ -23043,6 +23140,7 @@ local function runTournamentMatch(
 		CombatService.SetMatchModifiers(pB, nil, 1.0, nil, {}, 1.0)
 		Remotes.Get("SpectateUpdate"):FireClient(pB, { active = false })
 		teleportPlayerAsync(pB, spB, GameConfig.maxHp)
+		MonetizationService.SyncVipAura(pB)
 	end
 
 	-- Put eliminated tournament spectators onto active fighter POV
@@ -23280,12 +23378,15 @@ local function launchTournament(humans: { Player })
 		broadcastTournamentState()
 		task.wait(4.5)
 
+		CombatService.ClearArenaHazards()
 		for _, p in tourney.humans do
 			PlayerInTournament[p] = nil
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			if p.Parent ~= nil then
 				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				p:SetAttribute("ActiveMatchMaxHp", nil)
+				MonetizationService.SyncVipAura(p)
 			end
 		end
 		if tourney.activeDuelBot ~= nil then
@@ -23646,8 +23747,10 @@ local function spawnTelegraphRing(pos: Vector3, radius: number, col: Color3, dur
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -23657,6 +23760,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
@@ -23755,7 +23859,7 @@ local function broadcastTowerState(run: TowerRun, intermissionLeft: number?)
 	end
 end
 
-local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number)
+local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number, attackerPos: Vector3?)
 	if not isPlayerStandingAlive(run, player) or dmg <= 0 then
 		return
 	end
@@ -23765,6 +23869,12 @@ local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number
 	if char == nil or hum == nil or hrp == nil or not hrp:IsA("BasePart") then
 		return
 	end
+
+	Remotes.Get("DamageTaken"):FireClient(player, {
+		attackerPos = attackerPos or hrp.Position,
+		damage = math.max(1, math.floor(dmg + 0.5)),
+		weaponId = "ion_beam",
+	})
 
 	local remaining = hum.Health - dmg
 	if remaining > 1 then
@@ -23874,6 +23984,7 @@ local function cleanupRun(run: TowerRun, returnToLobby: boolean)
 	if run.botFolder.Parent ~= nil then
 		run.botFolder:Destroy()
 	end
+	CombatService.ClearArenaHazards()
 	for _, p in run.players do
 		PlayerInTower[p] = nil
 		CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
@@ -23882,6 +23993,7 @@ local function cleanupRun(run: TowerRun, returnToLobby: boolean)
 			if returnToLobby and wd ~= nil then
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 			end
+			p:SetAttribute("ActiveMatchMaxHp", nil)
 		end
 	end
 	if ActiveRun == run then
@@ -23908,6 +24020,7 @@ local function removePlayerFromRun(player: Player)
 		if wd ~= nil then
 			teleportPlayerAsync(player, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 		end
+		player:SetAttribute("ActiveMatchMaxHp", nil)
 	end
 	if #run.players == 0 then
 		run.aborted = true
@@ -24143,7 +24256,13 @@ local function startTowerRun(participants: { Player })
 						local clampedX = math.clamp(nextPos.X, arenaCenter.X - halfBound, arenaCenter.X + halfBound)
 						local clampedZ = math.clamp(nextPos.Z, arenaCenter.Z - halfBound, arenaCenter.Z + halfBound)
 						local finalPos = Vector3.new(clampedX, curPos.Y, clampedZ)
-						b.model:PivotTo(CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)))
+						local flatLook = Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)
+						-- WHY: Guard CFrame.lookAt against zero-length vectors when player overlaps bot (prevents NaN deletion)
+						if (flatLook - finalPos).Magnitude > 0.05 then
+							b.model:PivotTo(CFrame.lookAt(finalPos, flatLook))
+						else
+							b.model:PivotTo(CFrame.new(finalPos) * bRoot.CFrame.Rotation)
+						end
 
 						-- Boss Telegraphed Special Attack (1.1s Nexus Laser Sweep + AoE Orbs / Warden Shockwave)
 						if b.def.isBoss and b.def.telegraphSec > 0 then
@@ -24175,7 +24294,7 @@ local function startTowerRun(participants: { Player })
 															local cHrp = pCheck.Character:FindFirstChild("HumanoidRootPart")
 															if cHrp ~= nil and cHrp:IsA("BasePart") then
 																if (cHrp.Position - orbPos).Magnitude <= 8.5 then
-																	applyBotDamageToPlayer(run, pCheck, b.def.damage)
+																	applyBotDamageToPlayer(run, pCheck, b.def.damage, orbPos)
 																end
 															end
 														end
@@ -24190,7 +24309,7 @@ local function startTowerRun(participants: { Player })
 											local sc = spPlayer.Character
 											local sHrp = if sc ~= nil then sc:FindFirstChild("HumanoidRootPart") else nil
 											if sHrp ~= nil and sHrp:IsA("BasePart") and (sHrp.Position - finalPos).Magnitude <= 24 then
-												applyBotDamageToPlayer(run, spPlayer, b.def.damage)
+												applyBotDamageToPlayer(run, spPlayer, b.def.damage, finalPos)
 											end
 										end
 									end
@@ -24199,7 +24318,10 @@ local function startTowerRun(participants: { Player })
 							elseif b.sweepingUntil > now then
 								anyTelegraph = true
 								b.sweepAngle += dt * 0.85
-								local sweepDir = (CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)) * CFrame.Angles(0, b.sweepAngle, 0)).LookVector
+								local baseSweepCf = if (flatLook - finalPos).Magnitude > 0.05
+									then CFrame.lookAt(finalPos, flatLook)
+									else (CFrame.new(finalPos) * bRoot.CFrame.Rotation)
+								local sweepDir = (baseSweepCf * CFrame.Angles(0, b.sweepAngle, 0)).LookVector
 								local beamStart = finalPos + Vector3.new(0, 2.2, 0)
 								local beamEnd = beamStart + sweepDir * 95
 								spawnLaserVisual(beamStart, beamEnd, COL_WARNING, 0.75, 0.14)
@@ -24214,7 +24336,7 @@ local function startTowerRun(participants: { Player })
 											if proj > 0 and proj < 95 then
 												local perp = (rel - sweepDir * proj).Magnitude
 												if perp <= 4.5 then
-													applyBotDamageToPlayer(run, spPlayer, b.def.laserSweepDamage)
+													applyBotDamageToPlayer(run, spPlayer, b.def.laserSweepDamage, beamStart)
 												end
 											end
 										end
@@ -24236,14 +24358,17 @@ local function startTowerRun(participants: { Player })
 						if b.telegraphUntil == 0 and b.sweepingUntil <= now and now >= b.nextFireAt and nearestDist <= b.def.attackRange then
 							b.nextFireAt = now + b.def.fireInterval
 							local muzzle = finalPos + Vector3.new(0, 1.5, 0)
-							local rp = RaycastParams.new()
-							rp.FilterType = Enum.RaycastFilterType.Exclude
-							rp.FilterDescendantsInstances = { run.botFolder }
-							local hit = Workspace:Raycast(muzzle, (nearestPos - muzzle).Unit * (b.def.attackRange + 4), rp)
-							local tChar = nearest.Character
-							spawnLaserVisual(muzzle, if hit ~= nil then hit.Position else nearestPos, rgbFromList(b.def.accentColor), 0.24, 0.12)
-							if hit ~= nil and tChar ~= nil and hit.Instance:IsDescendantOf(tChar) then
-								applyBotDamageToPlayer(run, nearest, b.def.damage)
+							local aimDelta = nearestPos - muzzle
+							if aimDelta.Magnitude > 0.05 then
+								local rp = RaycastParams.new()
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								rp.FilterDescendantsInstances = { run.botFolder }
+								local hit = Workspace:Raycast(muzzle, aimDelta.Unit * (b.def.attackRange + 4), rp)
+								local tChar = nearest.Character
+								spawnLaserVisual(muzzle, if hit ~= nil then hit.Position else nearestPos, rgbFromList(b.def.accentColor), 0.24, 0.12)
+								if hit ~= nil and tChar ~= nil and hit.Instance:IsDescendantOf(tChar) then
+									applyBotDamageToPlayer(run, nearest, b.def.damage, muzzle)
+								end
 							end
 						end
 					end
@@ -25001,6 +25126,7 @@ function WorldBuilder.BuildPracticeBot(parent: Instance, spawnCf: CFrame, name: 
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = GameConfig.maxHp
 	hum.Health = GameConfig.maxHp
+	hum.BreakJointsOnDeath = false
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.Parent = bot
 
@@ -25108,6 +25234,7 @@ function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name:
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = GameConfig.maxHp
 	hum.Health = GameConfig.maxHp
+	hum.BreakJointsOnDeath = false
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.Parent = bot
 
@@ -25117,6 +25244,8 @@ function WorldBuilder.BuildBotArchetype(parent: Instance, spawnCf: CFrame, name:
 	bot:SetAttribute("IsPracticeBot", true)
 	bot:SetAttribute("IsDuelBot", true)
 	bot:SetAttribute("HomeCFrame", spawnCf)
+	-- WHY: Tagging PracticeBot enables AoE explosions, Red Enemy Highlights & Aim Assist on 1v1 Duel/Tournament bots
+	CollectionService:AddTag(bot, "PracticeBot")
 	bot.Parent = parent
 	return bot
 end
@@ -26146,6 +26275,13 @@ return table.freeze(WorldBuilder)
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
 local HUDController = require(script.HUDController)
 local KeybindController = require(script.KeybindController)
 local MovementController = require(script.MovementController)
@@ -26159,6 +26295,22 @@ local TowerHUD = require(script.UI.TowerHUD)
 local VFXController = require(script.VFXController)
 local ViewmodelController = require(script.ViewmodelController)
 local WeaponController = require(script.WeaponController)
+
+-- WHY: Prevent default Roblox Backpack/Health HUD from colliding with custom RISEVALS hotbar & HP bar
+task.spawn(function()
+	for _ = 1, 5 do
+		local ok1 = pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+		end)
+		local ok2 = pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		end)
+		if ok1 and ok2 then
+			break
+		end
+		task.wait(0.25)
+	end
+end)
 
 -- Phase 1: Init all 13 Client Controllers
 KeybindController.Init()
@@ -26189,6 +26341,10 @@ PartySpectateUI.Start()
 TowerHUD.Start()
 ProSettingsUI.Start()
 TournamentClanUI.Start()
+
+-- WHY: Signal server AFTER all 13 controllers subscribe to remotes so initial state syncs are never missed
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+Remotes.Get("DeviceReport"):FireServer(if isMobile then "Mobile" else "PC")
 ]]></string>
         </Properties>
         <Item class="ModuleScript" referent="57">
@@ -27167,6 +27323,32 @@ function HUDController.Start()
 		end
 	end
 
+	local function bindModalCursorUnlock(frame: Frame, modalId: string)
+		-- WHY: GuiButton.Modal = true releases LockFirstPerson cursor while modal is visible
+		local unlock = Instance.new("TextButton")
+		unlock.Name = "ModalCursorUnlock"
+		unlock.Size = UDim2.fromScale(1, 1)
+		unlock.BackgroundTransparency = 1
+		unlock.Text = ""
+		unlock.AutoButtonColor = false
+		unlock.Modal = true
+		unlock.ZIndex = 0
+		unlock.Parent = frame
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			WeaponController.SetModalActive(modalId, frame.Visible)
+		end)
+	end
+
+	local freeCursorUnlock = Instance.new("TextButton")
+	freeCursorUnlock.Name = "FreeCursorUnlock"
+	freeCursorUnlock.Size = UDim2.fromOffset(1, 1)
+	freeCursorUnlock.BackgroundTransparency = 1
+	freeCursorUnlock.Text = ""
+	freeCursorUnlock.AutoButtonColor = false
+	freeCursorUnlock.Modal = true
+	freeCursorUnlock.Visible = false
+	freeCursorUnlock.Parent = gui
+
 	-- 7. 8-Tab Armory / Skins / Wraps / Charms+Emotes / Shop / Season Pass / Tasks / Career Modal (Key B)
 	local shopModal = Instance.new("Frame")
 	shopModal.Name = "ArmoryModal"
@@ -27180,6 +27362,7 @@ function HUDController.Start()
 	addSizeBounds(shopModal, 340, 260, 880, 580)
 	addCornerAndStroke(shopModal, 12, THEME.accent)
 	shopModal.Parent = gui
+	bindModalCursorUnlock(shopModal, "ArmoryModal")
 
 	local shopTitle = Instance.new("TextLabel")
 	shopTitle.Size = UDim2.fromScale(0.82, 0.085)
@@ -27919,6 +28102,7 @@ function HUDController.Start()
 	addSizeBounds(setModal, 320, 360, 520, 540)
 	addCornerAndStroke(setModal, 12, THEME.border)
 	setModal.Parent = gui
+	bindModalCursorUnlock(setModal, "SettingsModal")
 
 	local setTitle = Instance.new("TextLabel")
 	setTitle.Size = UDim2.fromScale(0.80, 0.085)
@@ -28037,6 +28221,7 @@ function HUDController.Start()
 	addSizeBounds(psModal, 320, 340, 520, 520)
 	addCornerAndStroke(psModal, 12, THEME.gold)
 	psModal.Parent = gui
+	bindModalCursorUnlock(psModal, "PrivateServerModal")
 
 	local psTitle = Instance.new("TextLabel")
 	psTitle.Size = UDim2.fromScale(0.80, 0.09)
@@ -28201,6 +28386,7 @@ function HUDController.Start()
 	addSizeBounds(voteModal, 340, 120, 820, 190)
 	addCornerAndStroke(voteModal, 12, THEME.accent)
 	voteModal.Parent = gui
+	bindModalCursorUnlock(voteModal, "MapVoteModal")
 
 	local voteHeader = Instance.new("TextLabel")
 	voteHeader.Size = UDim2.fromScale(1, 0.24)
@@ -28261,6 +28447,7 @@ function HUDController.Start()
 	addSizeBounds(banModal, 340, 240, 780, 440)
 	addCornerAndStroke(banModal, 12, THEME.coral)
 	banModal.Parent = gui
+	bindModalCursorUnlock(banModal, "RankedBanModal")
 
 	local banTitle = Instance.new("TextLabel")
 	banTitle.Size = UDim2.fromScale(1, 0.14)
@@ -28526,12 +28713,18 @@ function HUDController.Start()
 		elseif KeybindController.Matches("Scoreboard", input.KeyCode) then
 			rebuildScoreboard()
 			tabModal.Visible = true
+		elseif input.KeyCode == Enum.KeyCode.LeftAlt then
+			freeCursorUnlock.Visible = true
+			WeaponController.SetModalActive("FreeCursor", true)
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
 		if KeybindController.Matches("Scoreboard", input.KeyCode) then
 			tabModal.Visible = false
+		elseif input.KeyCode == Enum.KeyCode.LeftAlt then
+			freeCursorUnlock.Visible = false
+			WeaponController.SetModalActive("FreeCursor", false)
 		end
 	end)
 
@@ -29383,10 +29576,8 @@ function MovementController.TrySlide()
 	local mult = 1.0
 	SlideOnRamp = false
 	SlideRampNormal = Vector3.new(0, 1, 0)
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = { char }
-	local floorHit = Workspace:Raycast(hrp.Position, Vector3.new(0, -6, 0), rp)
+	MoveRayParams.FilterDescendantsInstances = { char }
+	local floorHit = Workspace:Raycast(hrp.Position, Vector3.new(0, -6, 0), MoveRayParams)
 	if floorHit ~= nil then
 		SlideRampNormal = floorHit.Normal
 		if CollectionService:HasTag(floorHit.Instance, "SlideRamp") then
@@ -29564,12 +29755,19 @@ function MovementController.Start()
 		local hum = char:WaitForChild("Humanoid", 5)
 		if hum ~= nil and hum:IsA("Humanoid") then
 			TrackedHumanoid = hum
-			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			-- WHY: R6 avatars have HipHeight == 0; forcing 2.0 makes R6 float off the floor
+			if hum.RigType == Enum.HumanoidRigType.R15 then
+				DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			else
+				DefaultHipHeight = hum.HipHeight
+			end
 			hum.Died:Connect(function()
 				IsSliding = false
 				IsCrouching = false
 				CrouchHeld = false
-				hum.HipHeight = DefaultHipHeight
+				if hum.RigType == Enum.HumanoidRigType.R15 then
+					hum.HipHeight = DefaultHipHeight
+				end
 				ViewmodelController.SetSliding(false)
 				ViewmodelController.SetCrouching(false)
 			end)
@@ -29635,7 +29833,11 @@ function MovementController.Start()
 		end
 		if TrackedHumanoid ~= hum then
 			TrackedHumanoid = hum
-			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			if hum.RigType == Enum.HumanoidRigType.R15 then
+				DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			else
+				DefaultHipHeight = hum.HipHeight
+			end
 		end
 
 		local now = os.clock()
@@ -29771,12 +29973,14 @@ function MovementController.Start()
 		ViewmodelController.SetCrouching(IsCrouching)
 		CurrentHorizSpeed = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
 
-		-- Lower actual Humanoid.HipHeight smoothly on Crouch/Slide so player hitbox genuinely ducks behind cover!
-		if hum.Health > 0 then
-			local targetHip = if IsSliding or IsCrouching then math.min(DefaultHipHeight, 1.05) else DefaultHipHeight
-			hum.HipHeight += (targetHip - hum.HipHeight) * math.min(1, dt * 16)
-		else
-			hum.HipHeight = DefaultHipHeight
+		-- Lower actual Humanoid.HipHeight smoothly on R15 Crouch/Slide so player hitbox genuinely ducks behind cover!
+		if hum.RigType == Enum.HumanoidRigType.R15 then
+			if hum.Health > 0 then
+				local targetHip = if IsSliding or IsCrouching then math.min(DefaultHipHeight, 1.05) else DefaultHipHeight
+				hum.HipHeight += (targetHip - hum.HipHeight) * math.min(1, dt * 16)
+			else
+				hum.HipHeight = DefaultHipHeight
+			end
 		end
 
 		-- CollectionService JumpPad & UpPortal bounce detection
@@ -30519,7 +30723,10 @@ function ReplicationController.Start()
 			ReplicationController.SetColorblindMode((s :: { [string]: unknown }).colorblindMode :: string)
 		end
 	end)
-	Remotes.Get("TowerStateUpdate").OnClientEvent:Connect(function()
+	Remotes.Get("TowerUpdate").OnClientEvent:Connect(function()
+		refreshAllEnemyHighlights()
+	end)
+	Remotes.Get("TournamentUpdate").OnClientEvent:Connect(function()
 		refreshAllEnemyHighlights()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
@@ -30747,6 +30954,7 @@ local CurrentState: SpectateState = {
 	total = 0,
 }
 local Listener: ((state: SpectateState) -> ())? = nil
+local RestorePerspectiveCb: (() -> ())? = nil
 local Started = false
 
 local function notify()
@@ -30755,12 +30963,23 @@ local function notify()
 	end
 end
 
+function SpectateController.SetRestorePerspectiveCallback(fn: () -> ())
+	RestorePerspectiveCb = fn
+end
+
 local function restoreLocalCamera()
 	local cam = Workspace.CurrentCamera
 	local char = LocalPlayer.Character
 	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 	if cam ~= nil and hum ~= nil then
 		cam.CameraSubject = hum
+	end
+	if RestorePerspectiveCb ~= nil then
+		RestorePerspectiveCb()
+	else
+		LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+		LocalPlayer.CameraMinZoomDistance = 0.5
+		LocalPlayer.CameraMaxZoomDistance = 0.5
 	end
 end
 
@@ -30773,6 +30992,10 @@ local function applySpectateCamera(targetUserId: number)
 	local char = if target ~= nil then target.Character else nil
 	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 	if hum ~= nil then
+		-- WHY: Unlock Classic orbit camera so spectate does not clip inside target head or trap cursor
+		LocalPlayer.CameraMode = Enum.CameraMode.Classic
+		LocalPlayer.CameraMinZoomDistance = 6.0
+		LocalPlayer.CameraMaxZoomDistance = 12.0
 		cam.CameraSubject = hum
 	else
 		restoreLocalCamera()
@@ -30880,6 +31103,7 @@ local Localization = require(Shared:WaitForChild("Localization"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SpectateController = require(script.Parent.Parent.SpectateController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 type PartyMemberRow = {
 	userId: number,
@@ -31011,6 +31235,22 @@ function PartySpectateUI.Start()
 	styleBox(partyModal, 12, THEME.accent)
 	partyModal.Parent = gui
 
+	local function bindModalUnlock(frame: Frame, modalId: string)
+		local unlock = Instance.new("TextButton")
+		unlock.Name = "ModalCursorUnlock"
+		unlock.Size = UDim2.fromScale(1, 1)
+		unlock.BackgroundTransparency = 1
+		unlock.Text = ""
+		unlock.AutoButtonColor = false
+		unlock.Modal = true
+		unlock.ZIndex = 0
+		unlock.Parent = frame
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			WeaponController.SetModalActive(modalId, frame.Visible)
+		end)
+	end
+	bindModalUnlock(partyModal, "PartyModal")
+
 	local partyTitle = Instance.new("TextLabel")
 	partyTitle.Size = UDim2.fromScale(0.80, 0.10)
 	partyTitle.Position = UDim2.fromScale(0.04, 0.02)
@@ -31106,6 +31346,7 @@ function PartySpectateUI.Start()
 	rSz.Parent = rematchCard
 	styleBox(rematchCard, 10, THEME.gold)
 	rematchCard.Parent = gui
+	bindModalUnlock(rematchCard, "RematchBanner")
 
 	local rematchLbl = Instance.new("TextLabel")
 	rematchLbl.Size = UDim2.fromScale(0.54, 1)
@@ -31144,6 +31385,7 @@ function PartySpectateUI.Start()
 	sSz.Parent = specBar
 	styleBox(specBar, 10, THEME.accent)
 	specBar.Parent = gui
+	bindModalUnlock(specBar, "SpectateBar")
 
 	local specPrevBtn = makeBtn(specBar, Localization.T(Lang, "spectate_prev"), UDim2.fromScale(0.16, 0.72), UDim2.fromScale(0.02, 0.14), THEME.surface, THEME.fg, THEME.border)
 	local specNameLbl = Instance.new("TextLabel")
@@ -31411,6 +31653,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local KeybindController = require(script.Parent.Parent.KeybindController)
 local ViewmodelController = require(script.Parent.Parent.ViewmodelController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 local ProSettingsUI = {}
 
@@ -31548,6 +31791,19 @@ function ProSettingsUI.Start()
 	sz.Parent = modal
 	styleBox(modal, 12, THEME.accent)
 	modal.Parent = gui
+
+	local modalUnlock = Instance.new("TextButton")
+	modalUnlock.Name = "ModalCursorUnlock"
+	modalUnlock.Size = UDim2.fromScale(1, 1)
+	modalUnlock.BackgroundTransparency = 1
+	modalUnlock.Text = ""
+	modalUnlock.AutoButtonColor = false
+	modalUnlock.Modal = true
+	modalUnlock.ZIndex = 0
+	modalUnlock.Parent = modal
+	modal:GetPropertyChangedSignal("Visible"):Connect(function()
+		WeaponController.SetModalActive("ProSettingsModal", modal.Visible)
+	end)
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Size = UDim2.fromScale(0.76, 0.085)
@@ -32005,6 +32261,7 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local KeybindController = require(script.Parent.Parent.KeybindController)
 local ReplayController = require(script.Parent.Parent.ReplayController)
+local WeaponController = require(script.Parent.Parent.WeaponController)
 
 type BracketMatchRow = {
 	roundIndex: number,
@@ -32187,6 +32444,19 @@ function TournamentClanUI.Start()
 	sz.Parent = modal
 	styleBox(modal, 12, THEME.violet)
 	modal.Parent = gui
+
+	local modalUnlock = Instance.new("TextButton")
+	modalUnlock.Name = "ModalCursorUnlock"
+	modalUnlock.Size = UDim2.fromScale(1, 1)
+	modalUnlock.BackgroundTransparency = 1
+	modalUnlock.Text = ""
+	modalUnlock.AutoButtonColor = false
+	modalUnlock.Modal = true
+	modalUnlock.ZIndex = 0
+	modalUnlock.Parent = modal
+	modal:GetPropertyChangedSignal("Visible"):Connect(function()
+		WeaponController.SetModalActive("TournamentClanModal", modal.Visible)
+	end)
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Size = UDim2.fromScale(0.80, 0.085)
@@ -34665,6 +34935,7 @@ function ViewmodelController.Start()
 		return
 	end
 	Started = true
+	SpectateController.SetRestorePerspectiveCallback(applyCameraPerspective)
 
 	Remotes.Get("CombatVfx").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
@@ -34744,9 +35015,9 @@ function ViewmodelController.Start()
 		end
 
 		local delta = UserInputService:GetMouseDelta()
-		-- Pro Setting: Invert Y-Axis pitch compensation
+		-- WHY: Roblox BaseCamera applies -0.00672 rad/px on mouse Y; +2x cancels and genuinely inverts Y
 		if InvertYEnabled and math.abs(delta.Y) > 0.01 then
-			local invertRad = delta.Y * 0.0052 * UserInputService.MouseDeltaSensitivity
+			local invertRad = delta.Y * 0.01344 * UserInputService.MouseDeltaSensitivity
 			cam.CFrame = cam.CFrame * CFrame.Angles(invertRad, 0, 0)
 		end
 
@@ -34756,13 +35027,12 @@ function ViewmodelController.Start()
 		local deltaYaw = curSpringPos.Y - PrevCamRecoilPos.Y
 		PrevCamRecoilPos = curSpringPos
 
-		local prevRoll = CamRollCurrent
+		-- WHY: Roblox BaseCamera resets roll to 0 each frame; apply absolute CamRollCurrent instead of delta
 		local targetRoll = if ViewmodelController.IsThirdPerson() then 0 else PendingCameraRollRad
 		CamRollCurrent += (targetRoll - CamRollCurrent) * math.min(1, dt * 14)
-		local deltaRoll = CamRollCurrent - prevRoll
 
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(CamRollCurrent) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, CamRollCurrent)
 		end
 	end)
 
@@ -34868,6 +35138,8 @@ local WeaponController = {}
 local LocalPlayer = Players.LocalPlayer
 local Profile: ProfileLike? = nil
 local ActiveSlot: WeaponConfig.WeaponSlot = "Primary"
+local PreviousSlot: WeaponConfig.WeaponSlot = "Secondary"
+local LastEquippedVisualId = ""
 local ForcedWeaponId: string? = nil
 local OverrideLoadout: WeaponConfig.Loadout? = nil
 local TrialLoadout: WeaponConfig.Loadout? = nil
@@ -34901,6 +35173,8 @@ local OverheatedUntil = 0
 local CurrentMatchPhase = "Lobby"
 local InTrainingZone = false
 local InTowerRun = false
+local InTournament = false
+local OpenModals: { [string]: boolean } = {}
 local AbilityReadyAt: { [string]: number } = {}
 local AimQueryParams = RaycastParams.new()
 AimQueryParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -34931,6 +35205,50 @@ local function isCombatContextAllowed(): boolean
 		or CurrentMatchPhase == "Countdown"
 		or InTrainingZone
 		or InTowerRun
+		or InTournament
+end
+
+local function hasActiveAbility(def: WeaponConfig.WeaponDef): boolean
+	if def.ability == "None" or def.ability == "Scope" then
+		return false
+	end
+	if
+		def.ability == "BladeSwitch"
+		or def.ability == "FrontShield"
+		or def.ability == "Airblast"
+		or def.ability == "FanShot"
+		or def.ability == "RemoteSatchel"
+	then
+		return true
+	end
+	return def.slot == "Melee" or def.slot == "Utility"
+end
+
+function WeaponController.IsModalOpen(): boolean
+	return next(OpenModals) ~= nil
+end
+
+function WeaponController.SetModalActive(modalId: string, active: boolean)
+	if active then
+		OpenModals[modalId] = true
+		FiringHeld = false
+		CookStartedAt = nil
+		BowChargeStart = nil
+		SpinupStart = nil
+		RmbSpinupHeld = false
+		MedkitHoldStart = nil
+		if IsAds then
+			IsAds = false
+			MovementController.SetAds(false)
+			ViewmodelController.SetAds(false)
+			local baseSens = if Profile ~= nil then Profile.settings.sensitivity else GameConfig.defaultSettings.sensitivity
+			UserInputService.MouseDeltaSensitivity = baseSens
+		end
+		VFXController.UpdateThrowArc(false)
+		MovementController.SetActionSpeedScale(1.0)
+	else
+		OpenModals[modalId] = nil
+	end
 end
 
 local function lowerAegisShield()
@@ -35069,6 +35387,7 @@ local function refreshEquippedVisuals()
 	if def == nil then
 		return
 	end
+	LastEquippedVisualId = def.id
 	local skin = if Profile ~= nil then Profile.equippedSkin else "default_sport"
 	local wrap = if Profile ~= nil then Profile.equippedWrap else "none"
 	local charm = if Profile ~= nil then Profile.equippedCharm else "none"
@@ -35149,6 +35468,7 @@ function WeaponController.ResetAmmo()
 end
 
 function WeaponController.SyncProfile(newProfile: ProfileLike)
+	local hadProfile = Profile ~= nil
 	local prevSkin = if Profile ~= nil then Profile.equippedSkin else ""
 	local prevWrap = if Profile ~= nil then Profile.equippedWrap else ""
 	local prevCharm = if Profile ~= nil then Profile.equippedCharm else ""
@@ -35173,14 +35493,17 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	KeybindController.SyncFromSettings(newProfile.settings.keybinds)
 	applyAimSensitivity()
 
-	if
+	local curDef = WeaponController.GetEquippedDef()
+	local curWid = if curDef ~= nil then curDef.id else ""
+	-- WHY: First boot or weapon swap must call Equip via refreshEquippedVisuals; ApplyCosmetics alone skips when CurrentModel is nil
+	if not hadProfile or curWid ~= LastEquippedVisualId then
+		refreshEquippedVisuals()
+	elseif
 		prevSkin ~= newProfile.equippedSkin
 		or prevWrap ~= newProfile.equippedWrap
 		or prevCharm ~= newProfile.equippedCharm
 	then
 		ViewmodelController.ApplyCosmetics(newProfile.equippedSkin, newProfile.equippedWrap, newProfile.equippedCharm)
-	else
-		refreshEquippedVisuals()
 	end
 	notifyChanged()
 end
@@ -35190,6 +35513,7 @@ function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
 		return
 	end
 	lowerAegisShield()
+	PreviousSlot = ActiveSlot
 	ActiveSlot = slot
 	IsAds = false
 	ReloadingUntil = 0
@@ -35220,6 +35544,17 @@ function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
 	Remotes.Get("EquipSlot"):FireServer(slot)
 	refreshEquippedVisuals()
 	notifyChanged()
+end
+
+function WeaponController.QuickSwap()
+	if ForcedWeaponId ~= nil or not isLocalAlive() then
+		return
+	end
+	local target: WeaponConfig.WeaponSlot = if PreviousSlot ~= ActiveSlot
+		then PreviousSlot
+		elseif ActiveSlot == "Primary" then "Secondary"
+		else "Primary"
+	WeaponController.EquipSlot(target)
 end
 
 function WeaponController.Reload()
@@ -35790,7 +36125,7 @@ function WeaponController.Start()
 	Started = true
 
 	WeaponController.ResetAmmo()
-	Remotes.Get("DeviceReport"):FireServer(if IsMobile then "Mobile" else "PC")
+	refreshEquippedVisuals()
 
 	LocalPlayer.CharacterAdded:Connect(function()
 		ReloadToken += 1
@@ -35829,12 +36164,20 @@ function WeaponController.Start()
 		end
 	end)
 
-	Remotes.Get("TowerStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+	Remotes.Get("TowerUpdate").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
 		end
 		local st = raw :: { [string]: unknown }
 		InTowerRun = st.active == true
+	end)
+
+	Remotes.Get("TournamentUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		InTournament = st.inTournament == true and st.phase == "Running"
 	end)
 
 	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
@@ -35904,8 +36247,14 @@ function WeaponController.Start()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if WeaponController.IsModalOpen() then
+				return
+			end
 			WeaponController.SetFireHeld(true)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			if WeaponController.IsModalOpen() then
+				return
+			end
 			local def = WeaponController.GetEquippedDef()
 			if def ~= nil and (def.fireMode == "SpinupAuto" or def.ability == "FrontShield") then
 				WeaponController.ToggleAds(true)
@@ -35948,7 +36297,12 @@ function WeaponController.Start()
 		elseif KeybindController.Matches("QuickUtility", input.KeyCode) then
 			WeaponController.QuickUseUtility()
 		elseif KeybindController.Matches("Ability", input.KeyCode) then
-			WeaponController.UseAbility()
+			local def = WeaponController.GetEquippedDef()
+			if def ~= nil and hasActiveAbility(def) then
+				WeaponController.UseAbility()
+			else
+				WeaponController.QuickSwap()
+			end
 		elseif KeybindController.Matches("Inspect", input.KeyCode) then
 			ViewmodelController.TriggerInspect()
 		elseif KeybindController.Matches("Emote", input.KeyCode) then
@@ -35961,10 +36315,10 @@ function WeaponController.Start()
 		end
 	end)
 
-	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly, guarded on alive/forced/reload)
+	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly, guarded on alive/forced/modal)
 	local wheelSlots: { WeaponConfig.WeaponSlot } = { "Primary", "Secondary", "Melee", "Utility" }
 	UserInputService.InputChanged:Connect(function(input: InputObject, gp: boolean)
-		if gp or KeybindController.IsCapturing() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+		if gp or KeybindController.IsCapturing() or WeaponController.IsModalOpen() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
 			return
 		end
 		if ForcedWeaponId ~= nil or not isLocalAlive() then
@@ -36157,8 +36511,15 @@ function WeaponController.Start()
 		end
 
 		local autoShootToggle = if Profile ~= nil then (Profile.settings.mobileAutoShoot ~= false) else true
-		if FiringHeld then
-			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
+		if FiringHeld and not WeaponController.IsModalOpen() then
+			if
+				def.fireMode == "Auto"
+				or def.fireMode == "Burst"
+				or def.fireMode == "Beam"
+				or def.fireMode == "Stream"
+				or def.fireMode == "Projectile"
+				or def.fireMode == "PlasmaSplash"
+			then
 				WeaponController.FireOnce(0, 1.0)
 			elseif def.fireMode == "SpinupAuto" and SpinupStart ~= nil then
 				if (now - SpinupStart) >= def.windupTime then

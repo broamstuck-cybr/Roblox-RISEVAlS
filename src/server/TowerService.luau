@@ -193,8 +193,10 @@ local function spawnTelegraphRing(pos: Vector3, radius: number, col: Color3, dur
 end
 
 local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	player:SetAttribute("ActiveMatchMaxHp", maxHp)
 	local char = player.Character
-	if char == nil then
+	local existingHum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	if char == nil or existingHum == nil or existingHum.Health <= 0 or existingHum:GetState() == Enum.HumanoidStateType.Dead then
 		player:LoadCharacterAsync()
 		char = player.Character
 	end
@@ -204,6 +206,7 @@ local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
 	PrivateServerService.ApplyToCharacter(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum ~= nil then
+		hum.UseJumpPower = true
 		hum.MaxHealth = maxHp
 		hum.Health = maxHp
 		hum.WalkSpeed = GameConfig.baseWalkSpeed
@@ -302,7 +305,7 @@ local function broadcastTowerState(run: TowerRun, intermissionLeft: number?)
 	end
 end
 
-local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number)
+local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number, attackerPos: Vector3?)
 	if not isPlayerStandingAlive(run, player) or dmg <= 0 then
 		return
 	end
@@ -312,6 +315,12 @@ local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number
 	if char == nil or hum == nil or hrp == nil or not hrp:IsA("BasePart") then
 		return
 	end
+
+	Remotes.Get("DamageTaken"):FireClient(player, {
+		attackerPos = attackerPos or hrp.Position,
+		damage = math.max(1, math.floor(dmg + 0.5)),
+		weaponId = "ion_beam",
+	})
 
 	local remaining = hum.Health - dmg
 	if remaining > 1 then
@@ -421,6 +430,7 @@ local function cleanupRun(run: TowerRun, returnToLobby: boolean)
 	if run.botFolder.Parent ~= nil then
 		run.botFolder:Destroy()
 	end
+	CombatService.ClearArenaHazards()
 	for _, p in run.players do
 		PlayerInTower[p] = nil
 		CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
@@ -429,6 +439,7 @@ local function cleanupRun(run: TowerRun, returnToLobby: boolean)
 			if returnToLobby and wd ~= nil then
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 			end
+			p:SetAttribute("ActiveMatchMaxHp", nil)
 		end
 	end
 	if ActiveRun == run then
@@ -455,6 +466,7 @@ local function removePlayerFromRun(player: Player)
 		if wd ~= nil then
 			teleportPlayerAsync(player, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
 		end
+		player:SetAttribute("ActiveMatchMaxHp", nil)
 	end
 	if #run.players == 0 then
 		run.aborted = true
@@ -690,7 +702,13 @@ local function startTowerRun(participants: { Player })
 						local clampedX = math.clamp(nextPos.X, arenaCenter.X - halfBound, arenaCenter.X + halfBound)
 						local clampedZ = math.clamp(nextPos.Z, arenaCenter.Z - halfBound, arenaCenter.Z + halfBound)
 						local finalPos = Vector3.new(clampedX, curPos.Y, clampedZ)
-						b.model:PivotTo(CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)))
+						local flatLook = Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)
+						-- WHY: Guard CFrame.lookAt against zero-length vectors when player overlaps bot (prevents NaN deletion)
+						if (flatLook - finalPos).Magnitude > 0.05 then
+							b.model:PivotTo(CFrame.lookAt(finalPos, flatLook))
+						else
+							b.model:PivotTo(CFrame.new(finalPos) * bRoot.CFrame.Rotation)
+						end
 
 						-- Boss Telegraphed Special Attack (1.1s Nexus Laser Sweep + AoE Orbs / Warden Shockwave)
 						if b.def.isBoss and b.def.telegraphSec > 0 then
@@ -722,7 +740,7 @@ local function startTowerRun(participants: { Player })
 															local cHrp = pCheck.Character:FindFirstChild("HumanoidRootPart")
 															if cHrp ~= nil and cHrp:IsA("BasePart") then
 																if (cHrp.Position - orbPos).Magnitude <= 8.5 then
-																	applyBotDamageToPlayer(run, pCheck, b.def.damage)
+																	applyBotDamageToPlayer(run, pCheck, b.def.damage, orbPos)
 																end
 															end
 														end
@@ -737,7 +755,7 @@ local function startTowerRun(participants: { Player })
 											local sc = spPlayer.Character
 											local sHrp = if sc ~= nil then sc:FindFirstChild("HumanoidRootPart") else nil
 											if sHrp ~= nil and sHrp:IsA("BasePart") and (sHrp.Position - finalPos).Magnitude <= 24 then
-												applyBotDamageToPlayer(run, spPlayer, b.def.damage)
+												applyBotDamageToPlayer(run, spPlayer, b.def.damage, finalPos)
 											end
 										end
 									end
@@ -746,7 +764,10 @@ local function startTowerRun(participants: { Player })
 							elseif b.sweepingUntil > now then
 								anyTelegraph = true
 								b.sweepAngle += dt * 0.85
-								local sweepDir = (CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)) * CFrame.Angles(0, b.sweepAngle, 0)).LookVector
+								local baseSweepCf = if (flatLook - finalPos).Magnitude > 0.05
+									then CFrame.lookAt(finalPos, flatLook)
+									else (CFrame.new(finalPos) * bRoot.CFrame.Rotation)
+								local sweepDir = (baseSweepCf * CFrame.Angles(0, b.sweepAngle, 0)).LookVector
 								local beamStart = finalPos + Vector3.new(0, 2.2, 0)
 								local beamEnd = beamStart + sweepDir * 95
 								spawnLaserVisual(beamStart, beamEnd, COL_WARNING, 0.75, 0.14)
@@ -761,7 +782,7 @@ local function startTowerRun(participants: { Player })
 											if proj > 0 and proj < 95 then
 												local perp = (rel - sweepDir * proj).Magnitude
 												if perp <= 4.5 then
-													applyBotDamageToPlayer(run, spPlayer, b.def.laserSweepDamage)
+													applyBotDamageToPlayer(run, spPlayer, b.def.laserSweepDamage, beamStart)
 												end
 											end
 										end
@@ -783,14 +804,17 @@ local function startTowerRun(participants: { Player })
 						if b.telegraphUntil == 0 and b.sweepingUntil <= now and now >= b.nextFireAt and nearestDist <= b.def.attackRange then
 							b.nextFireAt = now + b.def.fireInterval
 							local muzzle = finalPos + Vector3.new(0, 1.5, 0)
-							local rp = RaycastParams.new()
-							rp.FilterType = Enum.RaycastFilterType.Exclude
-							rp.FilterDescendantsInstances = { run.botFolder }
-							local hit = Workspace:Raycast(muzzle, (nearestPos - muzzle).Unit * (b.def.attackRange + 4), rp)
-							local tChar = nearest.Character
-							spawnLaserVisual(muzzle, if hit ~= nil then hit.Position else nearestPos, rgbFromList(b.def.accentColor), 0.24, 0.12)
-							if hit ~= nil and tChar ~= nil and hit.Instance:IsDescendantOf(tChar) then
-								applyBotDamageToPlayer(run, nearest, b.def.damage)
+							local aimDelta = nearestPos - muzzle
+							if aimDelta.Magnitude > 0.05 then
+								local rp = RaycastParams.new()
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								rp.FilterDescendantsInstances = { run.botFolder }
+								local hit = Workspace:Raycast(muzzle, aimDelta.Unit * (b.def.attackRange + 4), rp)
+								local tChar = nearest.Character
+								spawnLaserVisual(muzzle, if hit ~= nil then hit.Position else nearestPos, rgbFromList(b.def.accentColor), 0.24, 0.12)
+								if hit ~= nil and tChar ~= nil and hit.Instance:IsDescendantOf(tChar) then
+									applyBotDamageToPlayer(run, nearest, b.def.damage, muzzle)
+								end
 							end
 						end
 					end

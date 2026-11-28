@@ -4,6 +4,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PartyMath = require(Shared:WaitForChild("PartyMath"))
@@ -71,6 +72,9 @@ local function refreshBoardAsync(kind: BoardKind)
 		return store:GetSortedAsync(false, 50)
 	end)
 	if not ok then
+		if RunService:IsStudio() then
+			Stores[kind] = nil
+		end
 		return
 	end
 	local curOk, entries = pcall(function()
