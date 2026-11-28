@@ -43,6 +43,8 @@ local CamRecoilYawTarget = 0
 local CamRecoilYawCurrent = 0
 local CamRecoilRecoveryRate = 12.0
 local CamRollCurrent = 0
+local PendingCameraRollRad = 0
+local HitStopUntil = 0
 local IsAds = false
 local IsSlidingNow = false
 local BowChargeRatio = 0
@@ -197,6 +199,19 @@ end
 
 function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
 	CamRecoilEnabled = enabled
+end
+
+function ViewmodelController.GetAdsAlpha(): number
+	return ViewmodelAnimator.GetAdsAlpha()
+end
+
+function ViewmodelController.TriggerHitStop(durationSec: number, punchScale: number?)
+	local dur = math.clamp(durationSec, 0.015, 0.08)
+	HitStopUntil = math.max(HitStopUntil, os.clock() + dur)
+	if CamRecoilEnabled then
+		local punch = math.clamp(punchScale or 1.0, 0.4, 2.0)
+		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + math.rad(1.4 * punch), -0.02, 0.16)
+	end
 end
 
 function ViewmodelController.KickRecoil(amount: number, pitchDeg: number?, yawDeg: number?, recoveryRate: number?)
@@ -485,7 +500,17 @@ function ViewmodelController.Start()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function(dt: number)
+	-- Strict BindToRenderStep Priority Pipeline (ZERO CameraModule recoil fight!):
+	-- Camera.Value + 1: InvertY + 2-axis camera recoil pattern + recovery spring + slide roll
+	-- Camera.Value + 2: Viewmodel animator, 2-bone elbow IK, AnimCharm pendulum sway & SetCFrame
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsCameraRecoil")
+	end)
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsViewmodel")
+	end)
+
+	RunService:BindToRenderStep("RisevalsCameraRecoil", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local cam = Workspace.CurrentCamera
 		if cam == nil then
 			return
@@ -514,10 +539,19 @@ function ViewmodelController.Start()
 		local deltaPitch = CamRecoilPitchCurrent - prevCamPitch
 		local deltaYaw = CamRecoilYawCurrent - prevCamYaw
 
-		if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
-			if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 then
-				cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, 0)
-			end
+		local prevRoll = CamRollCurrent
+		local targetRoll = if ViewmodelController.IsThirdPerson() then 0 else PendingCameraRollRad
+		CamRollCurrent += (targetRoll - CamRollCurrent) * math.min(1, dt * 14)
+		local deltaRoll = CamRollCurrent - prevRoll
+
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
+		end
+	end)
+
+	RunService:BindToRenderStep("RisevalsViewmodel", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+		local cam = Workspace.CurrentCamera
+		if cam == nil or CurrentModel == nil or ViewmodelController.IsThirdPerson() then
 			return
 		end
 
@@ -529,8 +563,11 @@ function ViewmodelController.Start()
 			else 0
 		local grounded = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
 
+		-- Micro Hit-Stop freeze scales viewmodel step briefly on heavy Sniper HS / Melee elim impacts
+		local effDt = if os.clock() < HitStopUntil then (dt * 0.12) else dt
+		local delta = UserInputService:GetMouseDelta()
 		local anim = ViewmodelAnimator.Step({
-			dt = dt,
+			dt = effDt,
 			moveSpeed = speed,
 			isGrounded = grounded,
 			isSliding = IsSlidingNow,
@@ -542,14 +579,7 @@ function ViewmodelController.Start()
 			weaponId = CurrentWeaponId,
 			sightAnchorOffset = CurrentSightAnchorOffset,
 		})
-
-		local prevRoll = CamRollCurrent
-		CamRollCurrent += (anim.cameraRollRad - CamRollCurrent) * math.min(1, dt * 14)
-		local deltaRoll = CamRollCurrent - prevRoll
-
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
-		end
+		PendingCameraRollRad = anim.cameraRollRad
 
 		local targetCf = cam.CFrame * anim.rootOffset
 		-- Analytical 2-bone elbow IK follows moving AnimMag / AnimPump / AnimString / AnimBolt!

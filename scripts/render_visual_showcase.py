@@ -98,225 +98,246 @@ def run_pil_composite(tmp_dir: Path, out_dir: Path) -> None:
     # ------------------------------------------------------------------
     # 1. SKINS & WRAPS SHOWCASE (2x3)
     # ------------------------------------------------------------------
-    skins_raw = Image.open(tmp_dir / "skins_raw.png").convert("RGBA")
-    overlay = Image.new("RGBA", skins_raw.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(overlay)
-    # Subtle 2x3 divider lines below header
-    top_y = 66
-    mid_y = top_y + (skins_raw.height - top_y) // 2
-    col_w = skins_raw.width // 3
-    d.line((0, mid_y, skins_raw.width, mid_y), fill=(56, 74, 102, 130), width=2)
-    d.line((col_w, top_y, col_w, skins_raw.height), fill=(56, 74, 102, 130), width=2)
-    d.line((col_w * 2, top_y, col_w * 2, skins_raw.height), fill=(56, 74, 102, 130), width=2)
+    if (tmp_dir / "skins_raw.png").exists():
+        skins_raw = Image.open(tmp_dir / "skins_raw.png").convert("RGBA")
+        overlay = Image.new("RGBA", skins_raw.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(overlay)
+        # Subtle 2x3 divider lines below header
+        top_y = 66
+        mid_y = top_y + (skins_raw.height - top_y) // 2
+        col_w = skins_raw.width // 3
+        d.line((0, mid_y, skins_raw.width, mid_y), fill=(56, 74, 102, 130), width=2)
+        d.line((col_w, top_y, col_w, skins_raw.height), fill=(56, 74, 102, 130), width=2)
+        d.line((col_w * 2, top_y, col_w * 2, skins_raw.height), fill=(56, 74, 102, 130), width=2)
 
-    skin_cards = [
-        (0, 0, "HOLO CYAN", "AK-V Pulse · Starter", "COMMON", (0, 229, 255, 255)),
-        (1, 0, "AEGIS GOLD", "AK-V Pulse · Metal", "LEGENDARY", (255, 196, 36, 255)),
-        (2, 0, "EMERALD PULSE", "AK-V Pulse · Neon Trim", "RARE", (54, 242, 154, 255)),
-        (0, 1, "CRIMSON SPORT", "AK-V Pulse · Pro Wrap", "RARE", (255, 84, 68, 255)),
-        (1, 1, "OBSIDIAN ICE", "Aero-Katana · Glass Coat", "LEGENDARY", (56, 189, 248, 255)),
-        (2, 1, "VOID MATTER", "Aero-Katana · Mastery", "MYTHICAL", (232, 121, 249, 255)),
-    ]
-    for col, row, name, sub, tier, accent in skin_cards:
-        x0 = col * col_w + 18
-        y0 = (mid_y if row == 0 else skins_raw.height) - 72
-        draw_pill(d, (x0, y0, x0 + col_w - 36, y0 + 56), (12, 18, 30, 215), (accent[0], accent[1], accent[2], 185), radius=10, width=2)
-        d.rectangle((x0 + 10, y0 + 11, x0 + 15, y0 + 45), fill=accent)
-        d.text((x0 + 26, y0 + 8), name, font=f_card, fill=(244, 248, 255, 255))
-        d.text((x0 + 26, y0 + 33), sub, font=f_hud_xs, fill=(160, 178, 204, 255))
-        tw = int(d.textlength(tier, font=f_tag)) + 20
-        tx1 = x0 + col_w - 48
-        draw_pill(d, (tx1 - tw, y0 + 15, tx1, y0 + 41), (accent[0], accent[1], accent[2], 42), accent, radius=6, width=1)
-        d.text((tx1 - tw + 10, y0 + 20), tier, font=f_tag, fill=accent)
+        skin_cards = [
+            (0, 0, "HOLO CYAN", "AK-V Pulse · Starter", "COMMON", (0, 229, 255, 255)),
+            (1, 0, "AEGIS GOLD", "AK-V Pulse · Metal", "LEGENDARY", (255, 196, 36, 255)),
+            (2, 0, "EMERALD PULSE", "AK-V Pulse · Neon Trim", "RARE", (54, 242, 154, 255)),
+            (0, 1, "CRIMSON SPORT", "AK-V Pulse · Pro Wrap", "RARE", (255, 84, 68, 255)),
+            (1, 1, "OBSIDIAN ICE", "Aero-Katana · Glass Coat", "LEGENDARY", (56, 189, 248, 255)),
+            (2, 1, "VOID MATTER", "Aero-Katana · Mastery", "MYTHICAL", (232, 121, 249, 255)),
+        ]
+        for col, row, name, sub, tier, accent in skin_cards:
+            x0 = col * col_w + 18
+            y0 = (mid_y if row == 0 else skins_raw.height) - 72
+            draw_pill(d, (x0, y0, x0 + col_w - 36, y0 + 56), (12, 18, 30, 215), (accent[0], accent[1], accent[2], 185), radius=10, width=2)
+            d.rectangle((x0 + 10, y0 + 11, x0 + 15, y0 + 45), fill=accent)
+            d.text((x0 + 26, y0 + 8), name, font=f_card, fill=(244, 248, 255, 255))
+            d.text((x0 + 26, y0 + 33), sub, font=f_hud_xs, fill=(160, 178, 204, 255))
+            tw = int(d.textlength(tier, font=f_tag)) + 20
+            tx1 = x0 + col_w - 48
+            draw_pill(d, (tx1 - tw, y0 + 15, tx1, y0 + 41), (accent[0], accent[1], accent[2], 42), accent, radius=6, width=1)
+            d.text((tx1 - tw + 10, y0 + 20), tier, font=f_tag, fill=accent)
 
-    skins_raw.alpha_composite(overlay)
-    draw_header(
-        skins_raw,
-        "SKINS & UNIVERSAL WRAPS GALLERY",
-        "6 authentic RISEVALS finishes rendered on AK-V Pulse & Aero-Katana · Direct Unlock / Zero Lootboxes",
-    )
-    skins_raw.convert("RGB").save(out_dir / "showcase_skins_wraps.png", optimize=True)
+        skins_raw.alpha_composite(overlay)
+        draw_header(
+            skins_raw,
+            "SKINS & UNIVERSAL WRAPS GALLERY",
+            "6 authentic RISEVALS finishes rendered on AK-V Pulse & Aero-Katana · Direct Unlock / Zero Lootboxes",
+        )
+        skins_raw.convert("RGB").save(out_dir / "showcase_skins_wraps.png", optimize=True)
 
     # ------------------------------------------------------------------
     # 2. 4-MAP ARCHITECTURAL SHOWCASE (2x2)
     # ------------------------------------------------------------------
-    canvas = Image.new("RGBA", (1600, 900), (11, 16, 26, 255))
-    map_panels = [
-        ("map_sky_court.png", 0, 64, "SKY COURT (ARENA)", "Balanced 1v1-5v5 · Twin Slide Ramps · Smoked Glass Court", (0, 229, 255, 255)),
-        ("map_vista_bridge.png", 800, 64, "VISTA BRIDGE", "Long-Range Overpass · Climbable Transit Shuttle · Suspension Pylons", (255, 180, 48, 255)),
-        ("map_harbor_docks.png", 0, 482, "HARBOR DOCKS", "Vertical Maritime Pier · 4 Sniper Warehouses · Explosive Canisters", (255, 96, 82, 255)),
-        ("map_holo_tower.png", 800, 482, "HOLO-TOWER (PvE CO-OP)", "10-Wave Co-Op Arena · 6 Bot Portals · Central Nexus Overlord Pedestal", (192, 132, 252, 255)),
-    ]
-    d_map = ImageDraw.Draw(canvas)
-    for fname, px, py, title, desc, accent in map_panels:
-        panel = Image.open(tmp_dir / fname).convert("RGBA").resize((796, 414), Image.Resampling.LANCZOS)
-        canvas.alpha_composite(panel, (px + 2, py + 2))
-        ov = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        dm = ImageDraw.Draw(ov)
-        # Bottom gradient bar inside panel
-        bx0, by0, bx1, by1 = px + 14, py + 344, px + 784, py + 404
-        draw_pill(dm, (bx0, by0, bx1, by1), (10, 16, 27, 218), (accent[0], accent[1], accent[2], 185), radius=10, width=2)
-        dm.rectangle((bx0 + 10, by0 + 12, bx0 + 15, by1 - 12), fill=accent)
-        dm.text((bx0 + 26, by0 + 9), title, font=f_card, fill=(244, 248, 255, 255))
-        dm.text((bx0 + 26, by0 + 35), desc, font=f_hud_xs, fill=(180, 196, 220, 255))
-        canvas.alpha_composite(ov)
-    d_map.line((800, 64, 800, 900), fill=(0, 229, 255, 170), width=3)
-    d_map.line((0, 482, 1600, 482), fill=(0, 229, 255, 170), width=3)
-    draw_header(
-        canvas,
-        "COMPETITIVE ARENAS & PvE HOLO-TOWER SHOWCASE",
-        "4 of 29 symmetrical non-overlapping 4-layer Holo-Sport arenas (18 Regular · 7 Big · 2 Experimental · Spleef · PvE)",
-    )
-    canvas.convert("RGB").save(out_dir / "showcase_maps.png", optimize=True)
+    if (tmp_dir / "map_sky_court.png").exists():
+        canvas = Image.new("RGBA", (1600, 900), (11, 16, 26, 255))
+        map_panels = [
+            ("map_sky_court.png", 0, 64, "SKY COURT (ARENA)", "Balanced 1v1-5v5 · Twin Slide Ramps · Smoked Glass Court", (0, 229, 255, 255)),
+            ("map_vista_bridge.png", 800, 64, "VISTA BRIDGE", "Long-Range Overpass · Climbable Transit Shuttle · Suspension Pylons", (255, 180, 48, 255)),
+            ("map_harbor_docks.png", 0, 482, "HARBOR DOCKS", "Vertical Maritime Pier · 4 Sniper Warehouses · Explosive Canisters", (255, 96, 82, 255)),
+            ("map_holo_tower.png", 800, 482, "HOLO-TOWER (PvE CO-OP)", "10-Wave Co-Op Arena · 6 Bot Portals · Central Nexus Overlord Pedestal", (192, 132, 252, 255)),
+        ]
+        d_map = ImageDraw.Draw(canvas)
+        for fname, px, py, title, desc, accent in map_panels:
+            panel = Image.open(tmp_dir / fname).convert("RGBA").resize((796, 414), Image.Resampling.LANCZOS)
+            canvas.alpha_composite(panel, (px + 2, py + 2))
+            ov = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+            dm = ImageDraw.Draw(ov)
+            bx0, by0, bx1, by1 = px + 14, py + 344, px + 784, py + 404
+            draw_pill(dm, (bx0, by0, bx1, by1), (10, 16, 27, 218), (accent[0], accent[1], accent[2], 185), radius=10, width=2)
+            dm.rectangle((bx0 + 10, by0 + 12, bx0 + 15, by1 - 12), fill=accent)
+            dm.text((bx0 + 26, by0 + 9), title, font=f_card, fill=(244, 248, 255, 255))
+            dm.text((bx0 + 26, by0 + 35), desc, font=f_hud_xs, fill=(180, 196, 220, 255))
+            canvas.alpha_composite(ov)
+        d_map.line((800, 64, 800, 900), fill=(0, 229, 255, 170), width=3)
+        d_map.line((0, 482, 1600, 482), fill=(0, 229, 255, 170), width=3)
+        draw_header(
+            canvas,
+            "COMPETITIVE ARENAS & PvE HOLO-TOWER SHOWCASE",
+            "4 of 29 symmetrical non-overlapping 4-layer Holo-Sport arenas (18 Regular · 7 Big · 2 Experimental · Spleef · PvE)",
+        )
+        canvas.convert("RGB").save(out_dir / "showcase_maps.png", optimize=True)
 
     # ------------------------------------------------------------------
-    # 3. FIRST-PERSON AIM / ADS + AUTHENTIC RISEVALS HUD + RAIL-X50 SCOPE INSET
+    # 3. FIRST-PERSON CROSSHAIR-ZOOM ADS + 4-PRONG X-HITMARKER + REAL SNIPER SCOPE INSET
     # ------------------------------------------------------------------
-    fpv = Image.open(tmp_dir / "aim_fpv_raw.png").convert("RGBA")
-    scope_raw = Image.open(tmp_dir / "aim_scope_raw.png").convert("RGBA")
-    ov = Image.new("RGBA", fpv.size, (0, 0, 0, 0))
-    dh = ImageDraw.Draw(ov)
+    if (tmp_dir / "aim_fpv_raw.png").exists() and (tmp_dir / "aim_scope_raw.png").exists():
+        fpv = Image.open(tmp_dir / "aim_fpv_raw.png").convert("RGBA")
+        scope_raw = Image.open(tmp_dir / "aim_scope_raw.png").convert("RGBA")
+        ov = Image.new("RGBA", fpv.size, (0, 0, 0, 0))
+        dh = ImageDraw.Draw(ov)
 
-    # Subtle vignette corners for FPS polish
-    dh.rectangle((0, 0, 1600, 4), fill=(0, 229, 255, 90))
+        dh.rectangle((0, 0, 1600, 4), fill=(0, 229, 255, 90))
 
-    # Top-Center Scoreboard: 3 - 2 · ROUND 6 · FIRST TO 5
-    draw_pill(dh, (550, 18, 1050, 82), (12, 18, 30, 220), (0, 229, 255, 180), radius=14, width=2)
-    draw_pill(dh, (568, 28, 636, 72), (0, 180, 220, 55), (0, 229, 255, 230), radius=10, width=2)
-    dh.text((594, 34), "3", font=f_hud_lg, fill=(0, 229, 255, 255))
-    draw_pill(dh, (964, 28, 1032, 72), (255, 84, 68, 55), (255, 84, 68, 230), radius=10, width=2)
-    dh.text((990, 34), "2", font=f_hud_lg, fill=(255, 84, 68, 255))
-    dh.text((692, 26), "ROUND 6  ·  FIRST TO 5", font=f_hud_md, fill=(242, 247, 255, 255))
-    dh.text((735, 52), "SKY COURT  ·  01:42", font=f_hud_sm, fill=(148, 163, 184, 255))
+        # Top-Center Scoreboard: 3 - 2 · ROUND 6 · FIRST TO 5
+        draw_pill(dh, (550, 18, 1050, 82), (12, 18, 30, 220), (0, 229, 255, 180), radius=14, width=2)
+        draw_pill(dh, (568, 28, 636, 72), (0, 180, 220, 55), (0, 229, 255, 230), radius=10, width=2)
+        dh.text((594, 34), "3", font=f_hud_lg, fill=(0, 229, 255, 255))
+        draw_pill(dh, (964, 28, 1032, 72), (255, 84, 68, 55), (255, 84, 68, 230), radius=10, width=2)
+        dh.text((990, 34), "2", font=f_hud_lg, fill=(255, 84, 68, 255))
+        dh.text((692, 26), "ROUND 6  ·  FIRST TO 5", font=f_hud_md, fill=(242, 247, 255, 255))
+        dh.text((735, 52), "SKY COURT  ·  01:42", font=f_hud_sm, fill=(148, 163, 184, 255))
 
-    # Top-Left Killfeed & ADS Badge
-    draw_pill(dh, (24, 22, 342, 58), (12, 18, 30, 200), (56, 74, 102, 180), radius=8, width=1)
-    dh.text((38, 31), "You", font=f_hud_sm, fill=(0, 229, 255, 255))
-    dh.text((74, 31), "[AK-V Pulse HS]", font=f_hud_sm, fill=(255, 196, 36, 255))
-    dh.text((206, 31), ">>  Rival_02", font=f_hud_sm, fill=(255, 110, 96, 255))
+        # Top-Left Killfeed & Crosshair-Zoom ADS Mode Pill
+        draw_pill(dh, (24, 22, 360, 58), (12, 18, 30, 208), (56, 74, 102, 180), radius=8, width=1)
+        dh.text((38, 31), "You", font=f_hud_sm, fill=(0, 229, 255, 255))
+        dh.text((74, 31), "[AK-V Pulse HS]", font=f_hud_sm, fill=(255, 196, 36, 255))
+        dh.text((206, 31), ">>  Rival_02", font=f_hud_sm, fill=(255, 84, 68, 255))
 
-    draw_pill(dh, (24, 68, 290, 98), (12, 18, 30, 185), (0, 229, 255, 140), radius=8, width=1)
-    dh.text((38, 76), "ADS SIGHT-LINE LOCK · 100% ACC", font=f_hud_xs, fill=(0, 229, 255, 255))
+        draw_pill(dh, (24, 68, 360, 98), (12, 18, 30, 192), (0, 229, 255, 155), radius=8, width=1)
+        dh.text((38, 76), "CROSSHAIR-ZOOM ADS · ENEMY HIGHLIGHT", font=f_hud_xs, fill=(0, 229, 255, 255))
 
-    # Center Dynamic Cyan Crosshair + Golden Hitmarker + "-15 HEADSHOT!"
-    cx, cy = 800, 450
-    gap, arm = 9, 13
-    # Shadow + cyan ticks
-    for x0, y0, x1, y1 in [
-        (cx - gap - arm, cy, cx - gap, cy),
-        (cx + gap, cy, cx + gap + arm, cy),
-        (cx, cy - gap - arm, cx, cy - gap),
-        (cx, cy + gap, cx, cy + gap + arm),
-    ]:
-        dh.line((x0, y0, x1, y1), fill=(8, 12, 20, 220), width=5)
-        dh.line((x0, y0, x1, y1), fill=(0, 238, 255, 255), width=2)
-    dh.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(255, 255, 255, 255))
-    # Golden X headshot hitmarker
-    for dx, dy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
-        dh.line((cx + dx * 6, cy + dy * 6, cx + dx * 16, cy + dy * 16), fill=(255, 204, 36, 255), width=3)
-    # Floating golden headshot damage popup
-    draw_pill(dh, (cx + 28, cy - 52, cx + 206, cy - 20), (20, 16, 8, 215), (255, 204, 36, 230), radius=8, width=2)
-    dh.text((cx + 40, cy - 45), "-15 HEADSHOT!", font=f_hud_sm, fill=(255, 214, 56, 255))
+        # Unobstructed Center Dynamic Cyan Crosshair + Crisp 4-Prong Animated X-Hitmarker
+        cx, cy = 800, 450
+        gap, arm = 9, 13
+        for x0, y0, x1, y1 in [
+            (cx - gap - arm, cy, cx - gap, cy),
+            (cx + gap, cy, cx + gap + arm, cy),
+            (cx, cy - gap - arm, cx, cy - gap),
+            (cx, cy + gap, cx, cy + gap + arm),
+        ]:
+            dh.line((x0, y0, x1, y1), fill=(6, 10, 18, 230), width=5)
+            dh.line((x0, y0, x1, y1), fill=(0, 238, 255, 255), width=2)
+        dh.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(255, 255, 255, 255))
+        # Crisp 4-Prong Diagonal X-Hitmarker (+-45 deg, dark halo + radiant Gold headshot pulse)
+        for dx, dy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
+            dh.line((cx + dx * 8, cy + dy * 8, cx + dx * 21, cy + dy * 21), fill=(16, 12, 6, 235), width=6)
+            dh.line((cx + dx * 8, cy + dy * 8, cx + dx * 21, cy + dy * 21), fill=(255, 208, 42, 255), width=3)
+        # Floating golden headshot damage popup
+        draw_pill(dh, (cx + 30, cy - 54, cx + 214, cy - 22), (20, 16, 8, 222), (255, 204, 36, 235), radius=8, width=2)
+        dh.text((cx + 42, cy - 47), "-15 HEADSHOT!", font=f_hud_sm, fill=(255, 216, 62, 255))
 
-    # Right Inset Mini-Panel: Rail-X50 Sniper Scope ADS View
-    ix0, iy0, iw, ih = 1132, 112, 440, 276
-    draw_pill(dh, (ix0 - 8, iy0 - 34, ix0 + iw + 8, iy0 + ih + 34), (10, 16, 27, 230), (0, 229, 255, 210), radius=14, width=2)
-    dh.text((ix0 + 4, iy0 - 25), "RAIL-X50 · 3.0x SNIPER SCOPE ADS", font=f_tag, fill=(0, 229, 255, 255))
-    dh.text((ix0 + 4, iy0 + ih + 9), "50 Body / 150 Headshot · Mobile Auto-Shoot OFF", font=f_hud_xs, fill=(170, 188, 214, 255))
-    fpv.alpha_composite(ov)
+        # Right Inset Mini-Panel: Real Blacked-Out Circular Rail-X50 Sniper Scope ADS View
+        ix0, iy0, iw, ih = 1132, 112, 440, 276
+        draw_pill(dh, (ix0 - 8, iy0 - 34, ix0 + iw + 8, iy0 + ih + 34), (6, 8, 14, 245), (0, 229, 255, 215), radius=14, width=2)
+        dh.text((ix0 + 4, iy0 - 25), "RAIL-X50 · 3.0x BLACKOUT SNIPER SCOPE", font=f_tag, fill=(0, 229, 255, 255))
+        dh.text((ix0 + 4, iy0 + ih + 9), "50 Body / 150 HS · 0-Frame Quickscope · Auto-Shoot OFF", font=f_hud_xs, fill=(176, 194, 220, 255))
+        fpv.alpha_composite(ov)
 
-    scope_resized = scope_raw.resize((iw, ih), Image.Resampling.LANCZOS)
-    # Apply sniper scope circular mask + mil-dot crosshair overlay on inset
-    scope_ov = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
-    ds = ImageDraw.Draw(scope_ov)
-    scx, scy = iw // 2, ih // 2
-    rad = min(iw, ih) // 2 - 12
-    # Dark outer scope vignette ring
-    mask_ring = Image.new("RGBA", (iw, ih), (6, 10, 18, 225))
-    dm_r = ImageDraw.Draw(mask_ring)
-    dm_r.ellipse((scx - rad, scy - rad, scx + rad, scy + rad), fill=(0, 0, 0, 0))
-    scope_resized.alpha_composite(mask_ring)
-    # Scope bezel & mil-dot reticle
-    ds.ellipse((scx - rad, scy - rad, scx + rad, scy + rad), outline=(0, 229, 255, 220), width=3)
-    ds.line((scx - rad, scy, scx - 10, scy), fill=(0, 229, 255, 220), width=1)
-    ds.line((scx + 10, scy, scx + rad, scy), fill=(0, 229, 255, 220), width=1)
-    ds.line((scx, scy - rad, scx, scy - 10), fill=(0, 229, 255, 220), width=1)
-    ds.line((scx, scy + 10, scx, scy + rad), fill=(0, 229, 255, 220), width=1)
-    for step in (-60, -35, 35, 60):
-        ds.line((scx + step, scy - 5, scx + step, scy + 5), fill=(0, 229, 255, 210), width=2)
-        ds.line((scx - 5, scy + step, scx + 5, scy + step), fill=(0, 229, 255, 210), width=2)
-    ds.ellipse((scx - 3, scy - 3, scx + 3, scy + 3), fill=(255, 84, 68, 255))
-    scope_resized.alpha_composite(scope_ov)
-    fpv.alpha_composite(scope_resized, (ix0, iy0))
+        scope_resized = scope_raw.resize((iw, ih), Image.Resampling.LANCZOS)
+        # True 100% OPAQUE BLACK scope surround mask (real circular sniper scope blackout)
+        scope_ov = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+        ds = ImageDraw.Draw(scope_ov)
+        scx, scy = iw // 2, ih // 2
+        rad = min(iw, ih) // 2 - 10
+        mask_ring = Image.new("RGBA", (iw, ih), (0, 0, 0, 255))
+        dm_r = ImageDraw.Draw(mask_ring)
+        dm_r.ellipse((scx - rad, scy - rad, scx + rad, scy + rad), fill=(0, 0, 0, 0))
+        scope_resized.alpha_composite(mask_ring)
+        # Heavy metallic scope lens rim + subtle inner glass sheen ring
+        ds.ellipse((scx - rad - 3, scy - rad - 3, scx + rad + 3, scy + rad + 3), outline=(28, 36, 48, 255), width=6)
+        ds.ellipse((scx - rad + 2, scy - rad + 2, scx + rad - 2, scy + rad - 2), outline=(0, 229, 255, 165), width=1)
+        # Full-diameter thin sniper stadia crosshair lines + fine mil-dot ticks
+        ds.line((scx - rad, scy, scx + rad, scy), fill=(12, 16, 22, 235), width=2)
+        ds.line((scx, scy - rad, scx, scy + rad), fill=(12, 16, 22, 235), width=2)
+        ds.line((scx - rad, scy, scx - 8, scy), fill=(0, 229, 255, 190), width=1)
+        ds.line((scx + 8, scy, scx + rad, scy), fill=(0, 229, 255, 190), width=1)
+        ds.line((scx, scy - rad, scx, scy - 8), fill=(0, 229, 255, 190), width=1)
+        ds.line((scx, scy + 8, scx, scy + rad), fill=(0, 229, 255, 190), width=1)
+        for step in (-84, -63, -42, -21, 21, 42, 63, 84):
+            tick = 6 if abs(step) == 42 else 4
+            ds.line((scx + step, scy - tick, scx + step, scy + tick), fill=(14, 18, 24, 240), width=2)
+            ds.line((scx - tick, scy + step, scx + tick, scy + step), fill=(14, 18, 24, 240), width=2)
+            ds.line((scx + step, scy - tick + 1, scx + step, scy + tick - 1), fill=(0, 229, 255, 220), width=1)
+            ds.line((scx - tick + 1, scy + step, scx + tick - 1, scy + step), fill=(0, 229, 255, 220), width=1)
+        # Sharp crimson center aiming dot
+        ds.ellipse((scx - 3, scy - 3, scx + 3, scy + 3), fill=(255, 72, 64, 255))
+        scope_resized.alpha_composite(scope_ov)
+        fpv.alpha_composite(scope_resized, (ix0, iy0))
 
-    # Bottom-Center HUD: 150/150 HP Bar + 18/100 Ammo + 4-Slot Hotbar
-    ov2 = Image.new("RGBA", fpv.size, (0, 0, 0, 0))
-    db = ImageDraw.Draw(ov2)
-    # Health + Ammo bar row
-    draw_pill(db, (450, 728, 868, 780), (12, 18, 30, 220), (54, 242, 154, 180), radius=12, width=2)
-    db.text((468, 742), "HP", font=f_hud_md, fill=(54, 242, 154, 255))
-    draw_pill(db, (506, 742, 744, 766), (24, 34, 52, 230), None, radius=6)
-    draw_pill(db, (506, 742, 744, 766), (34, 212, 134, 255), None, radius=6)
-    db.text((758, 741), "150 / 150", font=f_hud_md, fill=(242, 248, 255, 255))
+        # Bottom-Center HUD: 150/150 HP Bar + 18/100 Ammo + 4-Slot Hotbar + [F] Melee & [E] Utility Quick Pills
+        ov2 = Image.new("RGBA", fpv.size, (0, 0, 0, 0))
+        db = ImageDraw.Draw(ov2)
+        draw_pill(db, (450, 728, 868, 780), (12, 18, 30, 224), (54, 242, 154, 185), radius=12, width=2)
+        db.text((468, 742), "HP", font=f_hud_md, fill=(54, 242, 154, 255))
+        draw_pill(db, (506, 742, 744, 766), (24, 34, 52, 230), None, radius=6)
+        draw_pill(db, (506, 742, 744, 766), (34, 212, 134, 255), None, radius=6)
+        db.text((758, 741), "150 / 150", font=f_hud_md, fill=(242, 248, 255, 255))
 
-    draw_pill(db, (884, 728, 1150, 780), (12, 18, 30, 220), (0, 229, 255, 180), radius=12, width=2)
-    db.text((906, 738), "18", font=f_hud_lg, fill=(245, 250, 255, 255))
-    db.text((954, 744), "/ 100", font=f_hud_md, fill=(148, 163, 184, 255))
-    db.text((1034, 745), "AUTO", font=f_tag, fill=(0, 229, 255, 255))
+        draw_pill(db, (884, 728, 1150, 780), (12, 18, 30, 224), (0, 229, 255, 185), radius=12, width=2)
+        db.text((906, 738), "18", font=f_hud_lg, fill=(245, 250, 255, 255))
+        db.text((954, 744), "/ 100", font=f_hud_md, fill=(148, 163, 184, 255))
+        db.text((1034, 745), "AUTO", font=f_tag, fill=(0, 229, 255, 255))
 
-    # 4-Slot Hotbar
-    slots = [
-        ("1", "AK-V Pulse", "PRIMARY", True),
-        ("2", "Volt-19", "SECONDARY", False),
-        ("3", "Aero-Katana", "MELEE", False),
-        ("4", "Pulse-Orb", "UTILITY", False),
-    ]
-    sx = 450
-    sw = 168
-    for idx, (num, wname, wrole, active) in enumerate(slots):
-        x0 = sx + idx * (sw + 9)
-        y0 = 792
-        bg = (16, 38, 54, 232) if active else (12, 18, 30, 205)
-        border = (0, 229, 255, 255) if active else (62, 78, 104, 175)
-        draw_pill(db, (x0, y0, x0 + sw, y0 + 68), bg, border, radius=10, width=2 if active else 1)
-        draw_pill(db, (x0 + 10, y0 + 10, x0 + 34, y0 + 34), (0, 229, 255, 235) if active else (36, 48, 68, 220), None, radius=6)
-        db.text((x0 + 18, y0 + 14), num, font=f_hud_sm, fill=(10, 16, 26, 255) if active else (210, 224, 240, 255))
-        db.text((x0 + 44, y0 + 12), wname, font=f_hud_sm, fill=(245, 250, 255, 255))
-        db.text((x0 + 44, y0 + 38), wrole, font=f_hud_xs, fill=(0, 229, 255, 230) if active else (130, 148, 175, 255))
+        # Flanking Quick-Action Pills: [F] Melee (left) and [E] Utility (right)
+        draw_pill(db, (306, 792, 438, 860), (12, 18, 30, 222), (54, 242, 154, 200), radius=10, width=2)
+        draw_pill(db, (318, 804, 344, 830), (54, 242, 154, 235), None, radius=6)
+        db.text((326, 809), "F", font=f_hud_sm, fill=(10, 16, 26, 255))
+        db.text((352, 806), "MELEE", font=f_hud_sm, fill=(244, 248, 255, 255))
+        db.text((352, 832), "QUICK SLASH", font=f_hud_xs, fill=(54, 242, 154, 230))
 
-    fpv.alpha_composite(ov2)
-    fpv.convert("RGB").save(out_dir / "showcase_aim_fpv.png", optimize=True)
+        draw_pill(db, (1162, 792, 1298, 860), (12, 18, 30, 222), (255, 180, 48, 200), radius=10, width=2)
+        draw_pill(db, (1174, 804, 1200, 830), (255, 180, 48, 235), None, radius=6)
+        db.text((1182, 809), "E", font=f_hud_sm, fill=(10, 16, 26, 255))
+        db.text((1208, 806), "UTILITY", font=f_hud_sm, fill=(244, 248, 255, 255))
+        db.text((1208, 832), "QUICK CAST", font=f_hud_xs, fill=(255, 196, 62, 230))
+
+        # 4-Slot Hotbar
+        slots = [
+            ("1", "AK-V Pulse", "PRIMARY", True),
+            ("2", "Volt-19", "SECONDARY", False),
+            ("3", "Aero-Katana", "MELEE", False),
+            ("4", "Pulse-Orb", "UTILITY", False),
+        ]
+        sx = 450
+        sw = 168
+        for idx, (num, wname, wrole, active) in enumerate(slots):
+            x0 = sx + idx * (sw + 9)
+            y0 = 792
+            bg = (16, 38, 54, 232) if active else (12, 18, 30, 205)
+            border = (0, 229, 255, 255) if active else (62, 78, 104, 175)
+            draw_pill(db, (x0, y0, x0 + sw, y0 + 68), bg, border, radius=10, width=2 if active else 1)
+            draw_pill(db, (x0 + 10, y0 + 10, x0 + 34, y0 + 34), (0, 229, 255, 235) if active else (36, 48, 68, 220), None, radius=6)
+            db.text((x0 + 18, y0 + 14), num, font=f_hud_sm, fill=(10, 16, 26, 255) if active else (210, 224, 240, 255))
+            db.text((x0 + 44, y0 + 12), wname, font=f_hud_sm, fill=(245, 250, 255, 255))
+            db.text((x0 + 44, y0 + 38), wrole, font=f_hud_xs, fill=(0, 229, 255, 230) if active else (130, 148, 175, 255))
+
+        fpv.alpha_composite(ov2)
+        fpv.convert("RGB").save(out_dir / "showcase_aim_fpv.png", optimize=True)
 
     # ------------------------------------------------------------------
     # 4. CHARACTERS & PvE BOTS LINEUP
     # ------------------------------------------------------------------
-    chars = Image.open(tmp_dir / "characters_raw.png").convert("RGBA")
-    ovc = Image.new("RGBA", chars.size, (0, 0, 0, 0))
-    dc = ImageDraw.Draw(ovc)
-    char_cards = [
-        (22, "TEAM CYAN STRIKER", "AK-V Pulse + Stowed Aegis", "PLAYABLE R15", (0, 229, 255, 255)),
-        (338, "TEAM CORAL VIP", "Rail-X50 · Solar Gold Aura", "VIP 149 R$", (255, 196, 36, 255)),
-        (654, "PvE HOLO-SCOUT", "80 HP · Vortex-Scythe", "WAVE 1-10 BOT", (54, 242, 154, 255)),
-        (970, "PvE HOLO-AEGIS", "240 HP · 40% Front Shield", "BRUISER BOT", (255, 152, 32, 255)),
-        (1286, "NEXUS OVERLORD", "1,500 HP · Laser & Orbs", "WAVE-10 BOSS", (192, 132, 252, 255)),
-    ]
-    cw = 294
-    for x0, cname, csub, ctag, accent in char_cards:
-        y0 = 788
-        draw_pill(dc, (x0, y0, x0 + cw, y0 + 92), (11, 17, 29, 228), (accent[0], accent[1], accent[2], 200), radius=11, width=2)
-        dc.rectangle((x0 + 10, y0 + 12, x0 + 15, y0 + 80), fill=accent)
-        dc.text((x0 + 25, y0 + 10), cname, font=f_hud_md, fill=(244, 248, 255, 255))
-        dc.text((x0 + 25, y0 + 38), csub, font=f_hud_xs, fill=(176, 194, 220, 255))
-        draw_pill(dc, (x0 + 25, y0 + 60, x0 + 165, y0 + 82), (18, 26, 42, 240), accent, radius=5, width=1)
-        dc.text((x0 + 34, y0 + 64), ctag, font=f_hud_xs, fill=accent)
+    if (tmp_dir / "characters_raw.png").exists():
+        chars = Image.open(tmp_dir / "characters_raw.png").convert("RGBA")
+        ovc = Image.new("RGBA", chars.size, (0, 0, 0, 0))
+        dc = ImageDraw.Draw(ovc)
+        char_cards = [
+            (22, "TEAM CYAN STRIKER", "AK-V Pulse + Stowed Aegis", "PLAYABLE R15", (0, 229, 255, 255)),
+            (338, "TEAM CORAL VIP", "Rail-X50 · Solar Gold Aura", "VIP 149 R$", (255, 196, 36, 255)),
+            (654, "PvE HOLO-SCOUT", "80 HP · Vortex-Scythe", "WAVE 1-10 BOT", (54, 242, 154, 255)),
+            (970, "PvE HOLO-AEGIS", "240 HP · 40% Front Shield", "BRUISER BOT", (255, 152, 32, 255)),
+            (1286, "NEXUS OVERLORD", "1,500 HP · Laser & Orbs", "WAVE-10 BOSS", (192, 132, 252, 255)),
+        ]
+        cw = 294
+        for x0, cname, csub, ctag, accent in char_cards:
+            y0 = 788
+            draw_pill(dc, (x0, y0, x0 + cw, y0 + 92), (11, 17, 29, 228), (accent[0], accent[1], accent[2], 200), radius=11, width=2)
+            dc.rectangle((x0 + 10, y0 + 12, x0 + 15, y0 + 80), fill=accent)
+            dc.text((x0 + 25, y0 + 10), cname, font=f_hud_md, fill=(244, 248, 255, 255))
+            dc.text((x0 + 25, y0 + 38), csub, font=f_hud_xs, fill=(176, 194, 220, 255))
+            draw_pill(dc, (x0 + 25, y0 + 60, x0 + 165, y0 + 82), (18, 26, 42, 240), accent, radius=5, width=1)
+            dc.text((x0 + 34, y0 + 64), ctag, font=f_hud_xs, fill=accent)
 
-    chars.alpha_composite(ovc)
-    draw_header(
-        chars,
-        "CHARACTERS & PvE HOLO-TOWER BOTS LINEUP",
-        "Stylized Roblox R15 Holo-Sport Duelists, VIP Gold Aura, and Bloodless PvE Holo-Tower Enemies (Wave 1-10 Boss)",
-    )
-    chars.convert("RGB").save(out_dir / "showcase_characters.png", optimize=True)
+        chars.alpha_composite(ovc)
+        draw_header(
+            chars,
+            "CHARACTERS & PvE HOLO-TOWER BOTS LINEUP",
+            "Stylized Roblox R15 Holo-Sport Duelists, VIP Gold Aura, and Bloodless PvE Holo-Tower Enemies (Wave 1-10 Boss)",
+        )
+        chars.convert("RGB").save(out_dir / "showcase_characters.png", optimize=True)
 
 
 # ============================================================================
@@ -942,55 +963,98 @@ def run_blender_renders() -> None:
             accent_rgb=(255, 84, 68),
             facing_deg=0.0,
         )
+        # True 3D Roblox-style Red Enemy Combat Highlight Outline (#FF4840):
+        # Single-wall inverted hull pushed +0.038m along vertex normals + reversed faces:
+        # Front faces are Backfacing (100% Transparent -> full enemy armor visible!),
+        # Far silhouette faces are Frontfacing (Coral-Red Emission -> razor-crisp red outline rim!).
+        m_outline = bpy.data.materials.new(name="EnemyHighlightOutline")
+        m_outline.use_nodes = True
+        nt = m_outline.node_tree
+        nt.nodes.clear()
+        out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+        mix_n = nt.nodes.new("ShaderNodeMixShader")
+        trans_n = nt.nodes.new("ShaderNodeBsdfTransparent")
+        emit_n = nt.nodes.new("ShaderNodeEmission")
+        emit_n.inputs["Color"].default_value = rgb(255, 72, 64)
+        emit_n.inputs["Strength"].default_value = 5.5
+        geom_n = nt.nodes.new("ShaderNodeNewGeometry")
+        nt.links.new(geom_n.outputs["Backfacing"], mix_n.inputs["Fac"])
+        nt.links.new(emit_n.outputs["Emission"], mix_n.inputs[1])
+        nt.links.new(trans_n.outputs["BSDF"], mix_n.inputs[2])
+        nt.links.new(mix_n.outputs["Shader"], out_n.inputs["Surface"])
+        for child in list(enemy.children):
+            if child.type == "MESH":
+                bm_h = bmesh.new()
+                bm_h.from_mesh(child.data)
+                bm_h.normal_update()
+                for v in bm_h.verts:
+                    v.co += v.normal * 0.044
+                bmesh.ops.reverse_faces(bm_h, faces=bm_h.faces)
+                hull_mesh = bpy.data.meshes.new(f"{child.name}_RedOutlineMesh")
+                bm_h.to_mesh(hull_mesh)
+                bm_h.free()
+                shell = bpy.data.objects.new(f"{child.name}_RedOutline", hull_mesh)
+                shell.matrix_local = child.matrix_local.copy()
+                shell.parent = enemy
+                shell.visible_shadow = False
+                shell.data.materials.append(m_outline)
+                bpy.context.collection.objects.link(shell)
+        # Tone down foreground mid-hub neon slightly in FPV so lower center frame stays crisp
+        mid_glow = bpy.data.objects.get("MidHubGlow")
+        if mid_glow is not None and mid_glow.data.materials:
+            mg_mat = mid_glow.data.materials[0].copy()
+            bsdf_mg = mg_mat.node_tree.nodes.get("Principled BSDF")
+            if bsdf_mg is not None and "Emission Strength" in bsdf_mg.inputs:
+                bsdf_mg.inputs["Emission Strength"].default_value = 1.8
+            mid_glow.data.materials[0] = mg_mat
+
         # Place enemy weapon held forward
         import_weapon("burst_vx", 1.75, (0.42, 6.75, 2.25), (0.0, 0.0, 175.0))
         # Subtle glowing Coral Holo-Outline ring around enemy for competitive readability
-        m_enemy_halo = make_mat("EnemyHoloRing", (255, 84, 68), emission=(255, 84, 68), emission_strength=6.5)
+        m_enemy_halo = make_mat("EnemyHoloRing", (255, 72, 64), emission=(255, 72, 64), emission_strength=6.5)
         add_ring("EnemyFloorRing", 1.15, 0.04, (0.0, 7.5, 0.08), m_enemy_halo)
         # Headshot golden spark burst near enemy visor
-        m_spark = make_mat("HeadshotSpark", (255, 210, 48), emission=(255, 210, 48), emission_strength=14.0)
-        add_cyl("SparkCore", 0.16, 0.16, (0.0, 7.1, 3.45), m_spark, segs=12)
+        m_spark = make_mat("HeadshotSpark", (255, 210, 48), emission=(255, 210, 48), emission_strength=12.0)
+        add_cyl("SparkCore", 0.14, 0.14, (0.0, 7.1, 3.45), m_spark, segs=12)
 
         # First-Person Camera at (0.0, -14.0, 3.45) looking straight at Enemy Head (0.0, 7.5, 3.45)
         cam_loc = (0.0, -14.0, 3.45)
         look_target = (0.0, 7.5, 3.45)
 
-        # Import akv_pulse in true sight-line ADS pose right in front of the camera!
-        # akv_pulse points along +Y natively; keeping rot=(0, 0, 0) aims barrel straight along +Y!
-        # Slight right-below alignment (x=0.14, y=-12.85, z=3.14) keeps holo optic sightline crisp & receiver dramatic
-        import_weapon("akv_pulse", 1.65, (0.13, -12.78, 3.10), (0.6, 0.0, 1.4))
+        # True RIVALS Crosshair-Zoom ADS pose: akv_pulse tucked cleanly right/down so center crosshair is 100% unobstructed!
+        import_weapon("akv_pulse", 1.58, (0.24, -12.74, 3.06), (0.6, 0.0, 4.0))
 
-        # Articulated Holo-Sport First-Person Arms & Hands gripping akv_pulse cleanly
+        # Articulated Holo-Sport First-Person Arms & Hands gripping tucked akv_pulse cleanly
         m_sleeve = make_mat("FpSleeve", (22, 28, 42), metallic=0.22, roughness=0.42)
         m_guard = make_mat("FpGuard", (105, 118, 138), metallic=0.72, roughness=0.28)
         m_glove = make_mat("FpGlove", (16, 20, 29), metallic=0.1, roughness=0.55)
         m_cuff = make_mat("FpCuff", (0, 229, 255), emission=(0, 229, 255), emission_strength=8.0)
 
         # Right forearm + wrist cuff + gloved hand on pistol grip
-        add_box("FP_RightArm", (0.18, 0.72, 0.17), (0.48, -13.22, 2.86), m_sleeve, rot_deg=(18.0, -10.0, 30.0), bevel=0.025)
-        add_box("FP_RightGuard", (0.19, 0.34, 0.09), (0.42, -13.14, 2.97), m_guard, rot_deg=(18.0, -10.0, 30.0), bevel=0.015)
-        add_box("FP_RightCuff", (0.19, 0.06, 0.18), (0.31, -12.96, 2.98), m_cuff, rot_deg=(18.0, -10.0, 30.0))
-        add_box("FP_RightHand", (0.15, 0.20, 0.16), (0.20, -12.88, 2.98), m_glove, rot_deg=(10.0, 0.0, 14.0), bevel=0.025)
+        add_box("FP_RightArm", (0.18, 0.72, 0.17), (0.57, -13.18, 2.82), m_sleeve, rot_deg=(18.0, -10.0, 30.0), bevel=0.025)
+        add_box("FP_RightGuard", (0.19, 0.34, 0.09), (0.51, -13.10, 2.93), m_guard, rot_deg=(18.0, -10.0, 30.0), bevel=0.015)
+        add_box("FP_RightCuff", (0.19, 0.06, 0.18), (0.40, -12.92, 2.94), m_cuff, rot_deg=(18.0, -10.0, 30.0))
+        add_box("FP_RightHand", (0.15, 0.20, 0.16), (0.30, -12.84, 2.94), m_glove, rot_deg=(10.0, 0.0, 14.0), bevel=0.025)
 
         # Left forearm + wrist cuff + gloved support hand cradling handguard
-        add_box("FP_LeftArm", (0.17, 0.90, 0.16), (-0.32, -12.85, 2.84), m_sleeve, rot_deg=(16.0, 14.0, -34.0), bevel=0.025)
-        add_box("FP_LeftGuard", (0.18, 0.38, 0.08), (-0.25, -12.76, 2.94), m_guard, rot_deg=(16.0, 14.0, -34.0), bevel=0.015)
-        add_box("FP_LeftCuff", (0.18, 0.06, 0.17), (-0.06, -12.50, 2.98), m_cuff, rot_deg=(16.0, 14.0, -34.0))
-        add_box("FP_LeftHand", (0.15, 0.22, 0.14), (0.07, -12.36, 2.98), m_glove, rot_deg=(6.0, 0.0, -18.0), bevel=0.025)
+        add_box("FP_LeftArm", (0.17, 0.90, 0.16), (-0.23, -12.82, 2.80), m_sleeve, rot_deg=(16.0, 14.0, -34.0), bevel=0.025)
+        add_box("FP_LeftGuard", (0.18, 0.38, 0.08), (-0.16, -12.73, 2.90), m_guard, rot_deg=(16.0, 14.0, -34.0), bevel=0.015)
+        add_box("FP_LeftCuff", (0.18, 0.06, 0.17), (0.03, -12.46, 2.94), m_cuff, rot_deg=(16.0, 14.0, -34.0))
+        add_box("FP_LeftHand", (0.15, 0.22, 0.14), (0.16, -12.32, 2.94), m_glove, rot_deg=(6.0, 0.0, -18.0), bevel=0.025)
 
         # Crisp subtle cyan muzzle flash + slender energy tracer bolt streaking downrange
         m_tracer = make_mat("CyanTracer", (0, 238, 255), emission=(0, 238, 255), emission_strength=10.5, alpha=0.85)
-        ms1 = add_cyl("MuzzleStar1", 0.022, 0.16, (0.10, -11.88, 3.16), m_tracer, rot_deg=(0.0, 90.0, 0.0), segs=10)
-        ms2 = add_cyl("MuzzleStar2", 0.020, 0.14, (0.10, -11.88, 3.16), m_tracer, rot_deg=(0.0, 0.0, 0.0), segs=10)
-        t_start = Vector((0.09, -11.75, 3.17))
+        ms1 = add_cyl("MuzzleStar1", 0.020, 0.15, (0.17, -11.88, 3.12), m_tracer, rot_deg=(0.0, 90.0, 0.0), segs=10)
+        ms2 = add_cyl("MuzzleStar2", 0.018, 0.13, (0.17, -11.88, 3.12), m_tracer, rot_deg=(0.0, 0.0, 0.0), segs=10)
+        t_start = Vector((0.16, -11.76, 3.13))
         t_end = Vector((0.0, 6.8, 3.44))
         t_mid = (t_start + t_end) * 0.5
         t_vec = t_end - t_start
-        tr = add_cyl("TracerBeam", 0.015, t_vec.length, tuple(t_mid), m_tracer, segs=8)
+        tr = add_cyl("TracerBeam", 0.014, t_vec.length, tuple(t_mid), m_tracer, segs=8)
         tr.rotation_euler = t_vec.to_track_quat("Z", "Y").to_euler()
 
-        # Render Main 1600x900 FPV Shot
-        render_cam(scene, tmp_dir / "aim_fpv_raw.png", cam_loc, look_target, lens=32.0)
+        # Render Main 1600x900 FPV Shot (Crosshair-Zoom ADS lens=35mm)
+        render_cam(scene, tmp_dir / "aim_fpv_raw.png", cam_loc, look_target, lens=35.0)
 
         # Hide close muzzle/tracer for crisp unobstructed Rail-X50 Sniper Scope inset
         ms1.hide_render = True
@@ -1091,35 +1155,61 @@ def run_blender_renders() -> None:
 
     OUT_PREVIEWS.mkdir(parents=True, exist_ok=True)
     render_only_dir: Path | None = None
+    only_aim = False
+    only_weapons_aim = False
     if "--" in sys.argv:
         extra = sys.argv[sys.argv.index("--") + 1 :]
         if len(extra) >= 2 and extra[0] == "--render-only":
             render_only_dir = Path(extra[1])
+        if "--only-aim" in extra:
+            only_aim = True
+        if "--only-weapons-aim" in extra:
+            only_weapons_aim = True
 
     if render_only_dir is not None:
         render_only_dir.mkdir(parents=True, exist_ok=True)
-        print("[1/4] Rendering Skins & Wraps showcase...")
-        render_skins_wraps(render_only_dir)
-        print("[2/4] Rendering 4-Map architectural showcase...")
-        render_maps_showcase(render_only_dir)
-        print("[3/4] Rendering First-Person Aim/ADS + Scope showcase...")
-        render_aim_fpv(render_only_dir)
-        print("[4/4] Rendering 5-Character & PvE Bots lineup...")
-        render_characters_lineup(render_only_dir)
+        if only_aim:
+            print("[1/1] Rendering First-Person Crosshair-Zoom ADS + Blackout Scope showcase...")
+            render_aim_fpv(render_only_dir)
+        elif only_weapons_aim:
+            print("[1/2] Rendering Skins & Wraps showcase...")
+            render_skins_wraps(render_only_dir)
+            print("[2/2] Rendering First-Person Crosshair-Zoom ADS + Blackout Scope showcase...")
+            render_aim_fpv(render_only_dir)
+        else:
+            print("[1/4] Rendering Skins & Wraps showcase...")
+            render_skins_wraps(render_only_dir)
+            print("[2/4] Rendering 4-Map architectural showcase...")
+            render_maps_showcase(render_only_dir)
+            print("[3/4] Rendering First-Person Aim/ADS + Scope showcase...")
+            render_aim_fpv(render_only_dir)
+            print("[4/4] Rendering 5-Character & PvE Bots lineup...")
+            render_characters_lineup(render_only_dir)
         print("Raw Cycles plates ready in:", render_only_dir)
         return
 
     with tempfile.TemporaryDirectory(prefix="risevals_showcase_") as tmp_str:
         tmp_dir = Path(tmp_str)
-        print("[1/5] Rendering Skins & Wraps showcase...")
-        render_skins_wraps(tmp_dir)
-        print("[2/5] Rendering 4-Map architectural showcase...")
-        render_maps_showcase(tmp_dir)
-        print("[3/5] Rendering First-Person Aim/ADS + Scope showcase...")
-        render_aim_fpv(tmp_dir)
-        print("[4/5] Rendering 5-Character & PvE Bots lineup...")
-        render_characters_lineup(tmp_dir)
-        print("[5/5] Compositing crisp PIL HUD & typography overlays...")
+        if only_aim:
+            print("[1/2] Rendering First-Person Crosshair-Zoom ADS + Blackout Scope showcase...")
+            render_aim_fpv(tmp_dir)
+            print("[2/2] Compositing crisp PIL HUD & typography overlays...")
+        elif only_weapons_aim:
+            print("[1/3] Rendering Skins & Wraps showcase...")
+            render_skins_wraps(tmp_dir)
+            print("[2/3] Rendering First-Person Crosshair-Zoom ADS + Blackout Scope showcase...")
+            render_aim_fpv(tmp_dir)
+            print("[3/3] Compositing crisp PIL HUD & typography overlays...")
+        else:
+            print("[1/5] Rendering Skins & Wraps showcase...")
+            render_skins_wraps(tmp_dir)
+            print("[2/5] Rendering 4-Map architectural showcase...")
+            render_maps_showcase(tmp_dir)
+            print("[3/5] Rendering First-Person Aim/ADS + Scope showcase...")
+            render_aim_fpv(tmp_dir)
+            print("[4/5] Rendering 5-Character & PvE Bots lineup...")
+            render_characters_lineup(tmp_dir)
+            print("[5/5] Compositing crisp PIL HUD & typography overlays...")
         try:
             run_pil_composite(tmp_dir, OUT_PREVIEWS)
         except ImportError:

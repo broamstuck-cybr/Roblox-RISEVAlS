@@ -358,7 +358,7 @@ assertEq(CombatMath.IsJumpBuffered(0.09, 0.12), true, "Jump buffer active within
 assertEq(CombatMath.IsJumpBuffered(0.18, 0.12), false, "Expired jump buffer rejected")
 
 local asX, asZ = CombatMath.ComputeAirStrafeVelocity(45, 0, 1, 0, 30, 11.5, 0.016)
-assert(asX >= 45, "Air-strafe must preserve high horizontal momentum (no mid-air speed kill!)")
+assert(asX >= 45 and math.abs(asZ) < 1e-4, "Air-strafe must preserve high horizontal momentum (no mid-air speed kill!)")
 local steerX, steerZ = CombatMath.ComputeAirStrafeVelocity(30, 0, 0, 1, 30, 11.5, 0.05)
 assert(steerX >= 30 and steerZ > 0, "Perpendicular air-strafe accelerates laterally while preserving forward speed")
 
@@ -454,7 +454,7 @@ local nanP, nanY = BallisticsConfig.StepRecoilRecovery(0 / 0, 1, 10, 0.05)
 assertEq(nanP, 0, "NaN recoil recovery pitch safely clamped to 0")
 assertEq(nanY, 0, "NaN recoil recovery yaw safely clamped to 0")
 
-for _, projId in { "arc_bow", "bolt_xbow", "nova_rpg", "chroma_marker", "prism_rifle", "kinetic_sling", "scepter_nova", "arc_launcher" } do
+for _, projId in { "arc_bow", "bolt_xbow", "nova_rpg", "chroma_marker", "prism_rifle", "kinetic_sling", "scepter_nova", "arc_launcher", "ember_flare", "exo_blaster" } do
 	assert(BallisticsConfig.GetProjectileSpec(projId) ~= nil, `Missing client ballistic projectile spec for {projId}`)
 end
 
@@ -490,8 +490,11 @@ assertEq(
 local cax, caz, _, _ = BallisticsConfig.StepCharmPendulum(0, 0, 0, 0, 15, -18, 0.03)
 assert(cax > 0 and caz < 0, "Charm pendulum sways dynamically under drive impulse")
 
--- Keybind remapper & conflict swap across all 15 customizable actions
-assertEq(#BallisticsConfig.KeybindActions, 15, "15 customizable keybind actions defined")
+-- Keybind remapper & conflict swap across all 16 customizable actions (incl. QuickUtility = E, Emote = T)
+assertEq(#BallisticsConfig.KeybindActions, 16, "16 customizable keybind actions defined")
+assertEq(BallisticsConfig.DefaultKeybinds.QuickUtility, "E", "QuickUtility defaults to E")
+assertEq(BallisticsConfig.DefaultKeybinds.Emote, "T", "Emote defaults to T")
+assertEq(GameConfig.defaultSettings.keybinds.QuickUtility, "E", "DefaultSettings QuickUtility = E")
 for _, act in BallisticsConfig.KeybindActions do
 	assert(GameConfig.defaultSettings.keybinds[act] ~= nil, `Missing default keybind for {act}`)
 	assert(vi[`key_{act}`] ~= nil and en[`key_{act}`] ~= nil, `Missing VI/EN key label for {act}`)
@@ -630,7 +633,47 @@ local replaySrc = fs.readFile("src/client/ReplayController.luau")
 assert(string.find(replaySrc, "Enum.KeyCode.Space", 1, true) ~= nil, "ReplayController must support Space skip")
 assert(string.find(replaySrc, "ReducedMotion", 1, true) ~= nil, "ReplayController must respect reducedMotion")
 
--- 9h. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
+-- 9h-trackB. Verify Track-B RIVALS Core Parity (ComputeSpreadDeg, StepProjectilePhysics, FastFall, WallSkid, BindToRenderStep, Scope, X-Hitmarker, Enemy Highlight)
+local sniperHip = CombatMath.ComputeSpreadDeg(sniper, false, false, false)
+local sniperAds = CombatMath.ComputeSpreadDeg(sniper, true, false, false)
+local akHip = CombatMath.ComputeSpreadDeg(ak, false, false, false)
+local akCrouch = CombatMath.ComputeSpreadDeg(ak, false, true, false)
+local akAir = CombatMath.ComputeSpreadDeg(ak, false, false, true)
+assertEq(sniperHip, 15.0, "Unscoped Sniper retains heavy 15.0 deg hipfire spread")
+assertEq(sniperAds, 0.0, "Scoped / 0-Frame Quickscope Sniper has 0.0 deg spread")
+assert(akCrouch < akHip, "Crouching tightens weapon spread (0.55x)")
+assert(akAir > akHip, "Airborne hipfire widens spread (1.65x)")
+
+local pNext, vNext = CombatMath.StepProjectilePhysics({ X = 0, Y = 10, Z = 0 }, { X = 0, Y = 0, Z = -100 }, 20, 36, 0.1)
+assert(pNext.Z < -10, "Stepped projectile advances forward with acceleration")
+assert(vNext.Y < -3.5 and pNext.Y < 10, "Stepped projectile applies gravity drop cleanly")
+local pZero, _ = CombatMath.StepProjectilePhysics({ X = 5, Y = 5, Z = 5 }, { X = 10, Y = 0, Z = 0 }, 0, 36, 0)
+assertEq(pZero.X, 5, "Zero dt projectile step preserves position")
+
+local ff1 = CombatMath.ComputeFastFallY(0, 0.25)
+assertEq(ff1, -22, "Mid-Air Fast Fall applies -88 studs/s^2 acceleration")
+local ffCap = CombatMath.ComputeFastFallY(-60, 1.0)
+assertEq(ffCap, -72, "Mid-Air Fast Fall caps downward velocity at -72 studs/s")
+assertEq(CombatMath.ComputeFastFallY(0 / 0, 0.1), 0, "NaN Fast Fall safely returns 0")
+
+local skid = CombatMath.ComputeWallSkidVelocity({ X = -20, Y = -45, Z = -30 }, { X = 1, Y = 0, Z = 0 })
+assertEq(skid.Y, -10, "Wall Skid clamps downward Y velocity to -10 studs/s")
+assert(math.abs(skid.X) < 1e-4, "Wall Skid removes inward wall velocity")
+assertEq(skid.Z, -30, "Wall Skid preserves lateral glide tangent along wall")
+
+local vmCtrlSrc = fs.readFile("src/client/ViewmodelController.luau")
+assert(string.find(vmCtrlSrc, "BindToRenderStep", 1, true) ~= nil, "ViewmodelController must use BindToRenderStep")
+assert(string.find(vmCtrlSrc, "Enum.RenderPriority.Camera.Value + 1", 1, true) ~= nil, "Camera recoil priority must be Camera + 1")
+assert(string.find(vmCtrlSrc, "Enum.RenderPriority.Camera.Value + 2", 1, true) ~= nil, "Viewmodel priority must be Camera + 2")
+
+local hudSrc = fs.readFile("src/client/HUDController.luau")
+assert(string.find(hudSrc, "SniperScopeOverlay", 1, true) ~= nil, "HUDController must render circular blacked-out SniperScopeOverlay")
+assert(string.find(hudSrc, "XHitmarker", 1, true) ~= nil, "HUDController must render 4-Prong Animated XHitmarker")
+
+local repSrc = fs.readFile("src/client/ReplicationController.luau")
+assert(string.find(repSrc, "RisevalsEnemyHighlight", 1, true) ~= nil, "ReplicationController must apply Red Enemy Combat Highlight")
+
+-- 9i. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
 local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
 assert(string.find(modelBuildersSrc, "SightAnchor", 1, true) ~= nil, "WeaponModels must expose SightAnchor")
 assert(string.find(modelBuildersSrc, "EjectPort", 1, true) ~= nil, "WeaponModels must expose EjectPort")

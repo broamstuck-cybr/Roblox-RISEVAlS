@@ -28,12 +28,29 @@ from mathutils import Euler, Matrix, Vector
 
 PROJECT_ROOT = Path(os.environ.get("RISEVALS_PROJECT_ROOT", Path(__file__).resolve().parent.parent))
 OUT_WEAPONS = PROJECT_ROOT / "assets" / "weapons"
+OUT_WEAPONS_FBX = PROJECT_ROOT / "assets" / "weapons_fbx"
 OUT_PREVIEWS = PROJECT_ROOT / "assets" / "previews"
 OUT_MANIFEST = PROJECT_ROOT / ".studio" / "ASSET_MANIFEST.json"
 
 OUT_WEAPONS.mkdir(parents=True, exist_ok=True)
+OUT_WEAPONS_FBX.mkdir(parents=True, exist_ok=True)
 OUT_PREVIEWS.mkdir(parents=True, exist_ok=True)
 OUT_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+
+FLAGSHIP_FBX_IDS: set[str] = {
+    "akv_pulse",
+    "rail_x50",
+    "breach_12",
+    "volt_19",
+    "aero_katana",
+    "vortex_scythe",
+    "nova_rpg",
+    "titan_gatling",
+    "hybrid_edge",
+    "cryo_carbine",
+    "quake_maul",
+    "arc_bow",
+}
 
 
 def srgb_to_linear(c: float) -> float:
@@ -456,8 +473,175 @@ def add_curved_ak_mag(
     return parts
 
 
+def _classify_fbx_group(obj: bpy.types.Object) -> str:
+    """Route a weapon sub-mesh deterministically into one of the 5 Principal Hard-Surface empty groups."""
+    lname = obj.name.lower()
+    mat_names = [m.name for m in obj.data.materials if m is not None]
+    if any(m in ("Mat_HoloAccent", "Mat_OpticLens") for m in mat_names) or any(
+        k in lname for k in ("glow", "accent", "led", "conduit", "lens", "reticle", "energy", "plasma", "crystal", "frost", "flame", "orb", "beacon")
+    ):
+        return "EmissionAccents"
+    if any(k in lname for k in ("mag", "trigger", "charge", "bolthandle", "boltknob", "slide", "pump", "cylinder", "rotary", "drum", "cam", "arrow", "string", "hammer", "spade")):
+        return "MovingParts"
+    if any(k in lname for k in ("bolt", "pin", "rail", "clamp", "collar", "ring", "guard", "mount", "bracket", "sling", "lanyard", "hinge", "pivot", "stirrup", "spindle", "strut", "brace", "piston", "sleeve", "flange", "nut", "lug", "base")):
+        return "Joinery_Bolts_Rivets"
+    if any(k in lname for k in ("vent", "fin", "serr", "sight", "optic", "scope", "holo", "grip", "pad", "cheek", "shroud", "nozzle", "tip", "bead", "muzzle", "brake", "port", "turret", "ribbon", "wrap", "panel")):
+        return "SurfaceGreebles"
+    return "Chassis"
+
+
+def _apply_weighted_normals(obj: bpy.types.Object, sharp_deg: float = 40.0) -> None:
+    """Apply smooth shading with angle-based sharp edges + Weighted Normal modifier (0 added tris)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.shade_smooth()
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    limit_rad = math.radians(sharp_deg)
+    for edge in bm.edges:
+        if len(edge.link_faces) == 2 and edge.calc_face_angle(0.0) > limit_rad:
+            edge.smooth = False
+    bm.to_mesh(obj.data)
+    bm.free()
+    wn = obj.modifiers.new(name="WeightedNormal", type="WEIGHTED_NORMAL")
+    wn.keep_sharp = True
+    bpy.ops.object.modifier_apply(modifier=wn.name)
+
+
+def _export_flagship_fbx(parts: list[bpy.types.Object], weapon_id: str) -> Path:
+    """Build non-joined hierarchical Empty assembly + Roblox Attachments & export Studio-ready FBX."""
+    root = bpy.data.objects.new(f"{weapon_id}_Root", None)
+    root.empty_display_type = "PLAIN_AXES"
+    root.empty_display_size = 0.08
+    bpy.context.collection.objects.link(root)
+
+    group_names = ("Chassis", "MovingParts", "Joinery_Bolts_Rivets", "SurfaceGreebles", "EmissionAccents")
+    groups: dict[str, bpy.types.Object] = {}
+    for gname in group_names:
+        emp = bpy.data.objects.new(gname, None)
+        emp.empty_display_type = "PLAIN_AXES"
+        emp.empty_display_size = 0.04
+        emp.parent = root
+        bpy.context.collection.objects.link(emp)
+        groups[gname] = emp
+
+    cloned_meshes: list[bpy.types.Object] = []
+    min_v = Vector((1e9, 1e9, 1e9))
+    max_v = Vector((-1e9, -1e9, -1e9))
+    grip_center: Vector | None = None
+    eject_center: Vector | None = None
+    muzzle_z_sum = 0.0
+    muzzle_z_cnt = 0
+
+    for src in parts:
+        clone = src.copy()
+        clone.data = src.data.copy()
+        clone.name = f"{src.name}_FBX"
+        bpy.context.collection.objects.link(clone)
+        clone.rotation_mode = "XYZ"
+        clone.rotation_euler = Euler((0.0, 0.0, math.radians(90.0)), "XYZ")
+
+        bpy.ops.object.select_all(action="DESELECT")
+        clone.select_set(True)
+        bpy.context.view_layer.objects.active = clone
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+        # Principal Hard-Surface modifier stack: Angle Bevel (2 segs) + Weighted Normals + Smart UV
+        bev = clone.modifiers.new(name="Bevel", type="BEVEL")
+        bev.width = 0.0009
+        bev.segments = 2
+        bev.limit_method = "ANGLE"
+        bev.angle_limit = math.radians(38.0)
+        bev.use_clamp_overlap = True
+        bpy.ops.object.modifier_apply(modifier=bev.name)
+
+        _apply_weighted_normals(clone, sharp_deg=40.0)
+
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.02)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        grp_key = _classify_fbx_group(src)
+        clone.parent = groups[grp_key]
+        cloned_meshes.append(clone)
+
+        # Gather tight world-space bounds & attachment reference centers (meters: 1 stud = 0.28m)
+        bpy.context.view_layer.update()
+        c_min = Vector((1e9, 1e9, 1e9))
+        c_max = Vector((-1e9, -1e9, -1e9))
+        for corner in clone.bound_box:
+            wc = clone.matrix_world @ Vector(corner)
+            min_v.x, min_v.y, min_v.z = min(min_v.x, wc.x), min(min_v.y, wc.y), min(min_v.z, wc.z)
+            max_v.x, max_v.y, max_v.z = max(max_v.x, wc.x), max(max_v.y, wc.y), max(max_v.z, wc.z)
+            c_min.x, c_min.y, c_min.z = min(c_min.x, wc.x), min(c_min.y, wc.y), min(c_min.z, wc.z)
+            c_max.x, c_max.y, c_max.z = max(c_max.x, wc.x), max(c_max.y, wc.y), max(c_max.z, wc.z)
+        c_mid = (c_min + c_max) * 0.5
+        lname = src.name.lower()
+        if grip_center is None and any(k in lname for k in ("grip", "hilt", "handle")) and "fore" not in lname and "carry" not in lname and "charge" not in lname:
+            grip_center = c_mid.copy()
+        if eject_center is None and any(k in lname for k in ("eject", "core", "chamber", "turbine", "orb")):
+            eject_center = c_mid.copy()
+        if any(k in lname for k in ("barrel", "muzzle", "nozzle", "tip", "broadhead", "blade", "warhead")):
+            muzzle_z_sum += c_mid.z
+            muzzle_z_cnt += 1
+
+    bbox_center = (min_v + max_v) * 0.5
+    bbox_span = max_v - min_v
+    muzzle_z = (muzzle_z_sum / muzzle_z_cnt) if muzzle_z_cnt > 0 else bbox_center.z
+    muzzle_pos = Vector((0.0, max_v.y, muzzle_z))
+    grip_pos = grip_center if grip_center is not None else Vector((0.0, bbox_center.y - bbox_span.y * 0.12, min_v.z + bbox_span.z * 0.28))
+    vfx_pos = eject_center if eject_center is not None else Vector((max_v.x * 0.75, bbox_center.y, muzzle_z))
+
+    attachments: list[bpy.types.Object] = []
+    for aname, aloc, adisp, asize, ascale in (
+        ("MuzzlePoint", muzzle_pos, "PLAIN_AXES", 0.04, Vector((1.0, 1.0, 1.0))),
+        ("GripAttachment", grip_pos, "PLAIN_AXES", 0.04, Vector((1.0, 1.0, 1.0))),
+        ("VFX_Emitter", vfx_pos, "SPHERE", 0.03, Vector((1.0, 1.0, 1.0))),
+        ("HitboxBounds", bbox_center, "CUBE", 0.5, Vector((max(bbox_span.x, 0.02), max(bbox_span.y, 0.02), max(bbox_span.z, 0.02)))),
+    ):
+        aobj = bpy.data.objects.new(aname, None)
+        aobj.empty_display_type = adisp
+        aobj.empty_display_size = asize
+        aobj.location = aloc
+        aobj.scale = ascale
+        aobj.parent = root
+        bpy.context.collection.objects.link(aobj)
+        attachments.append(aobj)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    all_fbx = [root] + list(groups.values()) + attachments + cloned_meshes
+    for o in all_fbx:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = root
+
+    fbx_path = OUT_WEAPONS_FBX / f"{weapon_id}.fbx"
+    bpy.ops.export_scene.fbx(
+        filepath=str(fbx_path),
+        use_selection=True,
+        object_types={"MESH", "EMPTY"},
+        apply_scale_options="FBX_SCALE_ALL",
+        axis_forward="-Z",
+        axis_up="Y",
+        bake_space_transform=False,
+        mesh_smooth_type="FACE",
+        use_mesh_modifiers=True,
+    )
+
+    for o in all_fbx:
+        mesh_data = o.data if o.type == "MESH" else None
+        bpy.data.objects.remove(o, do_unlink=True)
+        if mesh_data is not None and mesh_data.users == 0:
+            bpy.data.meshes.remove(mesh_data)
+    return fbx_path
+
+
 def finalize_and_export(parts: list[bpy.types.Object], weapon_id: str) -> tuple[bpy.types.Object, Path, int, tuple[float, float, float]]:
-    """Join baked-vertex parts, orient +X -> +Y (-Z in glTF/Roblox), apply transforms, UV & export GLB."""
+    """Export hierarchical FBX (12 flagships), then join, apply Bevel+WeightedNormal, UV & export GLB (<=3950 tris)."""
+    if weapon_id in FLAGSHIP_FBX_IDS:
+        _export_flagship_fbx(parts, weapon_id)
+
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
         p.select_set(True)
@@ -472,6 +656,26 @@ def finalize_and_export(parts: list[bpy.types.Object], weapon_id: str) -> tuple[
     obj.rotation_euler = Euler((0.0, 0.0, math.radians(90.0)), "XYZ")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    # Apply subtle Angle Bevel modifier when evaluated triangulated geometry stays within <= 3,950 tris
+    bev = obj.modifiers.new(name="PrincipalBevel", type="BEVEL")
+    bev.width = 0.0008
+    bev.segments = 1
+    bev.limit_method = "ANGLE"
+    bev.angle_limit = math.radians(52.0)
+    bev.use_clamp_overlap = True
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    eval_obj = obj.evaluated_get(depsgraph)
+    eval_mesh = eval_obj.to_mesh()
+    eval_tris = sum(max(1, len(poly.vertices) - 2) for poly in eval_mesh.polygons)
+    eval_obj.to_mesh_clear()
+    if eval_tris <= 3950:
+        bpy.ops.object.modifier_apply(modifier=bev.name)
+    else:
+        obj.modifiers.remove(bev)
+
+    # Principal Hard-Surface Weighted Normals shading on ALL 55 GLB weapons (0 added tris)
+    _apply_weighted_normals(obj, sharp_deg=40.0)
+
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.quads_convert_to_tris()
@@ -480,8 +684,8 @@ def finalize_and_export(parts: list[bpy.types.Object], weapon_id: str) -> tuple[
 
     tri_count = len(obj.data.polygons)
     dims = (round(obj.dimensions.x, 3), round(obj.dimensions.y, 3), round(obj.dimensions.z, 3))
-    if tri_count > 4000:
-        raise RuntimeError(f"{weapon_id} exceeded 4000 tri budget: {tri_count} tris")
+    if tri_count > 3950:
+        raise RuntimeError(f"{weapon_id} exceeded 3950 tri budget: {tri_count} tris")
 
     out_path = OUT_WEAPONS / f"{weapon_id}.glb"
     bpy.ops.export_scene.gltf(
@@ -490,6 +694,7 @@ def finalize_and_export(parts: list[bpy.types.Object], weapon_id: str) -> tuple[
         use_selection=True,
         export_yup=True,
         export_apply=True,
+        export_normals=True,
         export_materials="EXPORT",
     )
     return obj, out_path, tri_count, dims
@@ -2996,12 +3201,14 @@ def main() -> None:
     core16 = primaries[:4] + secondaries[:4] + melees[:4] + utilities[:4]
 
     manifest_assets = []
+    fbx_count = 0
     for wid, label, slot, fn in builders:
         clear_scene()
         _obj, glb_path, tris, dims = fn()
         size_kb = round(glb_path.stat().st_size / 1024.0, 2)
-        print(f"EXPORTED {wid:16s} [{slot:9s}]: {tris:4d} tris | {size_kb:6.2f} KB | dims={dims}")
-        manifest_assets.append({
+        fbx_path = OUT_WEAPONS_FBX / f"{wid}.fbx"
+        fbx_info = ""
+        entry: dict[str, object] = {
             "id": wid,
             "name": label,
             "slot": slot,
@@ -3011,29 +3218,34 @@ def main() -> None:
             "dimensions_m": {"x": dims[0], "y": dims[1], "z": dims[2]},
             "orientation": "-Z forward, +Y up (glTF 2.0 / Roblox standard)",
             "license": "original-procedural",
-            "generator": "Blender 5.3.0 (RISEVALS Wave-6 55-Weapon Hero-Detail Pack)",
-        })
+            "generator": "Blender 5.3.0 (RISEVALS Principal Hard-Surface Pack: 55 GLB + 12 Hierarchical FBX)",
+        }
+        if fbx_path.exists():
+            fbx_kb = round(fbx_path.stat().st_size / 1024.0, 2)
+            entry["fbxPath"] = f"assets/weapons_fbx/{wid}.fbx"
+            entry["fbxSizeKb"] = fbx_kb
+            fbx_count += 1
+            fbx_info = f" | FBX={fbx_kb:6.2f} KB"
+        print(f"EXPORTED {wid:16s} [{slot:9s}]: {tris:4d} tris | {size_kb:6.2f} KB{fbx_info} | dims={dims}")
+        manifest_assets.append(entry)
 
-        # Hero AK-V Pulse 2-angle studio renders (skip if already generated unless FORCE_RENDER_AKV=1)
-        if wid == "akv_pulse" and (
-            os.environ.get("FORCE_RENDER_AKV") == "1"
-            or not (OUT_PREVIEWS / "akv_pulse_side.png").exists()
-            or not (OUT_PREVIEWS / "akv_pulse_34.png").exists()
-        ):
-            scene = setup_cycles_studio(res_x=1600, res_y=900, samples=28)
+        # Always refresh Hero AK-V Pulse 2-angle studio renders with Principal Bevel + WeightedNormal shading
+        if wid == "akv_pulse":
+            scene = setup_cycles_studio(res_x=1600, res_y=900, samples=26)
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_side.png", (1.76, 0.12, -0.02), (0.0, 0.12, -0.02), lens=50.0)
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_34.png", (1.22, 0.92, 0.36), (0.0, 0.10, -0.02), lens=48.0)
 
-    # 1. Core 16 Flagship 4x4 Showcase Wall (weapons_lineup.png — all 16 upgraded to Wave-6 hero density)
-    render_grid_sheet(core16, OUT_PREVIEWS / "weapons_lineup.png", 4, 4, 1920, 1200, samples=20)
+    if os.environ.get("SKIP_FULL_GRIDS") != "1":
+        # 1. Core 16 Flagship 4x4 Showcase Wall
+        render_grid_sheet(core16, OUT_PREVIEWS / "weapons_lineup.png", 4, 4, 1920, 1200, samples=18)
 
-    # 2. Wave-6 Part 1 Showcase Wall: ALL 29 Primaries (17) + Secondaries (12) in clean 6x5 grid
-    render_grid_sheet(primaries + secondaries, OUT_PREVIEWS / "weapons_lineup_part1.png", 6, 5, 2160, 1440, samples=20)
+        # 2. Part 1 Showcase Wall: ALL 29 Primaries (17) + Secondaries (12) in clean 6x5 grid
+        render_grid_sheet(primaries + secondaries, OUT_PREVIEWS / "weapons_lineup_part1.png", 6, 5, 2160, 1440, samples=18)
 
-    # 3. Wave-6 Part 2 Showcase Wall: ALL 26 Melees (11) + Utilities (15) in clean 7x4 grid
-    render_grid_sheet(melees + utilities, OUT_PREVIEWS / "weapons_lineup_part2.png", 7, 4, 2240, 1180, samples=20)
+        # 3. Part 2 Showcase Wall: ALL 26 Melees (11) + Utilities (15) in clean 7x4 grid
+        render_grid_sheet(melees + utilities, OUT_PREVIEWS / "weapons_lineup_part2.png", 7, 4, 2240, 1180, samples=18)
 
-    # 4. 2x2 Dramatic 3/4 Hero Showcase of 4 Newly Upgraded Wave-6 Hero Weapons
+    # 4. 2x2 Dramatic 3/4 Hero Showcase of 4 Flagship Hard-Surface Weapons
     clear_scene()
     scene = setup_cycles_studio(res_x=1600, res_y=1000, samples=26)
     hero_picks = [
@@ -3047,15 +3259,16 @@ def main() -> None:
     render_camera(scene, OUT_PREVIEWS / "weapons_flagship_sheet.png", (0.0, -4.4, 0.06), (0.0, 0.0, 0.0), ortho_scale=3.45)
 
     manifest = {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "project": "RISEVALS",
         "weaponCount": len(manifest_assets),
+        "fbxFlagshipCount": fbx_count,
         "maxTriangleBudget": 4000,
-        "licensePolicy": "100% original procedural Holo-Sport 4-layer assets, VNG-safe, zero copyrighted third-party meshes",
+        "licensePolicy": "100% original procedural Holo-Sport Principal Hard-Surface assets, VNG-safe, zero copyrighted third-party meshes",
         "assets": manifest_assets,
     }
     OUT_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"MANIFEST WRITTEN ({len(manifest_assets)} assets): {OUT_MANIFEST}")
+    print(f"MANIFEST WRITTEN ({len(manifest_assets)} GLBs + {fbx_count} FBXs): {OUT_MANIFEST}")
 
 
 if __name__ == "__main__":

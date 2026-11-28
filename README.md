@@ -1,8 +1,8 @@
 # RISEVALS
 
-Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 uniform hero-detail multi-material 3D weapon models, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), 4-tier Smart Bot AI, 8-Player Knockout Tournaments, Clans with `[TAG]` leaderboards, post-round Killcam replays, dynamic 3D Seasonal Lobby Props, full shooting and aiming ballistics parity, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, custom keybinds and pro settings, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
+Competitive first-person Holo-Sport arena duel and co-op PvE game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 beveled/WeightedNormal `.glb` weapon models plus 12 Roblox Studio-ready hierarchical `.fbx` flagship bundles, 29 playable arenas (18 competitive + 7 Big Maps + 2 Experimental + Spleef + 10-Wave Co-Op PvE Holo-Tower), 4-tier Smart Bot AI, 8-Player Knockout Tournaments, Clans with `[TAG]` leaderboards, post-round Killcam replays, dynamic 3D Seasonal Lobby Props, `BindToRenderStep` (`Camera+1`/`Camera+2`) shooting/ADS parity with Crosshair-Zoom ADS, Blackout Circular Sniper Scope, 0-Frame Quickscope, Server Stepped Ballistics, Hold Crouch / Fast Fall / Wall Skid movement, 4-Prong X-Hitmarker, 3D Red Enemy Combat Highlight, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, 16 custom keybinds (including Quick Utility `E` and Mouse Wheel switching) and pro settings, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
 
-![RISEVALS First-Person Aim / ADS & HUD Showcase](assets/previews/showcase_aim_fpv.png)
+![RISEVALS Crosshair-Zoom ADS, X-Hitmarker, Red Enemy Highlight & Blackout Sniper Scope](assets/previews/showcase_aim_fpv.png)
 
 ![RISEVALS Competitive Arenas & PvE Holo-Tower Showcase](assets/previews/showcase_maps.png)
 
@@ -14,7 +14,7 @@ Competitive first-person Holo-Sport arena duel and co-op PvE game built for Robl
 
 ![RISEVALS Arsenal Part 2 — 26 Melees & Utilities](assets/previews/weapons_lineup_part2.png)
 
-![RISEVALS Wave-6 Hero Sheet — Titan-Gatling, Hybrid-Edge, Cryo-Carbine & Quake-Maul](assets/previews/weapons_flagship_sheet.png)
+![RISEVALS Flagship Hero Sheet — Titan-Gatling, Hybrid-Edge, Cryo-Carbine & Quake-Maul](assets/previews/weapons_flagship_sheet.png)
 
 ## Table of Contents
 
@@ -42,11 +42,11 @@ Competitive first-person Holo-Sport arena duel and co-op PvE game built for Robl
 
 RISEVALS implements a complete competitive arena FPS and co-op PvE experience across Standard Duels (1v1 Bot with 4-tier Smart Bot AI, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, 8-Player Knockout Tournaments with a Lobby Esports Broadcast Stage, Clans/Crews (`[TAG]`) with Weekly Clan Leaderboards, Post-Round Killcam Replays, 10 Arcade & Limited-Time Modes (TDM, FFA, Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Trouble, Big Head Arena, Budget Duels, RNG Chaos), a 10-Wave Co-Op PvE Holo-Tower boss mode (1-4 players), 11 dynamic Seasonal Event lighting themes with 3D Lobby Seasonal Props, 5-player Online Parties with Instant Rematch and anti-ghosting Spectate, cross-server Top 50 Global Leaderboards, a Lobby Aim-Trainer with free 55-weapon trial, Private Server Pro host controls, and transparent Robux monetization.
 
-The codebase spans 61 `--!strict` Luau modules (`38,406` total lines including tests and Blender scripts) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 uniform hero-detail Blender `.glb` weapons (`704-3,316` triangles each, `< 4,000` tris), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
+The codebase spans 61 `--!strict` Luau modules (`39,590` total lines including tests and Blender/publish scripts) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 beveled and `WeightedNormal`-shaded Blender `.glb` weapons (`1,008-3,804` triangles each, all `<= 3,950` tris, `6.9 MB`) plus 12 Studio-ready hierarchical `.fbx` flagship bundles (`assets/weapons_fbx/`, `4.3 MB`), 29 non-overlapping symmetrical 4-layer arenas, and a server-authoritative combat model with stepped ballistic projectiles and 250 ms clamped lag rewind.
 
 ## 55-Weapon Arsenal
 
-All 55 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, PvE Tower clears, and contracts (4-slot loadout: 17 Primary, 12 Secondary, 11 Melee, 15 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`. All 55 Blender `.glb` assets share uniform 4-layer hero-detail construction (open-window reflex sights, trigger guards, picatinny rails, charging handles, ejection ports, cooling vents, glowing energy conduits).
+All 55 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, PvE Tower clears, and contracts (4-slot loadout: 17 Primary, 12 Secondary, 11 Melee, 15 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`. All 55 Blender `.glb` assets (`assets/weapons/`) share uniform 4-layer hero-detail hard-surface construction with angle-based `Bevel`, `WeightedNormal (keep_sharp=True)`, and unwrapped UVs (`-Z` forward, `+Y` up). Twelve flagship weapons (`akv_pulse`, `rail_x50`, `breach_12`, `volt_19`, `aero_katana`, `vortex_scythe`, `nova_rpg`, `titan_gatling`, `hybrid_edge`, `cryo_carbine`, `quake_maul`, `arc_bow`) are also exported as non-joined hierarchical `.fbx` bundles in `assets/weapons_fbx/` with `<wid>_Root`, 5 semantic sub-Empties (`Chassis`, `MovingParts`, `Joinery_Bolts_Rivets`, `SurfaceGreebles`, `EmissionAccents`), and 4 Roblox rig attachments (`MuzzlePoint`, `GripAttachment`, `VFX_Emitter`, `HitboxBounds`).
 
 ### Primary (17)
 
@@ -174,16 +174,18 @@ All **29 arenas** (18 Regular + 7 Big Maps + 2 Experimental + Spleef LTM + PvE H
 
 ## Shooting Ballistics, ADS, Keybinds & Pro Settings
 
-- **Deterministic Weapon Recoil & Visible Projectiles (`BallisticsConfig.luau`, `VFXController.luau`, `WeaponController.luau`):** 13 weapon-class recoil curves with first-shot precision, alternating horizontal sway, and smooth camera/crosshair recovery springs. Synchronized visible client projectiles render arcs and trails for `arc_bow`, `bolt_xbow`, `nova_rpg`, `chroma_marker`, `prism_rifle`, `kinetic_sling`, `scepter_nova`, `arc_launcher`, and `ember_flare`.
-- **True Sight-Line ADS & Ranked-Locked Third-Person Camera (`ViewmodelController.luau`, `WeaponModels.luau`):** Every weapon exposes an exact `SightAnchor` offset so ADS centers its real holo-optic/scope reticle cleanly on screen center without jitter. Press `V` (remappable) to toggle smooth over-the-shoulder Third-Person Camera in Lobby/Casual/Arcade — strictly locked OFF during Ranked matches (`BallisticsConfig.IsThirdPersonAllowed`).
+- **`BindToRenderStep` Priority Camera & Viewmodel Pipeline (`ViewmodelController.luau`):** Strict two-stage render priority layering (`Enum.RenderPriority.Camera.Value + 1` for recoil kick/recovery, `Camera.Value + 2` for viewmodel & first-person arms IK) eliminates Roblox `CameraModule` recoil fighting and sight jitter.
+- **Crosshair-Zoom ADS, Blackout Sniper Scope & 0-Frame Quickscope (`WeaponController.luau`, `HUDController.luau`, `ViewmodelController.luau`):** Non-sniper ADS uses clean unobstructed Crosshair-Zoom FOV tightening without blocky ironsights obstructing center view; scoped rifles (`rail_x50`) render a 100% opaque lens-parented Blackout Circular Sniper Scope with metallic rim and mil-dot stadia crosshairs plus a 0-Frame Quickscope accuracy window when snapping RMB to LMB. Press `V` (remappable) to toggle smooth over-the-shoulder Third-Person Camera in Lobby/Casual/Arcade — strictly locked OFF during Ranked matches (`BallisticsConfig.IsThirdPersonAllowed`).
+- **Server Stepped Ballistic Projectiles & Recoil Curves (`CombatService.luau`, `CombatMath.luau`, `BallisticsConfig.luau`, `VFXController.luau`):** Authoritative server stepped projectile simulation (`CombatMath.StepProjectilePhysics`) drives gravity arcs, travel time, and bounces for rockets, bows, crossbows, orbs, flares, and launchers alongside 13 deterministic weapon-class recoil curves with first-shot precision and synchronized client tracers.
+- **4-Prong Animated X-Hitmarker & 3D Red Enemy Highlight (`HUDController.luau`, `ReplicationController.luau`):** Center-crosshair `XHitmarker` pulses with distinct color/scale feedback for body hits, critical headshots, eliminations, and blocked shots, paired with live `RisevalsEnemyHighlight` red outline visibility on opposing combatants while keeping armor silhouettes readable.
 - **Tactile Shooting Audio & VFX (`VFXController.luau`, `AudioFX.luau`, `ViewmodelAnimator.luau`):** 3D Energy Shell Casings eject from `EjectPort` with spin and bounce (auto-disabled in Low GFX), ring-buffered persistent Bullet Impact Scorch/Paint Decals (max `40`, 8s auto-fade), Bullet Whiz near-miss audio (`<= 6` studs), ascending metallic Low-Ammo warning clicks (`<= 25%` mag), and damped 2-axis 3D Charm Pendulum Sway (`AnimCharm` around `CharmPivot`).
-- **15 Custom Keybinds & Pro Settings (`KeybindController.luau`, `src/client/UI/ProSettingsUI.luau`, `schemaVersion = 5`):** Full conflict-swapping keybind remapper with "Reset Defaults" across 15 actions (`Slide`, `Reload`, `QuickMelee`, `Ability`, `Inspect`, `Emote`, `ToggleThirdPerson`, `Scoreboard`, `Shop`, `Settings`, `PrivateHost`, `Slot1..Slot4`), plus persistent **Aim Assist Strength (`0-100%`, halved in Ranked)**, **Mobile Auto-Shoot Toggle** (Sniper/Bow/Crossbow/Melee/Utility strictly OFF), **ADS Hold/Toggle**, **Invert Y-Axis**, **Auto-Reload**, **Pop vs. Stack Damage Numbers**, **6 Kill Sounds** (`Classic Ding`, `Crystal Chime`, `Laser Snap`, `Bass Thump`, `Retro Coin`, `Mute`), and **4 Colorblind Team Palettes** (`Default`, `Deuteranopia`, `Protanopia`, `Tritanopia`).
+- **16 Custom Keybinds, Mouse Wheel Switching & Pro Settings (`KeybindController.luau`, `WeaponController.luau`, `src/client/UI/ProSettingsUI.luau`, `schemaVersion = 6`):** Full conflict-swapping keybind remapper with "Reset Defaults" across 16 actions (`Slide`, `Reload`, `QuickMelee` `F`, `QuickUtility` `E`, `Ability`, `Inspect`, `Emote`, `ToggleThirdPerson`, `Scoreboard`, `Shop`, `Settings`, `PrivateHost`, `Slot1..Slot4`) plus Mouse Wheel weapon slot cycling, persistent **Aim Assist Strength (`0-100%`, halved in Ranked)**, **Mobile Auto-Shoot Toggle** (Sniper/Bow/Crossbow/Melee/Utility strictly OFF), **ADS Hold/Toggle**, **Invert Y-Axis**, **Auto-Reload**, **Pop vs. Stack Damage Numbers**, **6 Kill Sounds** (`Classic Ding`, `Crystal Chime`, `Laser Snap`, `Bass Thump`, `Retro Coin`, `Mute`), and **4 Colorblind Team Palettes** (`Default`, `Deuteranopia`, `Protanopia`, `Tritanopia`).
 
 ## First-Person Animation, 3rd-Person Replication & Physics
 
 - **First-Person Articulated Arms & 12-State Animator (`WeaponModels.luau`, `ViewmodelAnimator.luau`):** Analytical 2-bone elbow IK Holo-Sport arms anchored to `LeftGrip`/`RightGrip` with canonical animatable sub-parts (`AnimMag`, `AnimBolt`, `AnimPump`, `AnimCylinder`, `AnimBarrelSpin`, `AnimString`, `AnimCharm`). Drives smooth procedural states across `IdleBreath`, `RunBob`/`SprintTilt`, `SlideCant` (`-26°` roll), weapon-class `EquipDraw`, `FireKick` + moving bolt/pump/cylinder/barrels, multi-stage `Reload`, `AdsBlend`, `MeleeCombo`, `BowCharge`, `ThrowWindup`, `InspectWeapon` (`G` key), and `JumpLandImpact`.
-- **Full Online 3rd-Person Replication & VFX (`ReplicationService.luau`, `ReplicationController.luau`, `VFXController.luau`):** Online players render every peer's live equipped 3D weapon + Skin + Wrap + Charm via `WeaponModels.BuildWorldModel` (plus stowed `aegis_shield` on torso back), synced enemy bullet tracers/projectiles/muzzle flashes, impact sparks/decals, Slide neon floor trails, Scythe Dash ribbons, Katana Deflect arcs, Grapple-Hook tether beams, Freeze Ray holo-ice, War Horn aura, all 8 bloodless 3D Finishers, all 8 procedural Victory Emotes, and client screen effects.
-- **Competitive Movement & Aim Physics (`MovementController.luau`, `WeaponController.luau`, `CombatMath.luau`):** `0.12s` Coyote Time, `0.12s` Jump Input Buffering, momentum-preserving Air-Strafe, true Ramp-Slope Projection Super-Jump, impulse-preserving Blast Jumping (Pulse-Orb, Nova-RPG, Pulse-Satchel), passive Double-Jump on mobility weapons (`pulse_gauntlets`, `grapple_hook`, `arc_bow`, `twin_darts`, `shard_edge`), ADS/Scope sensitivity scaling, dynamic crosshair bloom, and quick-swap cancel timing.
+- **Full Online 3rd-Person Replication & VFX (`ReplicationService.luau`, `ReplicationController.luau`, `VFXController.luau`):** Online players render every peer's live equipped 3D weapon + Skin + Wrap + Charm via `WeaponModels.BuildWorldModel` (plus stowed `aegis_shield` on torso back), `RisevalsEnemyHighlight` enemy combat outlines, synced enemy bullet tracers/projectiles/muzzle flashes, impact sparks/decals, Slide neon floor trails, Scythe Dash ribbons, Katana Deflect arcs, Grapple-Hook tether beams, Freeze Ray holo-ice, War Horn aura, all 8 bloodless 3D Finishers, all 8 procedural Victory Emotes, and client screen effects.
+- **Competitive Movement & Aim Physics (`MovementController.luau`, `WeaponController.luau`, `CombatMath.luau`):** Hold Crouch, airborne **Fast Fall** (`ComputeFastFallY`), **Wall Skid** slide deflection (`ComputeWallSkidVelocity`), `0.12s` Coyote Time, `0.12s` Jump Input Buffering, momentum-preserving Air-Strafe, true Ramp-Slope Projection Super-Jump, impulse-preserving Blast Jumping (Pulse-Orb, Nova-RPG, Pulse-Satchel), passive Double-Jump on mobility weapons (`pulse_gauntlets`, `grapple_hook`, `arc_bow`, `twin_darts`, `shard_edge`), ADS/Scope sensitivity scaling, dynamic crosshair bloom, and quick-swap cancel timing.
 
 ## Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes
 
@@ -225,7 +227,7 @@ RISEVALS is engineered to pass both Roblox Global and Roblox VNG (Vietnam) polic
 
 - **Pure `--!strict` Service/Controller Bootstrapper:** Single server entrypoint (`src/server/init.server.luau`) and client entrypoint (`src/client/init.client.luau`) statically `require` typed Service and Controller modules with two-phase `Init()` -> `Start()` lifecycles.
 - **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, 8-player Tournament brackets, Clans, PvE Tower waves/revives, economy, Private Server rules, and receipt grants server-side (`48/48` active remotes, `0` orphaned handlers).
-- **Data Persistence (`schemaVersion = 6`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, `clanTag`, `clanXpContributed`, `tournamentWins`, `botBestDifficulty`, custom 15-action keybinds and pro settings (`reducedMotion`, `killcamEnabled`), seamless v1-v5->v6 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
+- **Data Persistence (`schemaVersion = 6`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, persistent `towerBestWave`, `clanTag`, `clanXpContributed`, `tournamentWins`, `botBestDifficulty`, custom 16-action keybinds (including `QuickUtility` `E`) and pro settings (`reducedMotion`, `killcamEnabled`), seamless v1-v5->v6 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
 
 ## Prerequisites
 
@@ -279,7 +281,7 @@ Connect the Rojo `7.7.1` Studio plugin to `localhost:34872`.
 # Run strict Luau type analysis across all 61 modules
 npm run typecheck
 
-# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, 4 Bot AI tiers, 8P Tournament, Clans, Killcam, 15 keybinds)
+# Run headless Lune test suite (55 weapons, 29 arenas, 10 PvE Tower waves, 4 Bot AI tiers, 8P Tournament, Clans, Killcam, 16 keybinds)
 npm test
 
 # Rebuild standalone risevals.rbxlx place file
@@ -292,14 +294,14 @@ PATH="$HOME/.rokit/bin:$PATH" selene --config <(printf 'std = "roblox"\n') src/
 ### Rebuild 3D Weapon Assets & Visual Showcase (Optional, Blender)
 
 ```bash
-# Rebuild all 55 hero-detail .glb weapon meshes and weapon lineup sheets
+# Rebuild all 55 beveled/WeightedNormal .glb weapon meshes, 12 hierarchical .fbx flagship bundles, and lineup sheets
 blender --background --python "$PWD/scripts/build_weapons_blender.py"
 
-# Re-render the 4 visual showcase sheets (Skins/Wraps, 4 Maps, First-Person Aim+HUD, Characters/Bots)
+# Re-render the 4 visual showcase sheets (Skins/Wraps, 4 Maps, Crosshair-Zoom ADS + Blackout Scope HUD, Characters/Bots)
 blender --background --python "$PWD/scripts/render_visual_showcase.py"
 ```
 
-Generates all 55 multi-material `.glb` models in `assets/weapons/` (`704-3,316` triangles each) and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
+Generates all 55 multi-material `.glb` models in `assets/weapons/` (`1,008-3,804` triangles each, `6.9 MB`), 12 non-joined Roblox Studio-ready hierarchical `.fbx` bundles in `assets/weapons_fbx/` (`4.3 MB`), and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
 
 ## Publishing to Roblox
 
@@ -337,7 +339,7 @@ cp .env.example .env
 - [`docs/rivals-bible/05_FULL_EXPANSION_SPEC.md`](docs/rivals-bible/05_FULL_EXPANSION_SPEC.md) — Complete specification covering weapons, competitive maps, Ranked ladder, Arcade/LTM modes, cosmetics, and 30-tier Season Pass.
 - [`docs/rivals-bible/00_MASTER_INDEX.md`](docs/rivals-bible/00_MASTER_INDEX.md) — Master research index and links to `wiki_data_full.json`.
 - [`docs/ROBLOX_TOOLING_AND_PLUGINS.md`](docs/ROBLOX_TOOLING_AND_PLUGINS.md) — Toolchain setup, strict Luau architecture, ProfileStore integration guide, and Roblox Studio plugin checklist.
-- [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) — Triangle budgets, pivot orientation (`-Z` forward / `+Y` up), and Roblox Studio `.glb` import instructions for all 55 weapons.
+- [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) — Triangle budgets, pivot orientation (`-Z` forward / `+Y` up), and Roblox Studio `.glb` + hierarchical `.fbx` import instructions for all 55 weapons.
 
 ## Project Structure
 
@@ -346,14 +348,15 @@ cp .env.example .env
 ├── assets/
 │   ├── IMPORT_GUIDE.md
 │   ├── previews/                # Cycles showcase renders (aim_fpv, maps, skins_wraps, characters, lineups, flagship)
-│   └── weapons/                 # 55 uniform hero-detail multi-material .glb weapon models
+│   ├── weapons/                 # 55 beveled/WeightedNormal multi-material .glb weapon models (6.9 MB)
+│   └── weapons_fbx/             # 12 Studio-ready hierarchical .fbx flagship bundles with rig attachments (4.3 MB)
 ├── docs/
 │   ├── LOOP_ENGINEERING_AUDIT.md
 │   ├── PUBLISH_AND_ROBUX_GUIDE.md
 │   ├── ROBLOX_TOOLING_AND_PLUGINS.md
 │   └── rivals-bible/            # Design specs, 07_BIG_MAPS_AND_TOWER_SPEC.md, 111-source benchmark & wiki_data_full.json
 ├── scripts/
-│   ├── build_weapons_blender.py # Parametric Blender 55-weapon hero-detail & lineup generator
+│   ├── build_weapons_blender.py # Parametric Blender 55-weapon .glb + 12 hierarchical .fbx & lineup generator
 │   ├── render_visual_showcase.py# Blender 5.3 + Pillow visual showcase renderer (Skins, Maps, FPV+HUD, Characters)
 │   └── publish_roblox.sh        # Roblox Open Cloud Places API publisher (--dry-run & live)
 ├── src/

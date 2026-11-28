@@ -35,6 +35,9 @@ local ExtraJumpsAllowed = 0
 local ExtraJumpsUsed = 0
 
 local IsSliding = false
+local CrouchHeld = false
+local IsCrouching = false
+local IsAirborne = false
 local SlideEndsAt = 0
 local SlideCooldownAt = 0
 local SlideDir = Vector3.zero
@@ -46,6 +49,7 @@ local CameraDipOffset = 0
 local TargetFovOffset = 0
 local CurrentFov = BaseFov
 local IsAds = false
+local IsScopedSniper = false
 local AdsFov = 72
 local TouchPadBoostCooldown = 0
 local PortalBoostCooldown = 0
@@ -112,11 +116,20 @@ function MovementController.AddCameraShake(amount: number)
 	ShakeIntensity = math.min(1.6, ShakeIntensity + amount)
 end
 
-function MovementController.SetAds(active: boolean, targetAdsFov: number?)
+function MovementController.SetAds(active: boolean, targetAdsFov: number?, isScopedSniper: boolean?)
 	IsAds = active
+	IsScopedSniper = active and (isScopedSniper == true)
 	if targetAdsFov ~= nil then
 		AdsFov = targetAdsFov
 	end
+end
+
+function MovementController.IsCrouchingNow(): boolean
+	return IsCrouching or IsSliding
+end
+
+function MovementController.IsAirborneNow(): boolean
+	return IsAirborne
 end
 
 function MovementController.GetHorizontalSpeed(): number
@@ -382,7 +395,11 @@ function MovementController.Start()
 			return
 		end
 		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
-			MovementController.TrySlide()
+			CrouchHeld = true
+			-- RIVALS Hold Crouch / Slide: moving >= 13 studs/s initiates Slide; stationary/slow enters Crouch; airborne triggers Fast Fall / Wall Skid!
+			if not IsAirborne and CurrentHorizSpeed >= 13 then
+				MovementController.TrySlide()
+			end
 		elseif input.KeyCode == Enum.KeyCode.Space then
 			local now = os.clock()
 			JumpBufferedAt = now
@@ -397,6 +414,13 @@ function MovementController.Start()
 		end
 	end)
 
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
+			CrouchHeld = false
+			IsCrouching = false
+		end
+	end)
+
 	RunService.RenderStepped:Connect(function(dt: number)
 		local char = LocalPlayer.Character
 		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
@@ -408,6 +432,7 @@ function MovementController.Start()
 
 		local now = os.clock()
 		local grounded = hum.FloorMaterial ~= Enum.Material.Air
+		IsAirborne = not grounded
 		if grounded then
 			LastGroundedAt = now
 			ExtraJumpsUsed = 0
@@ -430,12 +455,18 @@ function MovementController.Start()
 				IsSliding = false
 				ViewmodelController.SetSliding(false)
 			end
+			IsCrouching = false
 			hum.WalkSpeed = 0
 			hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0)
 		elseif IsSliding then
+			IsCrouching = false
 			if now >= SlideEndsAt or not grounded then
 				IsSliding = false
 				ViewmodelController.SetSliding(false)
+				-- Keeping Crouch held after slide finishes smoothly holds Crouch!
+				if CrouchHeld and grounded then
+					IsCrouching = true
+				end
 			else
 				local remaining = (SlideEndsAt - now) / GameConfig.slideDurationSec
 				local spd = (GameConfig.baseWalkSpeed + (GameConfig.slideBoostSpeed - GameConfig.baseWalkSpeed) * remaining)
@@ -447,8 +478,9 @@ function MovementController.Start()
 				end
 			end
 		else
+			IsCrouching = CrouchHeld and grounded
 			local isMoving = hum.MoveDirection.Magnitude > 0.1
-			local sprintBonus = if AutoSprintEnabled and isMoving and not IsAds then GameConfig.sprintBonusSpeed else 0
+			local sprintBonus = if AutoSprintEnabled and isMoving and not IsAds and not IsCrouching then GameConfig.sprintBonusSpeed else 0
 			local buffMult = 1.0
 			if now < SpeedBuffUntil then
 				buffMult += SpeedBuffPct
@@ -456,11 +488,14 @@ function MovementController.Start()
 			if now < SlowUntil then
 				buffMult -= SlowPct
 			end
-			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult * PrivateSpeedMult)
+			-- ADS Speed Scale: 0.62x Sniper Scoped, 0.78x regular ADS; Hold Crouch = 11.5 WalkSpeed!
+			local adsWalkMult = if IsScopedSniper then 0.62 elseif IsAds then 0.78 else 1.0
+			local baseSpd = if IsCrouching then 11.5 else (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus)
+			local targetSpd = math.max(6, baseSpd * buffMult * adsWalkMult * PrivateSpeedMult)
 			hum.WalkSpeed = targetSpd
 
 			if not grounded then
-				-- Momentum-preserving Air-Strafe (carries slide-jump, dash, grapple & blast-jump speed!)
+				-- Momentum-preserving Air-Strafe + Wall Skid / Mid-Air Fast Fall when holding Crouch!
 				local curVel = hrp.AssemblyLinearVelocity
 				local wish = hum.MoveDirection
 				local wishCap = if now < BlastPreserveUntil then math.max(targetSpd, 48) else math.max(targetSpd, 30)
@@ -473,7 +508,32 @@ function MovementController.Start()
 					AIR_STRAFE_ACCEL,
 					dt
 				)
-				hrp.AssemblyLinearVelocity = Vector3.new(nx, curVel.Y, nz)
+				local ny = curVel.Y
+
+				if CrouchHeld then
+					-- Check nearby lateral wall (<= 2.8 studs L/R/Fwd) for Wall Skid / Wall Slide!
+					local wallHit: RaycastResult? = nil
+					local probeDirs = { hrp.CFrame.RightVector, -hrp.CFrame.RightVector, hrp.CFrame.LookVector }
+					for _, pDir in probeDirs do
+						local wh = Workspace:Raycast(hrp.Position, pDir * 2.8, rp)
+						if wh ~= nil and math.abs(wh.Normal.Y) < 0.35 then
+							wallHit = wh
+							break
+						end
+					end
+					if wallHit ~= nil then
+						local sk = CombatMath.ComputeWallSkidVelocity(
+							{ X = nx, Y = ny, Z = nz },
+							{ X = wallHit.Normal.X, Y = wallHit.Normal.Y, Z = wallHit.Normal.Z }
+						)
+						nx, ny, nz = sk.X, sk.Y, sk.Z
+					else
+						-- Open-air Crouch = RIVALS Fast Fall (-88 studs/s^2, capped -72 Y) to chain slide-jumps!
+						ny = CombatMath.ComputeFastFallY(ny, dt)
+					end
+				end
+
+				hrp.AssemblyLinearVelocity = Vector3.new(nx, ny, nz)
 			elseif onIce then
 				local desired = hum.MoveDirection * (targetSpd * 1.12)
 				IceVel = IceVel:Lerp(desired, math.min(1, dt * 2.4))
@@ -512,7 +572,7 @@ function MovementController.Start()
 			end
 		end
 
-		local desiredDip = if IsSliding then -1.75 else 0
+		local desiredDip = if IsSliding then -1.75 elseif IsCrouching then -1.45 else 0
 		CameraDipOffset += (desiredDip - CameraDipOffset) * math.min(1, dt * 14)
 
 		local shakeX = 0

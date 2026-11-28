@@ -168,6 +168,7 @@ local PROJECTILE_SPECS: { [string]: ProjectileVisualSpec } = {
 	scepter_nova = { kind = "AccelOrb", speed = 78, accel = 260, gravity = 0, size = { 0.62, 0.62, 0.62 }, bounces = 0, lifeSec = 1.9 },
 	arc_launcher = { kind = "BounceGrenade", speed = 128, accel = 0, gravity = 64, size = { 0.52, 0.52, 0.52 }, bounces = 2, lifeSec = 1.8 },
 	ember_flare = { kind = "PaintOrb", speed = 175, accel = 0, gravity = 28, size = { 0.38, 0.38, 0.9 }, bounces = 0, lifeSec = 1.6 },
+	exo_blaster = { kind = "PaintOrb", speed = 205, accel = 0, gravity = 8, size = { 0.42, 0.42, 0.42 }, bounces = 0, lifeSec = 1.5 },
 }
 
 local KillSounds: { KillSoundDef } = {
@@ -228,6 +229,7 @@ local KeybindActions: { string } = {
 	"Slide",
 	"Reload",
 	"QuickMelee",
+	"QuickUtility",
 	"Ability",
 	"Inspect",
 	"Emote",
@@ -246,9 +248,10 @@ local DefaultKeybinds: { [string]: string } = {
 	Slide = "C",
 	Reload = "R",
 	QuickMelee = "F",
+	QuickUtility = "E",
 	Ability = "Q",
 	Inspect = "G",
-	Emote = "E",
+	Emote = "T",
 	ToggleThirdPerson = "V",
 	Scoreboard = "Tab",
 	Shop = "B",

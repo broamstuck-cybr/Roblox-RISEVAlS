@@ -10,6 +10,8 @@ export type CombatWeaponStats = {
 	pellets: number,
 	allowMobileAutoShoot: boolean,
 	backstabMultiplier: number?,
+	spreadDeg: number?,
+	adsSpreadDeg: number?,
 }
 
 export type Vec3Like = {
@@ -292,6 +294,81 @@ function CombatMath.ComputeAdsSensitivity(
 		return math.clamp(safeBase * safeScoped, 0.08, 2.0)
 	end
 	return safeBase
+end
+
+function CombatMath.ComputeSpreadDeg(
+	weapon: { spreadDeg: number, adsSpreadDeg: number },
+	isAds: boolean,
+	isCrouching: boolean,
+	isAirborne: boolean
+): number
+	local base = if isAds then weapon.adsSpreadDeg else weapon.spreadDeg
+	if not isFinite(base) or base < 0 then
+		base = 0
+	end
+	if isCrouching then
+		base *= 0.55
+	end
+	if isAirborne and not isAds then
+		base *= 1.65
+	end
+	return math.max(0, base)
+end
+
+function CombatMath.StepProjectilePhysics(
+	pos: Vec3Like,
+	vel: Vec3Like,
+	accel: number,
+	gravity: number,
+	dt: number
+): (Vec3Like, Vec3Like)
+	if not isFinite(dt) or dt <= 0 then
+		return pos, vel
+	end
+	local vx, vy, vz = vel.X, vel.Y, vel.Z
+	if isFinite(accel) and accel ~= 0 then
+		local spd = math.sqrt(vx * vx + vy * vy + vz * vz)
+		if spd > 1e-4 then
+			local inv = accel * dt / spd
+			vx += vx * inv
+			vy += vy * inv
+			vz += vz * inv
+		end
+	end
+	if isFinite(gravity) and gravity ~= 0 then
+		vy -= gravity * dt
+	end
+	local nextPos: Vec3Like = {
+		X = pos.X + vx * dt,
+		Y = pos.Y + vy * dt,
+		Z = pos.Z + vz * dt,
+	}
+	local nextVel: Vec3Like = { X = vx, Y = vy, Z = vz }
+	return nextPos, nextVel
+end
+
+function CombatMath.ComputeFastFallY(currentVelY: number, dt: number): number
+	if not isFinite(currentVelY) or not isFinite(dt) or dt <= 0 then
+		return if isFinite(currentVelY) then currentVelY else 0
+	end
+	return math.max(-72, currentVelY - 88 * dt)
+end
+
+function CombatMath.ComputeWallSkidVelocity(curVel: Vec3Like, wallNormal: Vec3Like): Vec3Like
+	local nx, nz = wallNormal.X, wallNormal.Z
+	local nMag = math.sqrt(nx * nx + nz * nz)
+	local vx, vz = curVel.X, curVel.Z
+	if nMag > 1e-4 then
+		nx /= nMag
+		nz /= nMag
+		local inward = vx * nx + vz * nz
+		if inward < 0 then
+			vx -= inward * nx
+			vz -= inward * nz
+		end
+	end
+	local clampedY = if isFinite(curVel.Y) then math.max(-10, curVel.Y) else -10
+	return { X = vx, Y = clampedY, Z = vz }
 end
 
 function CombatMath.GetUtcDayIndex(unixTimeSec: number): number

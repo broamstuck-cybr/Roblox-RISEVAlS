@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -398,6 +399,68 @@ function HUDController.Start()
 		end
 	end
 
+	-- 4a. 4-Prong Animated X-Hitmarker rotated +-45 deg directly at center crosshair (0.5, 0.5)
+	local hitmarkerWrap = Instance.new("Frame")
+	hitmarkerWrap.Name = "XHitmarker"
+	hitmarkerWrap.AnchorPoint = Vector2.new(0.5, 0.5)
+	hitmarkerWrap.Size = UDim2.fromOffset(4, 4)
+	hitmarkerWrap.Position = UDim2.fromScale(0.5, 0.5)
+	hitmarkerWrap.BackgroundTransparency = 1
+	hitmarkerWrap.ZIndex = 14
+	hitmarkerWrap.Visible = false
+	hitmarkerWrap.Parent = gui
+
+	type ProngSpec = { dx: number, dy: number, rot: number }
+	local prongSpecs: { ProngSpec } = {
+		{ dx = -1, dy = -1, rot = 45 },
+		{ dx = 1, dy = -1, rot = -45 },
+		{ dx = -1, dy = 1, rot = -45 },
+		{ dx = 1, dy = 1, rot = 45 },
+	}
+	local hitmarkerProngs: { Frame } = {}
+	for _, ps in prongSpecs do
+		local prong = Instance.new("Frame")
+		prong.AnchorPoint = Vector2.new(0.5, 0.5)
+		prong.Size = UDim2.fromOffset(10, 2)
+		prong.Position = UDim2.fromOffset(ps.dx * 7, ps.dy * 7)
+		prong.Rotation = ps.rot
+		prong.BackgroundColor3 = THEME.fg
+		prong.BorderSizePixel = 0
+		prong.ZIndex = 14
+		local pStroke = Instance.new("UIStroke")
+		pStroke.Color = Color3.fromRGB(10, 14, 20)
+		pStroke.Thickness = 1
+		pStroke.Parent = prong
+		prong.Parent = hitmarkerWrap
+		table.insert(hitmarkerProngs, prong)
+	end
+
+	local HitmarkerToken = 0
+	local function pulseXHitmarker(col: Color3, isHeavy: boolean)
+		HitmarkerToken += 1
+		local myTok = HitmarkerToken
+		hitmarkerWrap.Visible = true
+		local startDist = if isHeavy then 8 else 6
+		local endDist = if isHeavy then 17 else 13
+		local lenPx = if isHeavy then 13 else 10
+		for i, prong in hitmarkerProngs do
+			local ps = prongSpecs[i]
+			prong.BackgroundColor3 = col
+			prong.BackgroundTransparency = 0
+			prong.Size = UDim2.fromOffset(lenPx, if isHeavy then 3 else 2)
+			prong.Position = UDim2.fromOffset(ps.dx * startDist, ps.dy * startDist)
+			TweenService:Create(prong, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromOffset(ps.dx * endDist, ps.dy * endDist),
+				BackgroundTransparency = 1,
+			}):Play()
+		end
+		task.delay(0.20, function()
+			if HitmarkerToken == myTok then
+				hitmarkerWrap.Visible = false
+			end
+		end)
+	end
+
 	local hitLbl = Instance.new("TextLabel")
 	hitLbl.AnchorPoint = Vector2.new(0.5, 0)
 	hitLbl.Size = UDim2.fromScale(0.20, 0.045)
@@ -406,26 +469,127 @@ function HUDController.Start()
 	hitLbl.Text = ""
 	hitLbl.TextColor3 = THEME.gold
 	hitLbl.Font = Enum.Font.GothamBlack
+	hitLbl.ZIndex = 14
 	addTextBounds(hitLbl, 12, 20)
 	hitLbl.Parent = gui
 
+	-- 4b. Authentic Circular Blacked-Out Sniper Scope (parented masks on lens + circular bezel + mil-dot stadia + center dot)
 	local scopeOverlay = Instance.new("Frame")
+	scopeOverlay.Name = "SniperScopeOverlay"
 	scopeOverlay.Size = UDim2.fromScale(1, 1)
 	scopeOverlay.BackgroundTransparency = 1
+	scopeOverlay.ClipsDescendants = true
+	scopeOverlay.ZIndex = 12
 	scopeOverlay.Visible = false
 	scopeOverlay.Parent = gui
+
+	local scopeLens = Instance.new("Frame")
+	scopeLens.Name = "ScopeCircularLens"
+	scopeLens.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeLens.Size = UDim2.fromScale(0.74, 0.74)
+	scopeLens.Position = UDim2.fromScale(0.5, 0.5)
+	scopeLens.BackgroundTransparency = 1
+	scopeLens.BorderSizePixel = 0
+	scopeLens.ClipsDescendants = false
+	scopeLens.ZIndex = 12
+	local lensAr = Instance.new("UIAspectRatioConstraint")
+	lensAr.AspectRatio = 1.0
+	lensAr.DominantAxis = Enum.DominantAxis.Height
+	lensAr.Parent = scopeLens
+	local lensCorner = Instance.new("UICorner")
+	lensCorner.CornerRadius = UDim.new(1, 0)
+	lensCorner.Parent = scopeLens
+	-- Giant outer black border stroke + lens-anchored outer masks eliminate clipping & edge gaps at 4:3/16:9/21:9/4K during sway
+	local lensMaskStroke = Instance.new("UIStroke")
+	lensMaskStroke.Color = Color3.fromRGB(0, 0, 0)
+	lensMaskStroke.Thickness = 600
+	lensMaskStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	lensMaskStroke.Parent = scopeLens
+	scopeLens.Parent = scopeOverlay
+
+	local scopeMaskDefs = {
+		{ name = "MaskTop", anchor = Vector2.new(0.5, 1), size = UDim2.fromScale(8, 4), pos = UDim2.fromScale(0.5, 0) },
+		{ name = "MaskBottom", anchor = Vector2.new(0.5, 0), size = UDim2.fromScale(8, 4), pos = UDim2.fromScale(0.5, 1) },
+		{ name = "MaskLeft", anchor = Vector2.new(1, 0.5), size = UDim2.fromScale(4, 8), pos = UDim2.fromScale(0, 0.5) },
+		{ name = "MaskRight", anchor = Vector2.new(0, 0.5), size = UDim2.fromScale(4, 8), pos = UDim2.fromScale(1, 0.5) },
+	}
+	for _, md in scopeMaskDefs do
+		local mf = Instance.new("Frame")
+		mf.Name = md.name
+		mf.AnchorPoint = md.anchor
+		mf.Size = md.size
+		mf.Position = md.pos
+		mf.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		mf.BorderSizePixel = 0
+		mf.ZIndex = 12
+		mf.Parent = scopeLens
+	end
+
+	local scopeRim = Instance.new("Frame")
+	scopeRim.Name = "ScopeLensRim"
+	scopeRim.Size = UDim2.fromScale(1, 1)
+	scopeRim.BackgroundTransparency = 1
+	scopeRim.ZIndex = 13
+	local rimCorner = Instance.new("UICorner")
+	rimCorner.CornerRadius = UDim.new(1, 0)
+	rimCorner.Parent = scopeRim
+	local rimStroke = Instance.new("UIStroke")
+	rimStroke.Color = Color3.fromRGB(28, 34, 46)
+	rimStroke.Thickness = 5
+	rimStroke.Parent = scopeRim
+	scopeRim.Parent = scopeLens
+
 	local scopeH = Instance.new("Frame")
-	scopeH.Size = UDim2.new(1, 0, 0, 2)
-	scopeH.Position = UDim2.fromScale(0, 0.5)
-	scopeH.BackgroundColor3 = THEME.ok
+	scopeH.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeH.Size = UDim2.new(1, 0, 0, 1)
+	scopeH.Position = UDim2.fromScale(0.5, 0.5)
+	scopeH.BackgroundColor3 = Color3.fromRGB(8, 10, 14)
 	scopeH.BorderSizePixel = 0
-	scopeH.Parent = scopeOverlay
+	scopeH.ZIndex = 13
+	scopeH.Parent = scopeLens
+
 	local scopeV = Instance.new("Frame")
-	scopeV.Size = UDim2.new(0, 2, 1, 0)
-	scopeV.Position = UDim2.fromScale(0.5, 0)
-	scopeV.BackgroundColor3 = THEME.ok
+	scopeV.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeV.Size = UDim2.new(0, 1, 1, 0)
+	scopeV.Position = UDim2.fromScale(0.5, 0.5)
+	scopeV.BackgroundColor3 = Color3.fromRGB(8, 10, 14)
 	scopeV.BorderSizePixel = 0
-	scopeV.Parent = scopeOverlay
+	scopeV.ZIndex = 13
+	scopeV.Parent = scopeLens
+
+	-- Mil-dot stadia ticks along horizontal & vertical reticles
+	for _, offset in { -0.30, -0.20, -0.10, 0.10, 0.20, 0.30 } do
+		local tickH = Instance.new("Frame")
+		tickH.AnchorPoint = Vector2.new(0.5, 0.5)
+		tickH.Size = UDim2.fromOffset(2, 10)
+		tickH.Position = UDim2.fromScale(0.5 + offset, 0.5)
+		tickH.BackgroundColor3 = THEME.ok
+		tickH.BorderSizePixel = 0
+		tickH.ZIndex = 13
+		tickH.Parent = scopeLens
+
+		local tickV = Instance.new("Frame")
+		tickV.AnchorPoint = Vector2.new(0.5, 0.5)
+		tickV.Size = UDim2.fromOffset(10, 2)
+		tickV.Position = UDim2.fromScale(0.5, 0.5 + offset)
+		tickV.BackgroundColor3 = THEME.ok
+		tickV.BorderSizePixel = 0
+		tickV.ZIndex = 13
+		tickV.Parent = scopeLens
+	end
+
+	local scopeCenterDot = Instance.new("Frame")
+	scopeCenterDot.Name = "ScopeCenterDot"
+	scopeCenterDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeCenterDot.Size = UDim2.fromOffset(5, 5)
+	scopeCenterDot.Position = UDim2.fromScale(0.5, 0.5)
+	scopeCenterDot.BackgroundColor3 = THEME.coral
+	scopeCenterDot.BorderSizePixel = 0
+	scopeCenterDot.ZIndex = 14
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = scopeCenterDot
+	scopeCenterDot.Parent = scopeLens
 
 	-- 4b. Directional Damage Indicator Arc (rotates toward incoming attacker)
 	local dmgRing = Instance.new("Frame")
@@ -2025,7 +2189,9 @@ function HUDController.Start()
 			tabTitle.Text = Localization.T(Lang, "scoreboard_title")
 			voteHeader.Text = Localization.T(Lang, "phase_map_vote")
 			banTitle.Text = Localization.T(Lang, "ranked_ban_title")
-			hintLbl.Text = Localization.T(Lang, "hint_controls")
+			local qmKey = KeybindController.GetKeyName("QuickMelee")
+			local quKey = KeybindController.GetKeyName("QuickUtility")
+			hintLbl.Text = `[{qmKey}] Melee · [{quKey}] Utility · {Localization.T(Lang, "hint_controls")}`
 			importBtn.Text = Localization.T(Lang, "btn_import_code")
 			aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
 			gridBtn.Text = Localization.T(Lang, "aim_gridshot")
@@ -2230,21 +2396,36 @@ function HUDController.Start()
 		if deflected then
 			hitLbl.Text = Localization.T(Lang, "deflected")
 			hitLbl.TextColor3 = THEME.accent
+			pulseXHitmarker(THEME.accent, false)
 		elseif blocked then
 			hitLbl.Text = `{Localization.T(Lang, "blocked")} -{dmg}`
 			hitLbl.TextColor3 = THEME.accent
+			pulseXHitmarker(THEME.accent, false)
 		elseif backstab then
 			hitLbl.Text = Localization.T(Lang, "backstab")
 			hitLbl.TextColor3 = THEME.coral
+			pulseXHitmarker(Color3.fromRGB(255, 58, 68), true)
 		elseif eliminated then
 			hitLbl.Text = Localization.T(Lang, "tagged")
 			hitLbl.TextColor3 = THEME.ok
+			pulseXHitmarker(Color3.fromRGB(255, 58, 68), true)
 		elseif headshot then
 			hitLbl.Text = `-{dmg} {Localization.T(Lang, "headshot")}`
 			hitLbl.TextColor3 = THEME.gold
+			pulseXHitmarker(THEME.gold, true)
 		else
 			hitLbl.Text = `-{dmg}`
 			hitLbl.TextColor3 = THEME.fg
+			pulseXHitmarker(THEME.fg, false)
+		end
+
+		-- Micro Hit-Stop / Impact Punch on Sniper headshots and heavy Melee eliminations
+		local eqDef = WeaponController.GetEquippedDef()
+		if eqDef ~= nil then
+			if (headshot and eqDef.adsFov <= 40) or (eliminated and (backstab or eqDef.slot == "Melee")) then
+				ViewmodelController.TriggerHitStop(0.045, 1.35)
+				MovementController.AddCameraShake(0.30)
+			end
 		end
 
 		ViewmodelController.PlayHitFeedbackSound(headshot, backstab, eliminated, deflected, blocked)
@@ -2425,7 +2606,23 @@ function HUDController.Start()
 	end)
 
 	local accum = 0
+	local scopeSwayClock = 0
 	RunService.Heartbeat:Connect(function(dt: number)
+		scopeSwayClock += dt
+		local scopedNow = WeaponController.IsScopedSniper()
+		if scopeOverlay.Visible ~= scopedNow then
+			scopeOverlay.Visible = scopedNow
+			crosshair.Visible = not scopedNow
+		end
+		if scopedNow then
+			local moveRatio = math.clamp(MovementController.GetHorizontalSpeed() / 22, 0, 1.2)
+			local swayAmp = 0.002 + moveRatio * 0.006
+			scopeLens.Position = UDim2.fromScale(
+				0.5 + math.sin(scopeSwayClock * 3.2) * swayAmp,
+				0.5 + math.cos(scopeSwayClock * 2.4) * swayAmp
+			)
+		end
+
 		accum += dt
 		if accum < 0.066 then
 			return

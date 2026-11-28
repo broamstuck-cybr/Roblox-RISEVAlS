@@ -29,7 +29,50 @@ local VisualStates: { [number]: RemoteVisualState } = {}
 local WorldModels: { [number]: Model? } = {}
 local StowedShields: { [number]: Model? } = {}
 local CharConns: { [number]: RBXScriptConnection? } = {}
+local EnemyNames: { [string]: boolean } = {}
+local InActiveCombat = false
 local Started = false
+
+local function stripClanPrefix(displayName: string): string
+	local stripped = string.match(displayName, "^%[[A-Z0-9]+%]%s+(.+)$")
+	return stripped or displayName
+end
+
+local function syncEnemyHighlightForPlayer(player: Player)
+	if player == LocalPlayer then
+		return
+	end
+	local char = player.Character
+	if char == nil then
+		return
+	end
+	local shouldHighlight = InActiveCombat and (EnemyNames[player.Name] == true)
+	local existing = char:FindFirstChild("RisevalsEnemyHighlight")
+	if shouldHighlight then
+		local hl: Highlight
+		if existing ~= nil and existing:IsA("Highlight") then
+			hl = existing
+		else
+			hl = Instance.new("Highlight")
+			hl.Name = "RisevalsEnemyHighlight"
+			hl.OutlineColor = Color3.fromRGB(255, 72, 64)
+			hl.FillColor = Color3.fromRGB(255, 72, 64)
+			hl.FillTransparency = 0.82
+			hl.OutlineTransparency = 0.05
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Parent = char
+		end
+		hl.Enabled = true
+	elseif existing ~= nil and existing:IsA("Highlight") then
+		existing.Enabled = false
+	end
+end
+
+local function refreshAllEnemyHighlights()
+	for _, p in Players:GetPlayers() do
+		syncEnemyHighlightForPlayer(p)
+	end
+end
 
 local function toColor3(raw: unknown, fallback: Color3): Color3
 	if typeof(raw) == "table" then
@@ -244,10 +287,12 @@ local function watchRemotePlayer(player: Player)
 	CharConns[player.UserId] = player.CharacterAdded:Connect(function()
 		task.defer(function()
 			rebuildRemoteCharacterModels(player)
+			syncEnemyHighlightForPlayer(player)
 		end)
 	end)
 	if player.Character ~= nil then
 		rebuildRemoteCharacterModels(player)
+		syncEnemyHighlightForPlayer(player)
 	end
 end
 
@@ -273,6 +318,39 @@ function ReplicationController.Start()
 			conn:Disconnect()
 			CharConns[player.UserId] = nil
 		end
+	end)
+
+	-- Red Enemy Combat Highlight synced strictly to Combat/Countdown matches (OFF for teammates & Lobby!)
+	Remotes.Get("MatchStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		local phase = if typeof(st.phase) == "string" then st.phase else "Lobby"
+		InActiveCombat = (phase == "Combat" or phase == "Countdown")
+		table.clear(EnemyNames)
+		if InActiveCombat and typeof(st.scoreboard) == "table" then
+			local rows = st.scoreboard :: { { name: string?, team: string? } }
+			local localTeam = ""
+			for _, r in rows do
+				if typeof(r.name) == "string" and stripClanPrefix(r.name) == LocalPlayer.Name then
+					localTeam = if typeof(r.team) == "string" then r.team else ""
+					break
+				end
+			end
+			for _, r in rows do
+				if typeof(r.name) == "string" then
+					local cleanName = stripClanPrefix(r.name)
+					if cleanName ~= LocalPlayer.Name then
+						local t = if typeof(r.team) == "string" then r.team else ""
+						if localTeam == "FFA" or t == "FFA" or (localTeam ~= "" and t ~= localTeam) then
+							EnemyNames[cleanName] = true
+						end
+					end
+				end
+			end
+		end
+		refreshAllEnemyHighlights()
 	end)
 
 	Remotes.Get("WeaponStateSync").OnClientEvent:Connect(function(raw: unknown)

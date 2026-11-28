@@ -428,6 +428,7 @@ local PROJECTILE_SPECS: { [string]: ProjectileVisualSpec } = {
 	scepter_nova = { kind = "AccelOrb", speed = 78, accel = 260, gravity = 0, size = { 0.62, 0.62, 0.62 }, bounces = 0, lifeSec = 1.9 },
 	arc_launcher = { kind = "BounceGrenade", speed = 128, accel = 0, gravity = 64, size = { 0.52, 0.52, 0.52 }, bounces = 2, lifeSec = 1.8 },
 	ember_flare = { kind = "PaintOrb", speed = 175, accel = 0, gravity = 28, size = { 0.38, 0.38, 0.9 }, bounces = 0, lifeSec = 1.6 },
+	exo_blaster = { kind = "PaintOrb", speed = 205, accel = 0, gravity = 8, size = { 0.42, 0.42, 0.42 }, bounces = 0, lifeSec = 1.5 },
 }
 
 local KillSounds: { KillSoundDef } = {
@@ -488,6 +489,7 @@ local KeybindActions: { string } = {
 	"Slide",
 	"Reload",
 	"QuickMelee",
+	"QuickUtility",
 	"Ability",
 	"Inspect",
 	"Emote",
@@ -506,9 +508,10 @@ local DefaultKeybinds: { [string]: string } = {
 	Slide = "C",
 	Reload = "R",
 	QuickMelee = "F",
+	QuickUtility = "E",
 	Ability = "Q",
 	Inspect = "G",
-	Emote = "E",
+	Emote = "T",
 	ToggleThirdPerson = "V",
 	Scoreboard = "Tab",
 	Shop = "B",
@@ -832,6 +835,8 @@ export type CombatWeaponStats = {
 	pellets: number,
 	allowMobileAutoShoot: boolean,
 	backstabMultiplier: number?,
+	spreadDeg: number?,
+	adsSpreadDeg: number?,
 }
 
 export type Vec3Like = {
@@ -1114,6 +1119,81 @@ function CombatMath.ComputeAdsSensitivity(
 		return math.clamp(safeBase * safeScoped, 0.08, 2.0)
 	end
 	return safeBase
+end
+
+function CombatMath.ComputeSpreadDeg(
+	weapon: { spreadDeg: number, adsSpreadDeg: number },
+	isAds: boolean,
+	isCrouching: boolean,
+	isAirborne: boolean
+): number
+	local base = if isAds then weapon.adsSpreadDeg else weapon.spreadDeg
+	if not isFinite(base) or base < 0 then
+		base = 0
+	end
+	if isCrouching then
+		base *= 0.55
+	end
+	if isAirborne and not isAds then
+		base *= 1.65
+	end
+	return math.max(0, base)
+end
+
+function CombatMath.StepProjectilePhysics(
+	pos: Vec3Like,
+	vel: Vec3Like,
+	accel: number,
+	gravity: number,
+	dt: number
+): (Vec3Like, Vec3Like)
+	if not isFinite(dt) or dt <= 0 then
+		return pos, vel
+	end
+	local vx, vy, vz = vel.X, vel.Y, vel.Z
+	if isFinite(accel) and accel ~= 0 then
+		local spd = math.sqrt(vx * vx + vy * vy + vz * vz)
+		if spd > 1e-4 then
+			local inv = accel * dt / spd
+			vx += vx * inv
+			vy += vy * inv
+			vz += vz * inv
+		end
+	end
+	if isFinite(gravity) and gravity ~= 0 then
+		vy -= gravity * dt
+	end
+	local nextPos: Vec3Like = {
+		X = pos.X + vx * dt,
+		Y = pos.Y + vy * dt,
+		Z = pos.Z + vz * dt,
+	}
+	local nextVel: Vec3Like = { X = vx, Y = vy, Z = vz }
+	return nextPos, nextVel
+end
+
+function CombatMath.ComputeFastFallY(currentVelY: number, dt: number): number
+	if not isFinite(currentVelY) or not isFinite(dt) or dt <= 0 then
+		return if isFinite(currentVelY) then currentVelY else 0
+	end
+	return math.max(-72, currentVelY - 88 * dt)
+end
+
+function CombatMath.ComputeWallSkidVelocity(curVel: Vec3Like, wallNormal: Vec3Like): Vec3Like
+	local nx, nz = wallNormal.X, wallNormal.Z
+	local nMag = math.sqrt(nx * nx + nz * nz)
+	local vx, vz = curVel.X, curVel.Z
+	if nMag > 1e-4 then
+		nx /= nMag
+		nz /= nMag
+		local inward = vx * nx + vz * nz
+		if inward < 0 then
+			vx -= inward * nx
+			vz -= inward * nz
+		end
+	end
+	local clampedY = if isFinite(curVel.Y) then math.max(-10, curVel.Y) else -10
+	return { X = vx, Y = clampedY, Z = vz }
 end
 
 function CombatMath.GetUtcDayIndex(unixTimeSec: number): number
@@ -1981,9 +2061,10 @@ local GameConfig = {
 			Slide = "C",
 			Reload = "R",
 			QuickMelee = "F",
+			QuickUtility = "E",
 			Ability = "Q",
 			Inspect = "G",
-			Emote = "E",
+			Emote = "T",
 			ToggleThirdPerson = "V",
 			Scoreboard = "Tab",
 			Shop = "B",
@@ -2407,7 +2488,7 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		pro_btn = "Phím / Pro",
 		pro_title = "CÀI ĐẶT PRO & PHÍM TẮT",
 		pro_tab_aim = "Ngắm & Âm Thanh",
-		pro_tab_keys = "Phím Tắt (15)",
+		pro_tab_keys = "Phím Tắt (16)",
 		pro_aim_assist = "Hỗ Trợ Ngắm",
 		pro_aim_assist_ranked_note = "(Giảm 50% trong Hạng)",
 		pro_mobile_autoshoot = "Tự Bắn Mobile",
@@ -2438,6 +2519,7 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		key_Slide = "Trượt (Slide)",
 		key_Reload = "Nạp Đạn",
 		key_QuickMelee = "Cận Chiến Nhanh",
+		key_QuickUtility = "Tiện Ích Nhanh",
 		key_Ability = "Kỹ Năng",
 		key_Inspect = "Soi Vũ Khí",
 		key_Emote = "Điệu Bộ",
@@ -2912,7 +2994,7 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		pro_btn = "Pro / Keys",
 		pro_title = "PRO SETTINGS & KEYBINDS",
 		pro_tab_aim = "Aim & Combat",
-		pro_tab_keys = "Keybinds (15)",
+		pro_tab_keys = "Keybinds (16)",
 		pro_aim_assist = "Aim Assist",
 		pro_aim_assist_ranked_note = "(Halved in Ranked)",
 		pro_mobile_autoshoot = "Mobile Auto-Shoot",
@@ -2943,6 +3025,7 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		key_Slide = "Slide",
 		key_Reload = "Reload",
 		key_QuickMelee = "Quick Melee",
+		key_QuickUtility = "Quick Utility",
 		key_Ability = "Weapon Ability",
 		key_Inspect = "Inspect Weapon",
 		key_Emote = "Victory Emote",
@@ -12287,6 +12370,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -13254,85 +13338,164 @@ local function handleFire(player: Player, rawPayload: unknown)
 		return
 	end
 
-	-- Scepter-Nova Accelerating Energy Orb (starts 42 studs/s -> accelerates to 125 studs/s past 25 studs!)
-	if weapon.fireMode == "Projectile" and weapon.ability == "AccelOrb" then
-		local orb = Instance.new("Part")
-		orb.Name = "ScepterNovaOrb"
-		orb.Shape = Enum.PartType.Ball
-		orb.Size = Vector3.new(1.3, 1.3, 1.3)
-		orb.CFrame = CFrame.new(origin + unitDir * 2.5)
-		orb.Anchored = true
-		orb.CanCollide = false
-		orb.CanQuery = false
-		orb.Material = Enum.Material.Neon
-		orb.Color = Color3.fromRGB(weapon.accentColor[1], weapon.accentColor[2], weapon.accentColor[3])
-		orb.Parent = Workspace
+	-- Unified Server-Authoritative Stepped Ballistic Projectile Engine (0.025s step, synced with BallisticsConfig!)
+	-- Covers Rocket, BounceGrenade, ChargeBow, Bolt/Crossbow, PaintOrb, AccelOrb, SolarFlare, PlasmaSplash
+	local isSteppedProjectile = weapon.fireMode == "Rocket"
+		or weapon.fireMode == "BounceGrenade"
+		or weapon.fireMode == "ChargeBow"
+		or weapon.fireMode == "Projectile"
+		or weapon.fireMode == "SolarFlare"
+		or weapon.fireMode == "PlasmaSplash"
+
+	if isSteppedProjectile then
+		local chargeRaw = payload.chargeRatio
+		local chargeRatio = if isFiniteNumber(chargeRaw) then math.clamp(chargeRaw :: number, 0, 1) else 1.0
+		local spec = BallisticsConfig.GetProjectileSpec(weapon.id)
+		local baseSpeed = if spec ~= nil then spec.speed else math.max(90, weapon.projectileSpeed)
+		local speedMult = if weapon.fireMode == "ChargeBow" then (0.55 + 0.45 * chargeRatio) else 1.0
+		local accel = if spec ~= nil then spec.accel else 0
+		local gravity = if spec ~= nil then spec.gravity else 18
+		local maxBounces = if spec ~= nil then spec.bounces else weapon.bounces
+		local lifeSec = if spec ~= nil then spec.lifeSec else 2.2
+
+		-- Broadcast immediately so remote clients render the matching stepped projectile & bullet whiz
+		ReplicationService.BroadcastAction(player, {
+			kind = "FireTracer",
+			weaponId = weapon.id,
+			chargeRatio = chargeRatio,
+			startPos = origin,
+			endPos = origin + unitDir * math.min(weapon.rangeStuds, 180),
+			color = weapon.accentColor,
+		})
+
 		task.spawn(function()
-			local curPos = origin + unitDir * 2.5
+			local stepDt = 0.025
+			local curPos = origin
+			local curVel = unitDir * (baseSpeed * speedMult)
+			local bouncesLeft = maxBounces
+			local elapsed = 0
 			local traveled = 0
 			local rp = RaycastParams.new()
 			rp.FilterType = Enum.RaycastFilterType.Exclude
 			rp.FilterDescendantsInstances = exclude
-			while orb.Parent ~= nil and traveled < weapon.rangeStuds do
-				local stepDt = 0.03
-				local speed = if traveled >= 25 then 125 else 42
-				local stepDist = speed * stepDt
-				local hit = Workspace:Raycast(curPos, unitDir * stepDist, rp)
-				if hit ~= nil then
-					local detPos = hit.Position
-					orb:Destroy()
-					if hit.Instance:IsA("BasePart") and TrainingService.OnTargetHit(player, hit.Instance) then
-						Remotes.Get("HitFeedback"):FireClient(player, {
-							damage = weapon.damage,
-							headshot = true,
-							backstab = false,
-							eliminated = true,
-							pos = detPos,
-							weaponId = weapon.id,
-						})
-						return
-					end
-					applyAoEExplosion(player, detPos, weapon.damage, weapon.minDamage, math.max(10, weapon.splashRadius), 0, weapon, true)
+
+			local function detonateAt(impactPos: Vector3, hitPart: BasePart?, hitNormal: Vector3, impactDir: Vector3)
+				if hitPart ~= nil and TrainingService.OnTargetHit(player, hitPart) then
+					Remotes.Get("HitFeedback"):FireClient(player, {
+						damage = weapon.damage,
+						headshot = true,
+						backstab = false,
+						eliminated = true,
+						pos = impactPos,
+						weaponId = weapon.id,
+					})
 					return
 				end
-				curPos = curPos + unitDir * stepDist
-				traveled += stepDist
-				orb.CFrame = CFrame.new(curPos)
+				if weapon.ability == "SpleefBreak" and hitPart ~= nil and breakTileIfTagged(hitPart) then
+					return
+				end
+				if hitPart ~= nil and damageCanisterOrConstruct(player, hitPart, weapon.damage, weapon) then
+					return
+				end
+
+				if weapon.fireMode == "SolarFlare" then
+					spawnSolarZoneAt(player, impactPos, weapon, math.max(12, weapon.dropoffEnd), math.max(5, weapon.abilityDuration))
+					return
+				end
+
+				local isExplosive = weapon.fireMode == "Rocket"
+					or weapon.fireMode == "BounceGrenade"
+					or weapon.fireMode == "PlasmaSplash"
+					or weapon.ability == "AccelOrb"
+				if isExplosive then
+					local rad = if weapon.splashRadius > 0 then weapon.splashRadius else 14
+					local selfLaunch = if weapon.ability == "RocketJump"
+						then weapon.selfLaunchVelocity
+						elseif weapon.fireMode == "BounceGrenade" then math.max(48, weapon.selfLaunchVelocity)
+						else 0
+					applyAoEExplosion(player, impactPos, weapon.damage, weapon.minDamage, rad, selfLaunch, weapon, true)
+					return
+				end
+
+				local targetModel = if hitPart ~= nil then hitPart:FindFirstAncestorOfClass("Model") else nil
+				if targetModel ~= nil and targetModel:FindFirstChildOfClass("Humanoid") ~= nil then
+					local isHead = hitPart ~= nil and (hitPart.Name == "Head" or hitPart.Name == "Visor")
+					local dmg = if weapon.fireMode == "ChargeBow"
+						then CombatMath.ComputeChargeDamage(weapon.minDamage, weapon.damage, chargeRatio, isHead, weapon.headshotMultiplier)
+						else CombatMath.ComputeFalloffDamage(weapon, traveled, isHead)
+					applyDamageToModel(player, targetModel, dmg, isHead, false, weapon, impactPos, impactDir)
+				elseif weapon.ability == "HoloSplatter" then
+					ReplicationService.BroadcastAction(player, {
+						kind = "PaintSplatter",
+						pos = impactPos,
+						normal = hitNormal,
+						color = weapon.accentColor,
+					})
+				elseif hitPart ~= nil then
+					ReplicationService.BroadcastAction(player, {
+						kind = "SurfaceImpact",
+						pos = impactPos,
+						normal = hitNormal,
+						materialName = hitPart.Material.Name,
+						color = weapon.accentColor,
+					})
+				end
+			end
+
+			while elapsed < lifeSec and traveled < weapon.rangeStuds do
+				local nextPosLike, nextVelLike = CombatMath.StepProjectilePhysics(
+					{ X = curPos.X, Y = curPos.Y, Z = curPos.Z },
+					{ X = curVel.X, Y = curVel.Y, Z = curVel.Z },
+					accel,
+					gravity,
+					stepDt
+				)
+				local nextPos = Vector3.new(nextPosLike.X, nextPosLike.Y, nextPosLike.Z)
+				local nextVel = Vector3.new(nextVelLike.X, nextVelLike.Y, nextVelLike.Z)
+				local delta = nextPos - curPos
+				local stepLen = delta.Magnitude
+				local hit = if stepLen > 1e-4 then Workspace:Raycast(curPos, delta, rp) else nil
+				if hit ~= nil then
+					traveled += (hit.Position - curPos).Magnitude
+					local hitPart = if hit.Instance:IsA("BasePart") then hit.Instance else nil
+					local hitModel = hit.Instance:FindFirstAncestorOfClass("Model")
+					local isLivingTarget = hitModel ~= nil and hitModel:FindFirstChildOfClass("Humanoid") ~= nil
+					if bouncesLeft > 0 and not isLivingTarget then
+						bouncesLeft -= 1
+						local n = hit.Normal
+						local restitution = if weapon.fireMode == "BounceGrenade" then 0.65 else 0.90
+						curVel = (nextVel - 2 * nextVel:Dot(n) * n) * restitution
+						curPos = hit.Position + n * 0.25
+					else
+						local impDir = if stepLen > 1e-4 then delta / stepLen else unitDir
+						detonateAt(hit.Position, hitPart, hit.Normal, impDir)
+						return
+					end
+				else
+					curPos = nextPos
+					curVel = nextVel
+					traveled += stepLen
+				end
+				elapsed += stepDt
 				task.wait(stepDt)
 			end
-			if orb.Parent ~= nil then
-				orb:Destroy()
+
+			-- BounceGrenade detonates cleanly at fuse expiry even if still rolling
+			if weapon.fireMode == "BounceGrenade" then
+				detonateAt(curPos, nil, Vector3.yAxis, unitDir)
 			end
 		end)
 		return
 	end
 
-	-- Explosive / Splash / Flare / Vortex weapons
-	if
-		weapon.fireMode == "Rocket"
-		or weapon.fireMode == "BounceGrenade"
-		or weapon.fireMode == "PlasmaSplash"
-		or weapon.fireMode == "SolarFlare"
-	then
-		local rp = RaycastParams.new()
-		rp.FilterType = Enum.RaycastFilterType.Exclude
-		rp.FilterDescendantsInstances = exclude
-		local res = Workspace:Raycast(origin, unitDir * weapon.rangeStuds, rp)
-		local impactPos = if res ~= nil then res.Position else (origin + unitDir * math.min(weapon.rangeStuds, 140))
-		Remotes.Get("CombatVfx"):FireAllClients({ kind = "Beam", startPos = origin, endPos = impactPos, color = weapon.accentColor })
-		if weapon.fireMode == "SolarFlare" then
-			spawnSolarZoneAt(player, impactPos, weapon, math.max(12, weapon.dropoffEnd), math.max(5, weapon.abilityDuration))
-		else
-			local rad = if weapon.splashRadius > 0 then weapon.splashRadius else 14
-			local selfLaunch = if weapon.ability == "RocketJump" then weapon.selfLaunchVelocity else 0
-			applyAoEExplosion(player, impactPos, weapon.damage, weapon.minDamage, rad, selfLaunch, weapon, true)
-		end
-		return
-	end
-
-	-- Standard Hitscan / ChargeBow / Shotgun / Burst / Beam / Stream / VortexPulse / Crossbow
+	-- Standard Hitscan / Shotgun / Burst / Semi / Sniper / Beam / Stream / VortexPulse (with crouch/air/ADS spread sync!)
 	local pellets = math.max(1, weapon.pellets)
-	local spreadRad = math.rad(if payload.isAds == true then weapon.adsSpreadDeg else weapon.spreadDeg)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local isAdsEffective = payload.isAds == true
+	local isCrouching = payload.isCrouching == true
+	local isAirborne = payload.isAirborne == true or (hum ~= nil and hum.FloorMaterial == Enum.Material.Air)
+	local spreadDeg = CombatMath.ComputeSpreadDeg(weapon, isAdsEffective, isCrouching, isAirborne)
+	local spreadRad = math.rad(spreadDeg)
 	local chargeRaw = payload.chargeRatio
 	local chargeRatio = if isFiniteNumber(chargeRaw) then math.clamp(chargeRaw :: number, 0, 1) else 1.0
 	local lastEndPos = origin + unitDir * math.min(weapon.rangeStuds, 200)
@@ -13342,7 +13505,8 @@ local function handleFire(player: Player, rawPayload: unknown)
 		if spreadRad > 0 then
 			local rx = (math.random() - 0.5) * 2 * spreadRad
 			local ry = (math.random() - 0.5) * 2 * spreadRad
-			rayDir = (CFrame.lookAt(Vector3.zero, unitDir) * CFrame.Angles(rx, ry, 0)).LookVector
+			local upAxis = if math.abs(unitDir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+			rayDir = (CFrame.lookAt(Vector3.zero, unitDir, upAxis) * CFrame.Angles(rx, ry, 0)).LookVector
 		end
 
 		local res = RollbackService.RaycastRewound(player, origin, rayDir * weapon.rangeStuds, clientTime, exclude)
@@ -25348,6 +25512,7 @@ TournamentClanUI.Start()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -25743,6 +25908,68 @@ function HUDController.Start()
 		end
 	end
 
+	-- 4a. 4-Prong Animated X-Hitmarker rotated +-45 deg directly at center crosshair (0.5, 0.5)
+	local hitmarkerWrap = Instance.new("Frame")
+	hitmarkerWrap.Name = "XHitmarker"
+	hitmarkerWrap.AnchorPoint = Vector2.new(0.5, 0.5)
+	hitmarkerWrap.Size = UDim2.fromOffset(4, 4)
+	hitmarkerWrap.Position = UDim2.fromScale(0.5, 0.5)
+	hitmarkerWrap.BackgroundTransparency = 1
+	hitmarkerWrap.ZIndex = 14
+	hitmarkerWrap.Visible = false
+	hitmarkerWrap.Parent = gui
+
+	type ProngSpec = { dx: number, dy: number, rot: number }
+	local prongSpecs: { ProngSpec } = {
+		{ dx = -1, dy = -1, rot = 45 },
+		{ dx = 1, dy = -1, rot = -45 },
+		{ dx = -1, dy = 1, rot = -45 },
+		{ dx = 1, dy = 1, rot = 45 },
+	}
+	local hitmarkerProngs: { Frame } = {}
+	for _, ps in prongSpecs do
+		local prong = Instance.new("Frame")
+		prong.AnchorPoint = Vector2.new(0.5, 0.5)
+		prong.Size = UDim2.fromOffset(10, 2)
+		prong.Position = UDim2.fromOffset(ps.dx * 7, ps.dy * 7)
+		prong.Rotation = ps.rot
+		prong.BackgroundColor3 = THEME.fg
+		prong.BorderSizePixel = 0
+		prong.ZIndex = 14
+		local pStroke = Instance.new("UIStroke")
+		pStroke.Color = Color3.fromRGB(10, 14, 20)
+		pStroke.Thickness = 1
+		pStroke.Parent = prong
+		prong.Parent = hitmarkerWrap
+		table.insert(hitmarkerProngs, prong)
+	end
+
+	local HitmarkerToken = 0
+	local function pulseXHitmarker(col: Color3, isHeavy: boolean)
+		HitmarkerToken += 1
+		local myTok = HitmarkerToken
+		hitmarkerWrap.Visible = true
+		local startDist = if isHeavy then 8 else 6
+		local endDist = if isHeavy then 17 else 13
+		local lenPx = if isHeavy then 13 else 10
+		for i, prong in hitmarkerProngs do
+			local ps = prongSpecs[i]
+			prong.BackgroundColor3 = col
+			prong.BackgroundTransparency = 0
+			prong.Size = UDim2.fromOffset(lenPx, if isHeavy then 3 else 2)
+			prong.Position = UDim2.fromOffset(ps.dx * startDist, ps.dy * startDist)
+			TweenService:Create(prong, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = UDim2.fromOffset(ps.dx * endDist, ps.dy * endDist),
+				BackgroundTransparency = 1,
+			}):Play()
+		end
+		task.delay(0.20, function()
+			if HitmarkerToken == myTok then
+				hitmarkerWrap.Visible = false
+			end
+		end)
+	end
+
 	local hitLbl = Instance.new("TextLabel")
 	hitLbl.AnchorPoint = Vector2.new(0.5, 0)
 	hitLbl.Size = UDim2.fromScale(0.20, 0.045)
@@ -25751,26 +25978,127 @@ function HUDController.Start()
 	hitLbl.Text = ""
 	hitLbl.TextColor3 = THEME.gold
 	hitLbl.Font = Enum.Font.GothamBlack
+	hitLbl.ZIndex = 14
 	addTextBounds(hitLbl, 12, 20)
 	hitLbl.Parent = gui
 
+	-- 4b. Authentic Circular Blacked-Out Sniper Scope (parented masks on lens + circular bezel + mil-dot stadia + center dot)
 	local scopeOverlay = Instance.new("Frame")
+	scopeOverlay.Name = "SniperScopeOverlay"
 	scopeOverlay.Size = UDim2.fromScale(1, 1)
 	scopeOverlay.BackgroundTransparency = 1
+	scopeOverlay.ClipsDescendants = true
+	scopeOverlay.ZIndex = 12
 	scopeOverlay.Visible = false
 	scopeOverlay.Parent = gui
+
+	local scopeLens = Instance.new("Frame")
+	scopeLens.Name = "ScopeCircularLens"
+	scopeLens.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeLens.Size = UDim2.fromScale(0.74, 0.74)
+	scopeLens.Position = UDim2.fromScale(0.5, 0.5)
+	scopeLens.BackgroundTransparency = 1
+	scopeLens.BorderSizePixel = 0
+	scopeLens.ClipsDescendants = false
+	scopeLens.ZIndex = 12
+	local lensAr = Instance.new("UIAspectRatioConstraint")
+	lensAr.AspectRatio = 1.0
+	lensAr.DominantAxis = Enum.DominantAxis.Height
+	lensAr.Parent = scopeLens
+	local lensCorner = Instance.new("UICorner")
+	lensCorner.CornerRadius = UDim.new(1, 0)
+	lensCorner.Parent = scopeLens
+	-- Giant outer black border stroke + lens-anchored outer masks eliminate clipping & edge gaps at 4:3/16:9/21:9/4K during sway
+	local lensMaskStroke = Instance.new("UIStroke")
+	lensMaskStroke.Color = Color3.fromRGB(0, 0, 0)
+	lensMaskStroke.Thickness = 600
+	lensMaskStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	lensMaskStroke.Parent = scopeLens
+	scopeLens.Parent = scopeOverlay
+
+	local scopeMaskDefs = {
+		{ name = "MaskTop", anchor = Vector2.new(0.5, 1), size = UDim2.fromScale(8, 4), pos = UDim2.fromScale(0.5, 0) },
+		{ name = "MaskBottom", anchor = Vector2.new(0.5, 0), size = UDim2.fromScale(8, 4), pos = UDim2.fromScale(0.5, 1) },
+		{ name = "MaskLeft", anchor = Vector2.new(1, 0.5), size = UDim2.fromScale(4, 8), pos = UDim2.fromScale(0, 0.5) },
+		{ name = "MaskRight", anchor = Vector2.new(0, 0.5), size = UDim2.fromScale(4, 8), pos = UDim2.fromScale(1, 0.5) },
+	}
+	for _, md in scopeMaskDefs do
+		local mf = Instance.new("Frame")
+		mf.Name = md.name
+		mf.AnchorPoint = md.anchor
+		mf.Size = md.size
+		mf.Position = md.pos
+		mf.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		mf.BorderSizePixel = 0
+		mf.ZIndex = 12
+		mf.Parent = scopeLens
+	end
+
+	local scopeRim = Instance.new("Frame")
+	scopeRim.Name = "ScopeLensRim"
+	scopeRim.Size = UDim2.fromScale(1, 1)
+	scopeRim.BackgroundTransparency = 1
+	scopeRim.ZIndex = 13
+	local rimCorner = Instance.new("UICorner")
+	rimCorner.CornerRadius = UDim.new(1, 0)
+	rimCorner.Parent = scopeRim
+	local rimStroke = Instance.new("UIStroke")
+	rimStroke.Color = Color3.fromRGB(28, 34, 46)
+	rimStroke.Thickness = 5
+	rimStroke.Parent = scopeRim
+	scopeRim.Parent = scopeLens
+
 	local scopeH = Instance.new("Frame")
-	scopeH.Size = UDim2.new(1, 0, 0, 2)
-	scopeH.Position = UDim2.fromScale(0, 0.5)
-	scopeH.BackgroundColor3 = THEME.ok
+	scopeH.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeH.Size = UDim2.new(1, 0, 0, 1)
+	scopeH.Position = UDim2.fromScale(0.5, 0.5)
+	scopeH.BackgroundColor3 = Color3.fromRGB(8, 10, 14)
 	scopeH.BorderSizePixel = 0
-	scopeH.Parent = scopeOverlay
+	scopeH.ZIndex = 13
+	scopeH.Parent = scopeLens
+
 	local scopeV = Instance.new("Frame")
-	scopeV.Size = UDim2.new(0, 2, 1, 0)
-	scopeV.Position = UDim2.fromScale(0.5, 0)
-	scopeV.BackgroundColor3 = THEME.ok
+	scopeV.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeV.Size = UDim2.new(0, 1, 1, 0)
+	scopeV.Position = UDim2.fromScale(0.5, 0.5)
+	scopeV.BackgroundColor3 = Color3.fromRGB(8, 10, 14)
 	scopeV.BorderSizePixel = 0
-	scopeV.Parent = scopeOverlay
+	scopeV.ZIndex = 13
+	scopeV.Parent = scopeLens
+
+	-- Mil-dot stadia ticks along horizontal & vertical reticles
+	for _, offset in { -0.30, -0.20, -0.10, 0.10, 0.20, 0.30 } do
+		local tickH = Instance.new("Frame")
+		tickH.AnchorPoint = Vector2.new(0.5, 0.5)
+		tickH.Size = UDim2.fromOffset(2, 10)
+		tickH.Position = UDim2.fromScale(0.5 + offset, 0.5)
+		tickH.BackgroundColor3 = THEME.ok
+		tickH.BorderSizePixel = 0
+		tickH.ZIndex = 13
+		tickH.Parent = scopeLens
+
+		local tickV = Instance.new("Frame")
+		tickV.AnchorPoint = Vector2.new(0.5, 0.5)
+		tickV.Size = UDim2.fromOffset(10, 2)
+		tickV.Position = UDim2.fromScale(0.5, 0.5 + offset)
+		tickV.BackgroundColor3 = THEME.ok
+		tickV.BorderSizePixel = 0
+		tickV.ZIndex = 13
+		tickV.Parent = scopeLens
+	end
+
+	local scopeCenterDot = Instance.new("Frame")
+	scopeCenterDot.Name = "ScopeCenterDot"
+	scopeCenterDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	scopeCenterDot.Size = UDim2.fromOffset(5, 5)
+	scopeCenterDot.Position = UDim2.fromScale(0.5, 0.5)
+	scopeCenterDot.BackgroundColor3 = THEME.coral
+	scopeCenterDot.BorderSizePixel = 0
+	scopeCenterDot.ZIndex = 14
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = scopeCenterDot
+	scopeCenterDot.Parent = scopeLens
 
 	-- 4b. Directional Damage Indicator Arc (rotates toward incoming attacker)
 	local dmgRing = Instance.new("Frame")
@@ -27370,7 +27698,9 @@ function HUDController.Start()
 			tabTitle.Text = Localization.T(Lang, "scoreboard_title")
 			voteHeader.Text = Localization.T(Lang, "phase_map_vote")
 			banTitle.Text = Localization.T(Lang, "ranked_ban_title")
-			hintLbl.Text = Localization.T(Lang, "hint_controls")
+			local qmKey = KeybindController.GetKeyName("QuickMelee")
+			local quKey = KeybindController.GetKeyName("QuickUtility")
+			hintLbl.Text = `[{qmKey}] Melee · [{quKey}] Utility · {Localization.T(Lang, "hint_controls")}`
 			importBtn.Text = Localization.T(Lang, "btn_import_code")
 			aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
 			gridBtn.Text = Localization.T(Lang, "aim_gridshot")
@@ -27575,21 +27905,36 @@ function HUDController.Start()
 		if deflected then
 			hitLbl.Text = Localization.T(Lang, "deflected")
 			hitLbl.TextColor3 = THEME.accent
+			pulseXHitmarker(THEME.accent, false)
 		elseif blocked then
 			hitLbl.Text = `{Localization.T(Lang, "blocked")} -{dmg}`
 			hitLbl.TextColor3 = THEME.accent
+			pulseXHitmarker(THEME.accent, false)
 		elseif backstab then
 			hitLbl.Text = Localization.T(Lang, "backstab")
 			hitLbl.TextColor3 = THEME.coral
+			pulseXHitmarker(Color3.fromRGB(255, 58, 68), true)
 		elseif eliminated then
 			hitLbl.Text = Localization.T(Lang, "tagged")
 			hitLbl.TextColor3 = THEME.ok
+			pulseXHitmarker(Color3.fromRGB(255, 58, 68), true)
 		elseif headshot then
 			hitLbl.Text = `-{dmg} {Localization.T(Lang, "headshot")}`
 			hitLbl.TextColor3 = THEME.gold
+			pulseXHitmarker(THEME.gold, true)
 		else
 			hitLbl.Text = `-{dmg}`
 			hitLbl.TextColor3 = THEME.fg
+			pulseXHitmarker(THEME.fg, false)
+		end
+
+		-- Micro Hit-Stop / Impact Punch on Sniper headshots and heavy Melee eliminations
+		local eqDef = WeaponController.GetEquippedDef()
+		if eqDef ~= nil then
+			if (headshot and eqDef.adsFov <= 40) or (eliminated and (backstab or eqDef.slot == "Melee")) then
+				ViewmodelController.TriggerHitStop(0.045, 1.35)
+				MovementController.AddCameraShake(0.30)
+			end
 		end
 
 		ViewmodelController.PlayHitFeedbackSound(headshot, backstab, eliminated, deflected, blocked)
@@ -27770,7 +28115,23 @@ function HUDController.Start()
 	end)
 
 	local accum = 0
+	local scopeSwayClock = 0
 	RunService.Heartbeat:Connect(function(dt: number)
+		scopeSwayClock += dt
+		local scopedNow = WeaponController.IsScopedSniper()
+		if scopeOverlay.Visible ~= scopedNow then
+			scopeOverlay.Visible = scopedNow
+			crosshair.Visible = not scopedNow
+		end
+		if scopedNow then
+			local moveRatio = math.clamp(MovementController.GetHorizontalSpeed() / 22, 0, 1.2)
+			local swayAmp = 0.002 + moveRatio * 0.006
+			scopeLens.Position = UDim2.fromScale(
+				0.5 + math.sin(scopeSwayClock * 3.2) * swayAmp,
+				0.5 + math.cos(scopeSwayClock * 2.4) * swayAmp
+			)
+		end
+
 		accum += dt
 		if accum < 0.066 then
 			return
@@ -28050,6 +28411,9 @@ local ExtraJumpsAllowed = 0
 local ExtraJumpsUsed = 0
 
 local IsSliding = false
+local CrouchHeld = false
+local IsCrouching = false
+local IsAirborne = false
 local SlideEndsAt = 0
 local SlideCooldownAt = 0
 local SlideDir = Vector3.zero
@@ -28061,6 +28425,7 @@ local CameraDipOffset = 0
 local TargetFovOffset = 0
 local CurrentFov = BaseFov
 local IsAds = false
+local IsScopedSniper = false
 local AdsFov = 72
 local TouchPadBoostCooldown = 0
 local PortalBoostCooldown = 0
@@ -28127,11 +28492,20 @@ function MovementController.AddCameraShake(amount: number)
 	ShakeIntensity = math.min(1.6, ShakeIntensity + amount)
 end
 
-function MovementController.SetAds(active: boolean, targetAdsFov: number?)
+function MovementController.SetAds(active: boolean, targetAdsFov: number?, isScopedSniper: boolean?)
 	IsAds = active
+	IsScopedSniper = active and (isScopedSniper == true)
 	if targetAdsFov ~= nil then
 		AdsFov = targetAdsFov
 	end
+end
+
+function MovementController.IsCrouchingNow(): boolean
+	return IsCrouching or IsSliding
+end
+
+function MovementController.IsAirborneNow(): boolean
+	return IsAirborne
 end
 
 function MovementController.GetHorizontalSpeed(): number
@@ -28397,7 +28771,11 @@ function MovementController.Start()
 			return
 		end
 		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
-			MovementController.TrySlide()
+			CrouchHeld = true
+			-- RIVALS Hold Crouch / Slide: moving >= 13 studs/s initiates Slide; stationary/slow enters Crouch; airborne triggers Fast Fall / Wall Skid!
+			if not IsAirborne and CurrentHorizSpeed >= 13 then
+				MovementController.TrySlide()
+			end
 		elseif input.KeyCode == Enum.KeyCode.Space then
 			local now = os.clock()
 			JumpBufferedAt = now
@@ -28412,6 +28790,13 @@ function MovementController.Start()
 		end
 	end)
 
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
+			CrouchHeld = false
+			IsCrouching = false
+		end
+	end)
+
 	RunService.RenderStepped:Connect(function(dt: number)
 		local char = LocalPlayer.Character
 		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
@@ -28423,6 +28808,7 @@ function MovementController.Start()
 
 		local now = os.clock()
 		local grounded = hum.FloorMaterial ~= Enum.Material.Air
+		IsAirborne = not grounded
 		if grounded then
 			LastGroundedAt = now
 			ExtraJumpsUsed = 0
@@ -28445,12 +28831,18 @@ function MovementController.Start()
 				IsSliding = false
 				ViewmodelController.SetSliding(false)
 			end
+			IsCrouching = false
 			hum.WalkSpeed = 0
 			hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0)
 		elseif IsSliding then
+			IsCrouching = false
 			if now >= SlideEndsAt or not grounded then
 				IsSliding = false
 				ViewmodelController.SetSliding(false)
+				-- Keeping Crouch held after slide finishes smoothly holds Crouch!
+				if CrouchHeld and grounded then
+					IsCrouching = true
+				end
 			else
 				local remaining = (SlideEndsAt - now) / GameConfig.slideDurationSec
 				local spd = (GameConfig.baseWalkSpeed + (GameConfig.slideBoostSpeed - GameConfig.baseWalkSpeed) * remaining)
@@ -28462,8 +28854,9 @@ function MovementController.Start()
 				end
 			end
 		else
+			IsCrouching = CrouchHeld and grounded
 			local isMoving = hum.MoveDirection.Magnitude > 0.1
-			local sprintBonus = if AutoSprintEnabled and isMoving and not IsAds then GameConfig.sprintBonusSpeed else 0
+			local sprintBonus = if AutoSprintEnabled and isMoving and not IsAds and not IsCrouching then GameConfig.sprintBonusSpeed else 0
 			local buffMult = 1.0
 			if now < SpeedBuffUntil then
 				buffMult += SpeedBuffPct
@@ -28471,11 +28864,14 @@ function MovementController.Start()
 			if now < SlowUntil then
 				buffMult -= SlowPct
 			end
-			local targetSpd = math.max(6, (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus) * buffMult * PrivateSpeedMult)
+			-- ADS Speed Scale: 0.62x Sniper Scoped, 0.78x regular ADS; Hold Crouch = 11.5 WalkSpeed!
+			local adsWalkMult = if IsScopedSniper then 0.62 elseif IsAds then 0.78 else 1.0
+			local baseSpd = if IsCrouching then 11.5 else (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus)
+			local targetSpd = math.max(6, baseSpd * buffMult * adsWalkMult * PrivateSpeedMult)
 			hum.WalkSpeed = targetSpd
 
 			if not grounded then
-				-- Momentum-preserving Air-Strafe (carries slide-jump, dash, grapple & blast-jump speed!)
+				-- Momentum-preserving Air-Strafe + Wall Skid / Mid-Air Fast Fall when holding Crouch!
 				local curVel = hrp.AssemblyLinearVelocity
 				local wish = hum.MoveDirection
 				local wishCap = if now < BlastPreserveUntil then math.max(targetSpd, 48) else math.max(targetSpd, 30)
@@ -28488,7 +28884,32 @@ function MovementController.Start()
 					AIR_STRAFE_ACCEL,
 					dt
 				)
-				hrp.AssemblyLinearVelocity = Vector3.new(nx, curVel.Y, nz)
+				local ny = curVel.Y
+
+				if CrouchHeld then
+					-- Check nearby lateral wall (<= 2.8 studs L/R/Fwd) for Wall Skid / Wall Slide!
+					local wallHit: RaycastResult? = nil
+					local probeDirs = { hrp.CFrame.RightVector, -hrp.CFrame.RightVector, hrp.CFrame.LookVector }
+					for _, pDir in probeDirs do
+						local wh = Workspace:Raycast(hrp.Position, pDir * 2.8, rp)
+						if wh ~= nil and math.abs(wh.Normal.Y) < 0.35 then
+							wallHit = wh
+							break
+						end
+					end
+					if wallHit ~= nil then
+						local sk = CombatMath.ComputeWallSkidVelocity(
+							{ X = nx, Y = ny, Z = nz },
+							{ X = wallHit.Normal.X, Y = wallHit.Normal.Y, Z = wallHit.Normal.Z }
+						)
+						nx, ny, nz = sk.X, sk.Y, sk.Z
+					else
+						-- Open-air Crouch = RIVALS Fast Fall (-88 studs/s^2, capped -72 Y) to chain slide-jumps!
+						ny = CombatMath.ComputeFastFallY(ny, dt)
+					end
+				end
+
+				hrp.AssemblyLinearVelocity = Vector3.new(nx, ny, nz)
 			elseif onIce then
 				local desired = hum.MoveDirection * (targetSpd * 1.12)
 				IceVel = IceVel:Lerp(desired, math.min(1, dt * 2.4))
@@ -28527,7 +28948,7 @@ function MovementController.Start()
 			end
 		end
 
-		local desiredDip = if IsSliding then -1.75 else 0
+		local desiredDip = if IsSliding then -1.75 elseif IsCrouching then -1.45 else 0
 		CameraDipOffset += (desiredDip - CameraDipOffset) * math.min(1, dt * 14)
 
 		local shakeX = 0
@@ -28886,7 +29307,50 @@ local VisualStates: { [number]: RemoteVisualState } = {}
 local WorldModels: { [number]: Model? } = {}
 local StowedShields: { [number]: Model? } = {}
 local CharConns: { [number]: RBXScriptConnection? } = {}
+local EnemyNames: { [string]: boolean } = {}
+local InActiveCombat = false
 local Started = false
+
+local function stripClanPrefix(displayName: string): string
+	local stripped = string.match(displayName, "^%[[A-Z0-9]+%]%s+(.+)$")
+	return stripped or displayName
+end
+
+local function syncEnemyHighlightForPlayer(player: Player)
+	if player == LocalPlayer then
+		return
+	end
+	local char = player.Character
+	if char == nil then
+		return
+	end
+	local shouldHighlight = InActiveCombat and (EnemyNames[player.Name] == true)
+	local existing = char:FindFirstChild("RisevalsEnemyHighlight")
+	if shouldHighlight then
+		local hl: Highlight
+		if existing ~= nil and existing:IsA("Highlight") then
+			hl = existing
+		else
+			hl = Instance.new("Highlight")
+			hl.Name = "RisevalsEnemyHighlight"
+			hl.OutlineColor = Color3.fromRGB(255, 72, 64)
+			hl.FillColor = Color3.fromRGB(255, 72, 64)
+			hl.FillTransparency = 0.82
+			hl.OutlineTransparency = 0.05
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Parent = char
+		end
+		hl.Enabled = true
+	elseif existing ~= nil and existing:IsA("Highlight") then
+		existing.Enabled = false
+	end
+end
+
+local function refreshAllEnemyHighlights()
+	for _, p in Players:GetPlayers() do
+		syncEnemyHighlightForPlayer(p)
+	end
+end
 
 local function toColor3(raw: unknown, fallback: Color3): Color3
 	if typeof(raw) == "table" then
@@ -29101,10 +29565,12 @@ local function watchRemotePlayer(player: Player)
 	CharConns[player.UserId] = player.CharacterAdded:Connect(function()
 		task.defer(function()
 			rebuildRemoteCharacterModels(player)
+			syncEnemyHighlightForPlayer(player)
 		end)
 	end)
 	if player.Character ~= nil then
 		rebuildRemoteCharacterModels(player)
+		syncEnemyHighlightForPlayer(player)
 	end
 end
 
@@ -29130,6 +29596,39 @@ function ReplicationController.Start()
 			conn:Disconnect()
 			CharConns[player.UserId] = nil
 		end
+	end)
+
+	-- Red Enemy Combat Highlight synced strictly to Combat/Countdown matches (OFF for teammates & Lobby!)
+	Remotes.Get("MatchStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		local phase = if typeof(st.phase) == "string" then st.phase else "Lobby"
+		InActiveCombat = (phase == "Combat" or phase == "Countdown")
+		table.clear(EnemyNames)
+		if InActiveCombat and typeof(st.scoreboard) == "table" then
+			local rows = st.scoreboard :: { { name: string?, team: string? } }
+			local localTeam = ""
+			for _, r in rows do
+				if typeof(r.name) == "string" and stripClanPrefix(r.name) == LocalPlayer.Name then
+					localTeam = if typeof(r.team) == "string" then r.team else ""
+					break
+				end
+			end
+			for _, r in rows do
+				if typeof(r.name) == "string" then
+					local cleanName = stripClanPrefix(r.name)
+					if cleanName ~= LocalPlayer.Name then
+						local t = if typeof(r.team) == "string" then r.team else ""
+						if localTeam == "FFA" or t == "FFA" or (localTeam ~= "" and t ~= localTeam) then
+							EnemyNames[cleanName] = true
+						end
+					end
+				end
+			end
+		end
+		refreshAllEnemyHighlights()
 	end)
 
 	Remotes.Get("WeaponStateSync").OnClientEvent:Connect(function(raw: unknown)
@@ -32236,6 +32735,10 @@ function ViewmodelAnimator.TriggerJumpLand(impulse: number)
 	State.landVel = math.clamp(State.landVel + impulse, -2.5, 2.5)
 end
 
+function ViewmodelAnimator.GetAdsAlpha(): number
+	return State.adsAlpha
+end
+
 function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	local dt = math.clamp(inputs.dt, 0.001, 0.1)
 	State.time += dt
@@ -32473,21 +32976,22 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	State.charmVelZ = cVelZ
 	subParts.AnimCharm = CFrame.Angles(cAngX, 0, cAngZ)
 
-	-- True Sight-Line ADS Alignment using WeaponModels.GetSightAnchorOffset (optic reticle -> dead screen center!)
-	local hideForScope = inputs.isAds and def ~= nil and def.adsFov <= 40
+	-- True RIVALS Crosshair-Zoom ADS:
+	-- Regular guns tuck cleanly inward/forward (0.42, -0.52, -1.28) leaving center crosshair 100% unobstructed;
+	-- Snipers (adsFov <= 40) hide 1P model cleanly once adsAlpha >= 0.65 so the circular blacked-out scope renders cleanly!
+	local isSniper = def ~= nil and def.adsFov <= 40
+	local hideForScope = isSniper and inputs.isAds and State.adsAlpha >= 0.65
 	local isShield = inputs.weaponId == "aegis_shield"
 	local hipOffset = if isShield then Vector3.new(0.25, -0.45, -1.25) else Vector3.new(0.82, -0.64, -1.45)
 	local adsOffset: Vector3
 	if hideForScope then
 		adsOffset = Vector3.new(0, -10, 0)
-	elseif inputs.sightAnchorOffset ~= nil then
-		local sa = inputs.sightAnchorOffset
-		local eyeReliefZ = if slot == "Secondary" then -0.96 else -0.78
-		adsOffset = Vector3.new(-sa.X, -sa.Y, eyeReliefZ - sa.Z)
+	elseif isShield then
+		adsOffset = Vector3.new(0.08, -0.36, -1.12)
 	else
-		adsOffset = Vector3.new(0.0, -0.34, -1.15)
+		adsOffset = Vector3.new(0.42, -0.52, -1.28)
 	end
-	local basePos = hipOffset:Lerp(adsOffset, State.adsAlpha)
+	local basePos = if hideForScope then adsOffset else hipOffset:Lerp(adsOffset, State.adsAlpha)
 
 	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt
 	local slideRoll = math.rad(-26) * State.slideAlpha
@@ -32576,6 +33080,8 @@ local CamRecoilYawTarget = 0
 local CamRecoilYawCurrent = 0
 local CamRecoilRecoveryRate = 12.0
 local CamRollCurrent = 0
+local PendingCameraRollRad = 0
+local HitStopUntil = 0
 local IsAds = false
 local IsSlidingNow = false
 local BowChargeRatio = 0
@@ -32730,6 +33236,19 @@ end
 
 function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
 	CamRecoilEnabled = enabled
+end
+
+function ViewmodelController.GetAdsAlpha(): number
+	return ViewmodelAnimator.GetAdsAlpha()
+end
+
+function ViewmodelController.TriggerHitStop(durationSec: number, punchScale: number?)
+	local dur = math.clamp(durationSec, 0.015, 0.08)
+	HitStopUntil = math.max(HitStopUntil, os.clock() + dur)
+	if CamRecoilEnabled then
+		local punch = math.clamp(punchScale or 1.0, 0.4, 2.0)
+		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + math.rad(1.4 * punch), -0.02, 0.16)
+	end
 end
 
 function ViewmodelController.KickRecoil(amount: number, pitchDeg: number?, yawDeg: number?, recoveryRate: number?)
@@ -33018,7 +33537,17 @@ function ViewmodelController.Start()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function(dt: number)
+	-- Strict BindToRenderStep Priority Pipeline (ZERO CameraModule recoil fight!):
+	-- Camera.Value + 1: InvertY + 2-axis camera recoil pattern + recovery spring + slide roll
+	-- Camera.Value + 2: Viewmodel animator, 2-bone elbow IK, AnimCharm pendulum sway & SetCFrame
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsCameraRecoil")
+	end)
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsViewmodel")
+	end)
+
+	RunService:BindToRenderStep("RisevalsCameraRecoil", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local cam = Workspace.CurrentCamera
 		if cam == nil then
 			return
@@ -33047,10 +33576,19 @@ function ViewmodelController.Start()
 		local deltaPitch = CamRecoilPitchCurrent - prevCamPitch
 		local deltaYaw = CamRecoilYawCurrent - prevCamYaw
 
-		if CurrentModel == nil or ViewmodelController.IsThirdPerson() then
-			if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 then
-				cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, 0)
-			end
+		local prevRoll = CamRollCurrent
+		local targetRoll = if ViewmodelController.IsThirdPerson() then 0 else PendingCameraRollRad
+		CamRollCurrent += (targetRoll - CamRollCurrent) * math.min(1, dt * 14)
+		local deltaRoll = CamRollCurrent - prevRoll
+
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
+		end
+	end)
+
+	RunService:BindToRenderStep("RisevalsViewmodel", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+		local cam = Workspace.CurrentCamera
+		if cam == nil or CurrentModel == nil or ViewmodelController.IsThirdPerson() then
 			return
 		end
 
@@ -33062,8 +33600,11 @@ function ViewmodelController.Start()
 			else 0
 		local grounded = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
 
+		-- Micro Hit-Stop freeze scales viewmodel step briefly on heavy Sniper HS / Melee elim impacts
+		local effDt = if os.clock() < HitStopUntil then (dt * 0.12) else dt
+		local delta = UserInputService:GetMouseDelta()
 		local anim = ViewmodelAnimator.Step({
-			dt = dt,
+			dt = effDt,
 			moveSpeed = speed,
 			isGrounded = grounded,
 			isSliding = IsSlidingNow,
@@ -33075,14 +33616,7 @@ function ViewmodelController.Start()
 			weaponId = CurrentWeaponId,
 			sightAnchorOffset = CurrentSightAnchorOffset,
 		})
-
-		local prevRoll = CamRollCurrent
-		CamRollCurrent += (anim.cameraRollRad - CamRollCurrent) * math.min(1, dt * 14)
-		local deltaRoll = CamRollCurrent - prevRoll
-
-		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaYaw) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, deltaYaw, deltaRoll)
-		end
+		PendingCameraRollRad = anim.cameraRollRad
 
 		local targetCf = cam.CFrame * anim.rootOffset
 		-- Analytical 2-bone elbow IK follows moving AnimMag / AnimPump / AnimString / AnimBolt!
@@ -33146,6 +33680,7 @@ local PrivateInstantCooldowns = false
 local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
+local AdsTriggeredAt = -10
 local LastFireAt = 0
 local EquipReadyAt = 0
 local ReloadingUntil = 0
@@ -33238,7 +33773,11 @@ end
 
 function WeaponController.IsScopedSniper(): boolean
 	local def = WeaponController.GetEquippedDef()
-	return IsAds and def ~= nil and def.adsFov <= 40
+	return IsAds and def ~= nil and def.adsFov <= 40 and ViewmodelController.GetAdsAlpha() >= 0.65
+end
+
+function WeaponController.GetAdsProgress(): number
+	return ViewmodelController.GetAdsAlpha()
 end
 
 function WeaponController.GetCrosshairBloom(baseGap: number): number
@@ -33249,11 +33788,13 @@ end
 local function applyAimSensitivity()
 	local baseSens = if Profile ~= nil then Profile.settings.sensitivity else GameConfig.defaultSettings.sensitivity
 	local scopedSens = if Profile ~= nil then Profile.settings.scopedSensitivity else GameConfig.defaultSettings.scopedSensitivity
+	local def = WeaponController.GetEquippedDef()
+	local isSniperAds = IsAds and def ~= nil and def.adsFov <= 40
 	UserInputService.MouseDeltaSensitivity = CombatMath.ComputeAdsSensitivity(
 		baseSens,
 		scopedSens,
 		IsAds,
-		WeaponController.IsScopedSniper()
+		isSniperAds
 	)
 end
 
@@ -33431,10 +33972,16 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 
 	local origin = cam.CFrame.Position
 	local dir = cam.CFrame.LookVector
+	-- 0-Frame Quickscope Window: tapping RMB -> LMB grants full scoped accuracy on Sniper; unscoped stays 15 deg hipfire!
+	local adsEffective = IsAds or ((os.clock() - AdsTriggeredAt) <= 0.14)
+	local isCrouching = MovementController.IsCrouchingNow()
+	local isAirborne = MovementController.IsAirborneNow()
 	Remotes.Get("FireWeapon"):FireServer({
 		origin = origin,
 		direction = dir,
-		isAds = IsAds,
+		isAds = adsEffective,
+		isCrouching = isCrouching,
+		isAirborne = isAirborne,
 		fanShot = isFanShot,
 		chargeRatio = chargeRatio or 1.0,
 		timestamp = Workspace:GetServerTimeNow(),
@@ -33482,13 +34029,14 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 		local visualRays = if def.fireMode == "Shotgun" then 4 else 1
-		local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
+		local spreadRad = math.rad(CombatMath.ComputeSpreadDeg(def, adsEffective, isCrouching, isAirborne))
 		for i = 1, visualRays do
 			local rayDir = dir
 			if i > 1 and spreadRad > 0 then
 				local rx = (math.random() - 0.5) * 1.4 * spreadRad
 				local ry = (math.random() - 0.5) * 1.4 * spreadRad
-				rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+				local upAxis = if math.abs(dir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+				rayDir = (CFrame.lookAt(Vector3.zero, dir, upAxis) * CFrame.Angles(rx, ry, 0)).LookVector
 			end
 			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
 			local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
@@ -33705,6 +34253,45 @@ function WeaponController.SetFireHeld(held: boolean)
 	end
 end
 
+function WeaponController.QuickUseUtility()
+	local cam = Workspace.CurrentCamera
+	if cam == nil then
+		return
+	end
+	local loadout = WeaponController.GetEffectiveLoadout()
+	local utilDef = WeaponConfig.Get(loadout.Utility)
+	if utilDef == nil then
+		return
+	end
+	local now = os.clock()
+	if now < (AbilityReadyAt[utilDef.id] or 0) then
+		return
+	end
+	local usesCooldownOnly = utilDef.ability == "WarpRecall"
+		or utilDef.ability == "HoloFreeze"
+		or utilDef.ability == "GrappleHook"
+	if not usesCooldownOnly and utilDef.magSize > 0 and not PrivateInfiniteAmmo then
+		local box = LocalAmmo[utilDef.id]
+		if box == nil or box.mag <= 0 then
+			return
+		end
+		box.mag -= 1
+	end
+	if utilDef.abilityCooldown > 0 then
+		AbilityReadyAt[utilDef.id] = now + math.max(0.45, utilDef.abilityCooldown) * getEffectiveCooldownMult()
+	else
+		AbilityReadyAt[utilDef.id] = now + 0.55
+	end
+	ViewmodelController.PlayMeleeSwing()
+	ViewmodelController.PlayWeaponSound(utilDef.soundCategory)
+	Remotes.Get("ThrowUtility"):FireServer({
+		direction = cam.CFrame.LookVector,
+		selfUse = utilDef.ability == "ElixirSurge",
+		cookSec = 0,
+	})
+	notifyChanged()
+end
+
 function WeaponController.ToggleAds(state: boolean?)
 	local def = WeaponController.GetEquippedDef()
 	if def == nil then
@@ -33716,8 +34303,12 @@ function WeaponController.ToggleAds(state: boolean?)
 		end
 		return
 	end
-	IsAds = if state ~= nil then state else not IsAds
-	MovementController.SetAds(IsAds, def.adsFov)
+	local nextAds = if state ~= nil then state else not IsAds
+	if nextAds and not IsAds then
+		AdsTriggeredAt = os.clock()
+	end
+	IsAds = nextAds
+	MovementController.SetAds(IsAds, def.adsFov, def.adsFov <= 40)
 	ViewmodelController.SetAds(IsAds)
 	applyAimSensitivity()
 	notifyChanged()
@@ -33827,6 +34418,8 @@ function WeaponController.Start()
 				ViewmodelController.PlayMeleeSwing()
 				ViewmodelController.PlayWeaponSound("MeleeSlash")
 			end
+		elseif KeybindController.Matches("QuickUtility", input.KeyCode) then
+			WeaponController.QuickUseUtility()
 		elseif KeybindController.Matches("Ability", input.KeyCode) then
 			WeaponController.UseAbility()
 		elseif KeybindController.Matches("Inspect", input.KeyCode) then
@@ -33839,6 +34432,27 @@ function WeaponController.Start()
 				OnRankedLockNotice()
 			end
 		end
+	end)
+
+	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly)
+	local wheelSlots: { WeaponConfig.WeaponSlot } = { "Primary", "Secondary", "Melee", "Utility" }
+	UserInputService.InputChanged:Connect(function(input: InputObject, gp: boolean)
+		if gp or KeybindController.IsCapturing() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+			return
+		end
+		if ForcedWeaponId ~= nil then
+			return
+		end
+		local dirStep = if input.Position.Z > 0 then -1 else 1
+		local curIdx = 1
+		for i, sl in wheelSlots do
+			if sl == ActiveSlot then
+				curIdx = i
+				break
+			end
+		end
+		local nextIdx = ((curIdx - 1 + dirStep) % #wheelSlots) + 1
+		WeaponController.EquipSlot(wheelSlots[nextIdx])
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)

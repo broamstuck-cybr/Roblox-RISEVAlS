@@ -176,6 +176,10 @@ function ViewmodelAnimator.TriggerJumpLand(impulse: number)
 	State.landVel = math.clamp(State.landVel + impulse, -2.5, 2.5)
 end
 
+function ViewmodelAnimator.GetAdsAlpha(): number
+	return State.adsAlpha
+end
+
 function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	local dt = math.clamp(inputs.dt, 0.001, 0.1)
 	State.time += dt
@@ -413,21 +417,22 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	State.charmVelZ = cVelZ
 	subParts.AnimCharm = CFrame.Angles(cAngX, 0, cAngZ)
 
-	-- True Sight-Line ADS Alignment using WeaponModels.GetSightAnchorOffset (optic reticle -> dead screen center!)
-	local hideForScope = inputs.isAds and def ~= nil and def.adsFov <= 40
+	-- True RIVALS Crosshair-Zoom ADS:
+	-- Regular guns tuck cleanly inward/forward (0.42, -0.52, -1.28) leaving center crosshair 100% unobstructed;
+	-- Snipers (adsFov <= 40) hide 1P model cleanly once adsAlpha >= 0.65 so the circular blacked-out scope renders cleanly!
+	local isSniper = def ~= nil and def.adsFov <= 40
+	local hideForScope = isSniper and inputs.isAds and State.adsAlpha >= 0.65
 	local isShield = inputs.weaponId == "aegis_shield"
 	local hipOffset = if isShield then Vector3.new(0.25, -0.45, -1.25) else Vector3.new(0.82, -0.64, -1.45)
 	local adsOffset: Vector3
 	if hideForScope then
 		adsOffset = Vector3.new(0, -10, 0)
-	elseif inputs.sightAnchorOffset ~= nil then
-		local sa = inputs.sightAnchorOffset
-		local eyeReliefZ = if slot == "Secondary" then -0.96 else -0.78
-		adsOffset = Vector3.new(-sa.X, -sa.Y, eyeReliefZ - sa.Z)
+	elseif isShield then
+		adsOffset = Vector3.new(0.08, -0.36, -1.12)
 	else
-		adsOffset = Vector3.new(0.0, -0.34, -1.15)
+		adsOffset = Vector3.new(0.42, -0.52, -1.28)
 	end
-	local basePos = hipOffset:Lerp(adsOffset, State.adsAlpha)
+	local basePos = if hideForScope then adsOffset else hipOffset:Lerp(adsOffset, State.adsAlpha)
 
 	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt
 	local slideRoll = math.rad(-26) * State.slideAlpha

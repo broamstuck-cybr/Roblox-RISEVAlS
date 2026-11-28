@@ -8,11 +8,13 @@ Game **RISEVALS** đã tích hợp sẵn toàn bộ **55 vũ khí 4 lớp chi ti
    - **Secondary (12):** `volt_19.glb`, `uzi_flux.glb`, `apex_revolver.glb`, `ion_beam.glb`, `twin_darts.glb`, `ember_flare.glb`, `stub_12.glb`, `vector_spray.glb`, `exo_blaster.glb`, `kinetic_sling.glb`, `phase_warper.glb`, `prism_cannon.glb`
    - **Melee (11):** `aero_katana.glb`, `vortex_scythe.glb`, `shade_dagger.glb`, `aegis_shield.glb`, `pulse_gauntlets.glb`, `cleave_axe.glb`, `rev_saw.glb`, `holo_trowel.glb`, `lance_spear.glb`, `quake_maul.glb`, `shard_edge.glb`
    - **Utility (15):** `pulse_orb.glb`, `prism_smoke.glb`, `solar_pool.glb`, `grapple_hook.glb`, `prism_flash.glb`, `cryo_ray.glb`, `holo_dome.glb`, `bounce_pad.glb`, `pulse_satchel.glb`, `pulse_horn.glb`, `nano_medkit.glb`, `phase_mine.glb`, `recall_stone.glb`, `chaos_dice.glb`, `vital_elixir.glb`
-3. Giữ nguyên **Scale Unit = Meters** (tất cả 55 file đã áp biến đổi `scale = 1`, tam giác hóa + mở UV, hướng mũi vũ khí `-Z` tiến / `+Y` lên theo chuẩn Roblox, mỗi món đều dưới `4.000` tam giác).
-4. Sao chép `MeshId` (`rbxassetid://...`) sau khi tải lên và dán vào trường `meshAssetId` tương ứng trong `src/shared/WeaponConfig.luau`. `WeaponModels.Build()` và `WeaponModels.BuildWorldModel()` sẽ tự động chuyển sang `MeshPart` mà vẫn giữ nguyên **Skin + Wrap + 3D Charm + First-Person Arms + MuzzleAttachment**.
-5. Xem trước bộ ảnh Cycles chất lượng cao tại `assets/previews/`:
-   - `weapons_lineup_part1.png` (29 vũ khí Primary + Secondary)
-   - `weapons_lineup_part2.png` (26 vũ khí Melee + Utility)
-   - `weapons_lineup.png` (16 vũ khí chủ lực đã nâng cấp chi tiết bề mặt)
-   - `weapons_flagship_sheet.png` (bộ 3 Contraband mới `scepter_nova`, `shard_edge`, `vital_elixir` + `rail_x50`)
-   - `akv_pulse_34.png`, `akv_pulse_side.png`
+3. Giữ nguyên **Scale Unit = Meters** (`1 stud = 0.28 m`; tất cả 55 file `.glb` đã áp `Bevel` + `WeightedNormal`, `scale = 1`, tam giác hóa + mở UV, hướng mũi vũ khí `-Z` tiến / `+Y` lên theo chuẩn Roblox, mỗi món đều `<= 3.950` tam giác).
+4. **12 gói `.fbx` phân tầng sẵn cho Roblox Studio (`assets/weapons_fbx/`):**
+   - Bao gồm 12 vũ khí chủ lực: `akv_pulse.fbx`, `rail_x50.fbx`, `breach_12.fbx`, `volt_19.fbx`, `aero_katana.fbx`, `vortex_scythe.fbx`, `nova_rpg.fbx`, `titan_gatling.fbx`, `hybrid_edge.fbx`, `cryo_carbine.fbx`, `quake_maul.fbx`, `arc_bow.fbx`.
+   - Mỗi file giữ nguyên cây đối tượng phân tầng dưới `<wid>_Root` (`Chassis`, `MovingParts`, `Joinery_Bolts_Rivets`, `SurfaceGreebles`, `EmissionAccents`) cùng 4 điểm gắn rig (`MuzzlePoint`, `GripAttachment`, `VFX_Emitter`, `HitboxBounds`) để biên tập hoặc gắn animation trực tiếp trong Studio.
+5. Sao chép `MeshId` (`rbxassetid://...`) sau khi tải lên và dán vào trường `meshAssetId` tương ứng trong `src/shared/WeaponConfig.luau`. `WeaponModels.Build()` và `WeaponModels.BuildWorldModel()` sẽ tự động chuyển sang `MeshPart` mà vẫn giữ nguyên **Skin + Wrap + 3D Charm + First-Person Arms + MuzzleAttachment**.
+6. Xem trước bộ ảnh Cycles chất lượng cao tại `assets/previews/`:
+   - `akv_pulse_34.png`, `akv_pulse_side.png` (AK-V Pulse đã áp `Bevel` + `WeightedNormal`)
+   - `weapons_flagship_sheet.png` (4 vũ khí chủ lực góc 3/4: `titan_gatling`, `hybrid_edge`, `cryo_carbine`, `quake_maul`)
+   - `weapons_lineup_part1.png` (29 vũ khí Primary + Secondary), `weapons_lineup_part2.png` (26 vũ khí Melee + Utility), `weapons_lineup.png` (16 vũ khí cốt lõi)
+   - `showcase_aim_fpv.png` (Crosshair-Zoom ADS + 4-Prong X-Hitmarker + Red Enemy Highlight + Blackout Rail-X50 Sniper Scope), `showcase_skins_wraps.png`, `showcase_maps.png`, `showcase_characters.png`

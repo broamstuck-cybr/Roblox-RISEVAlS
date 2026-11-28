@@ -42,6 +42,7 @@ local PrivateInstantCooldowns = false
 local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
+local AdsTriggeredAt = -10
 local LastFireAt = 0
 local EquipReadyAt = 0
 local ReloadingUntil = 0
@@ -134,7 +135,11 @@ end
 
 function WeaponController.IsScopedSniper(): boolean
 	local def = WeaponController.GetEquippedDef()
-	return IsAds and def ~= nil and def.adsFov <= 40
+	return IsAds and def ~= nil and def.adsFov <= 40 and ViewmodelController.GetAdsAlpha() >= 0.65
+end
+
+function WeaponController.GetAdsProgress(): number
+	return ViewmodelController.GetAdsAlpha()
 end
 
 function WeaponController.GetCrosshairBloom(baseGap: number): number
@@ -145,11 +150,13 @@ end
 local function applyAimSensitivity()
 	local baseSens = if Profile ~= nil then Profile.settings.sensitivity else GameConfig.defaultSettings.sensitivity
 	local scopedSens = if Profile ~= nil then Profile.settings.scopedSensitivity else GameConfig.defaultSettings.scopedSensitivity
+	local def = WeaponController.GetEquippedDef()
+	local isSniperAds = IsAds and def ~= nil and def.adsFov <= 40
 	UserInputService.MouseDeltaSensitivity = CombatMath.ComputeAdsSensitivity(
 		baseSens,
 		scopedSens,
 		IsAds,
-		WeaponController.IsScopedSniper()
+		isSniperAds
 	)
 end
 
@@ -327,10 +334,16 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 
 	local origin = cam.CFrame.Position
 	local dir = cam.CFrame.LookVector
+	-- 0-Frame Quickscope Window: tapping RMB -> LMB grants full scoped accuracy on Sniper; unscoped stays 15 deg hipfire!
+	local adsEffective = IsAds or ((os.clock() - AdsTriggeredAt) <= 0.14)
+	local isCrouching = MovementController.IsCrouchingNow()
+	local isAirborne = MovementController.IsAirborneNow()
 	Remotes.Get("FireWeapon"):FireServer({
 		origin = origin,
 		direction = dir,
-		isAds = IsAds,
+		isAds = adsEffective,
+		isCrouching = isCrouching,
+		isAirborne = isAirborne,
 		fanShot = isFanShot,
 		chargeRatio = chargeRatio or 1.0,
 		timestamp = Workspace:GetServerTimeNow(),
@@ -378,13 +391,14 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 		local visualRays = if def.fireMode == "Shotgun" then 4 else 1
-		local spreadRad = math.rad(if IsAds then def.adsSpreadDeg else def.spreadDeg)
+		local spreadRad = math.rad(CombatMath.ComputeSpreadDeg(def, adsEffective, isCrouching, isAirborne))
 		for i = 1, visualRays do
 			local rayDir = dir
 			if i > 1 and spreadRad > 0 then
 				local rx = (math.random() - 0.5) * 1.4 * spreadRad
 				local ry = (math.random() - 0.5) * 1.4 * spreadRad
-				rayDir = (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rx, ry, 0)).LookVector
+				local upAxis = if math.abs(dir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+				rayDir = (CFrame.lookAt(Vector3.zero, dir, upAxis) * CFrame.Angles(rx, ry, 0)).LookVector
 			end
 			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
 			local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
@@ -601,6 +615,45 @@ function WeaponController.SetFireHeld(held: boolean)
 	end
 end
 
+function WeaponController.QuickUseUtility()
+	local cam = Workspace.CurrentCamera
+	if cam == nil then
+		return
+	end
+	local loadout = WeaponController.GetEffectiveLoadout()
+	local utilDef = WeaponConfig.Get(loadout.Utility)
+	if utilDef == nil then
+		return
+	end
+	local now = os.clock()
+	if now < (AbilityReadyAt[utilDef.id] or 0) then
+		return
+	end
+	local usesCooldownOnly = utilDef.ability == "WarpRecall"
+		or utilDef.ability == "HoloFreeze"
+		or utilDef.ability == "GrappleHook"
+	if not usesCooldownOnly and utilDef.magSize > 0 and not PrivateInfiniteAmmo then
+		local box = LocalAmmo[utilDef.id]
+		if box == nil or box.mag <= 0 then
+			return
+		end
+		box.mag -= 1
+	end
+	if utilDef.abilityCooldown > 0 then
+		AbilityReadyAt[utilDef.id] = now + math.max(0.45, utilDef.abilityCooldown) * getEffectiveCooldownMult()
+	else
+		AbilityReadyAt[utilDef.id] = now + 0.55
+	end
+	ViewmodelController.PlayMeleeSwing()
+	ViewmodelController.PlayWeaponSound(utilDef.soundCategory)
+	Remotes.Get("ThrowUtility"):FireServer({
+		direction = cam.CFrame.LookVector,
+		selfUse = utilDef.ability == "ElixirSurge",
+		cookSec = 0,
+	})
+	notifyChanged()
+end
+
 function WeaponController.ToggleAds(state: boolean?)
 	local def = WeaponController.GetEquippedDef()
 	if def == nil then
@@ -612,8 +665,12 @@ function WeaponController.ToggleAds(state: boolean?)
 		end
 		return
 	end
-	IsAds = if state ~= nil then state else not IsAds
-	MovementController.SetAds(IsAds, def.adsFov)
+	local nextAds = if state ~= nil then state else not IsAds
+	if nextAds and not IsAds then
+		AdsTriggeredAt = os.clock()
+	end
+	IsAds = nextAds
+	MovementController.SetAds(IsAds, def.adsFov, def.adsFov <= 40)
 	ViewmodelController.SetAds(IsAds)
 	applyAimSensitivity()
 	notifyChanged()
@@ -723,6 +780,8 @@ function WeaponController.Start()
 				ViewmodelController.PlayMeleeSwing()
 				ViewmodelController.PlayWeaponSound("MeleeSlash")
 			end
+		elseif KeybindController.Matches("QuickUtility", input.KeyCode) then
+			WeaponController.QuickUseUtility()
 		elseif KeybindController.Matches("Ability", input.KeyCode) then
 			WeaponController.UseAbility()
 		elseif KeybindController.Matches("Inspect", input.KeyCode) then
@@ -735,6 +794,27 @@ function WeaponController.Start()
 				OnRankedLockNotice()
 			end
 		end
+	end)
+
+	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly)
+	local wheelSlots: { WeaponConfig.WeaponSlot } = { "Primary", "Secondary", "Melee", "Utility" }
+	UserInputService.InputChanged:Connect(function(input: InputObject, gp: boolean)
+		if gp or KeybindController.IsCapturing() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+			return
+		end
+		if ForcedWeaponId ~= nil then
+			return
+		end
+		local dirStep = if input.Position.Z > 0 then -1 else 1
+		local curIdx = 1
+		for i, sl in wheelSlots do
+			if sl == ActiveSlot then
+				curIdx = i
+				break
+			end
+		end
+		local nextIdx = ((curIdx - 1 + dirStep) % #wheelSlots) + 1
+		WeaponController.EquipSlot(wheelSlots[nextIdx])
 	end)
 
 	UserInputService.InputEnded:Connect(function(input: InputObject)
