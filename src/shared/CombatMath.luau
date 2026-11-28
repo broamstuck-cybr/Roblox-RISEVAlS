@@ -192,6 +192,108 @@ function CombatMath.IsMobileAutoShootAllowed(weapon: CombatWeaponStats): boolean
 	return weapon.allowMobileAutoShoot
 end
 
+function CombatMath.CanCoyoteJump(timeSinceGroundedSec: number, coyoteWindowSec: number?): boolean
+	if not isFinite(timeSinceGroundedSec) or timeSinceGroundedSec < 0 then
+		return false
+	end
+	return timeSinceGroundedSec <= (coyoteWindowSec or 0.12)
+end
+
+function CombatMath.IsJumpBuffered(timeSincePressedSec: number, bufferWindowSec: number?): boolean
+	if not isFinite(timeSincePressedSec) or timeSincePressedSec < 0 then
+		return false
+	end
+	return timeSincePressedSec <= (bufferWindowSec or 0.12)
+end
+
+-- Source/RIVALS momentum-preserving air-strafe (never kills existing air speed!)
+function CombatMath.ComputeAirStrafeVelocity(
+	curX: number,
+	curZ: number,
+	wishX: number,
+	wishZ: number,
+	maxAirWishSpeed: number,
+	airAccel: number,
+	dt: number
+): (number, number)
+	if
+		not isFinite(curX)
+		or not isFinite(curZ)
+		or not isFinite(wishX)
+		or not isFinite(wishZ)
+		or not isFinite(dt)
+		or dt <= 0
+	then
+		return curX, curZ
+	end
+	local wishMag = math.sqrt(wishX * wishX + wishZ * wishZ)
+	if wishMag < 0.001 then
+		return curX, curZ
+	end
+	local wx = wishX / wishMag
+	local wz = wishZ / wishMag
+	local currentProj = curX * wx + curZ * wz
+	local addSpeed = maxAirWishSpeed - currentProj
+	if addSpeed <= 0 then
+		return curX, curZ
+	end
+	local accelSpeed = math.min(addSpeed, airAccel * maxAirWishSpeed * dt)
+	return curX + wx * accelSpeed, curZ + wz * accelSpeed
+end
+
+-- True slope-projected slide/super-jump direction along ramp surface normal
+function CombatMath.ComputeRampSlideVector(moveDir: Vec3Like, floorNormal: Vec3Like): Vec3Like
+	local nx, ny, nz = floorNormal.X, floorNormal.Y, floorNormal.Z
+	local nMag = math.sqrt(nx * nx + ny * ny + nz * nz)
+	if nMag < 0.001 then
+		return moveDir
+	end
+	nx /= nMag
+	ny /= nMag
+	nz /= nMag
+
+	local dot = moveDir.X * nx + moveDir.Y * ny + moveDir.Z * nz
+	local px = moveDir.X - dot * nx
+	local py = moveDir.Y - dot * ny
+	local pz = moveDir.Z - dot * nz
+	local pMag = math.sqrt(px * px + py * py + pz * pz)
+	if pMag < 0.001 then
+		return moveDir
+	end
+	return { X = px / pMag, Y = py / pMag, Z = pz / pMag }
+end
+
+function CombatMath.ComputeCrosshairBloom(
+	baseGap: number,
+	moveSpeedRatio: number,
+	shotBloom: number,
+	isAds: boolean
+): number
+	local safeBase = if isFinite(baseGap) then math.clamp(baseGap, 1, 20) else 5
+	local safeMove = if isFinite(moveSpeedRatio) then math.clamp(moveSpeedRatio, 0, 1.5) else 0
+	local safeShot = if isFinite(shotBloom) then math.clamp(shotBloom, 0, 16) else 0
+	if isAds then
+		return math.max(1, math.floor(safeBase * 0.45 + safeShot * 0.35 + 0.5))
+	end
+	return math.clamp(math.floor(safeBase + safeMove * 6.0 + safeShot + 0.5), 1, 28)
+end
+
+function CombatMath.ComputeAdsSensitivity(
+	baseSens: number,
+	scopedSens: number,
+	isAds: boolean,
+	isScoped: boolean
+): number
+	local safeBase = if isFinite(baseSens) then math.clamp(baseSens, 0.1, 2.0) else 0.65
+	local safeScoped = if isFinite(scopedSens) then math.clamp(scopedSens, 0.2, 2.0) else 0.5
+	if isScoped then
+		return math.clamp(safeBase * safeScoped * 0.65, 0.05, 2.0)
+	elseif isAds then
+		return math.clamp(safeBase * safeScoped, 0.08, 2.0)
+	end
+	return safeBase
+end
+
 function CombatMath.GetUtcDayIndex(unixTimeSec: number): number
 	return math.max(0, unixTimeSec) // 86400
 end

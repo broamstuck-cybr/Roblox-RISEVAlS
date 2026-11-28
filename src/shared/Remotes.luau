@@ -17,7 +17,6 @@ local EVENT_NAMES: { string } = {
 	"MatchStateUpdate",
 	"VoteMap",
 	"RankedBan",
-	"SelectLoadout",
 	"ShopAction",
 	"SettingsUpdate",
 	"CrosshairImport",
@@ -36,6 +35,16 @@ local EVENT_NAMES: { string } = {
 	"DamageBreakdown",
 	"DamageTaken",
 	"PresetAction",
+	"WeaponStateSync",
+	"ReplicateAction",
+	"PartyAction",
+	"PartyStateUpdate",
+	"RematchVote",
+	"SpectateAction",
+	"SpectateUpdate",
+	"SeasonalThemeUpdate",
+	"GlobalStreakBanner",
+	"BlastImpulse",
 }
 
 local Remotes = {}

@@ -16,6 +16,7 @@ local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
 local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local RankedConfig = require(Shared:WaitForChild("RankedConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local SeasonalThemesConfig = require(Shared:WaitForChild("SeasonalThemesConfig"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
@@ -165,11 +166,7 @@ local function addSizeBounds(inst: GuiObject, minW: number, minH: number, maxW: 
 end
 
 local function addTextBounds(lbl: TextLabel | TextButton, minSz: number, maxSz: number)
-	if lbl:IsA("TextLabel") then
-		lbl.TextScaled = true
-	else
-		lbl.TextScaled = true
-	end
+	(lbl :: TextLabel).TextScaled = true
 	local tc = Instance.new("UITextSizeConstraint")
 	tc.MinTextSize = minSz
 	tc.MaxTextSize = maxSz
@@ -233,7 +230,7 @@ function HUDController.Start()
 	topBar.Name = "TopScoreboard"
 	topBar.AnchorPoint = Vector2.new(0.5, 0)
 	topBar.Size = UDim2.fromScale(0.32, 0.085)
-	topBar.Position = UDim2.new(0.5, 0, 0.015, 0)
+	topBar.Position = UDim2.fromScale(0.5, 0.015)
 	topBar.BackgroundColor3 = THEME.bg
 	topBar.BackgroundTransparency = 0.12
 	topBar.BorderSizePixel = 0
@@ -368,7 +365,8 @@ function HUDController.Start()
 
 	local function applyCrosshairLayout()
 		local sz = if Profile ~= nil then Profile.settings.crosshairSize else 8
-		local gap = if Profile ~= nil then Profile.settings.crosshairGap else 5
+		local baseGap = if Profile ~= nil then Profile.settings.crosshairGap else 5
+		local gap = WeaponController.GetCrosshairBloom(baseGap)
 		local thick = if Profile ~= nil then Profile.settings.crosshairThickness else 2
 		local style = if Profile ~= nil then Profile.settings.crosshairStyle else "Hybrid"
 		local colName = if Profile ~= nil then Profile.settings.crosshairColor else "Cyan"
@@ -490,8 +488,8 @@ function HUDController.Start()
 	-- 4d. Top-Left Active Server 2x Boost Pill
 	local boostPill = Instance.new("Frame")
 	boostPill.Name = "ServerBoostPill"
-	boostPill.Size = UDim2.fromScale(0.24, 0.048)
-	boostPill.Position = UDim2.fromScale(0.015, 0.015)
+	boostPill.Size = UDim2.fromScale(0.24, 0.046)
+	boostPill.Position = UDim2.fromScale(0.015, 0.068)
 	boostPill.BackgroundColor3 = THEME.bg
 	boostPill.BackgroundTransparency = 0.10
 	boostPill.BorderSizePixel = 0
@@ -514,7 +512,7 @@ function HUDController.Start()
 	local aimHud = Instance.new("Frame")
 	aimHud.Name = "AimTrainerHud"
 	aimHud.Size = UDim2.fromScale(0.31, 0.16)
-	aimHud.Position = UDim2.fromScale(0.015, 0.08)
+	aimHud.Position = UDim2.fromScale(0.015, 0.122)
 	aimHud.BackgroundColor3 = THEME.bg
 	aimHud.BackgroundTransparency = 0.10
 	aimHud.BorderSizePixel = 0
@@ -1670,14 +1668,15 @@ function HUDController.Start()
 	psLayout.Padding = UDim.new(0.018, 0)
 	psLayout.Parent = psList
 
-	local psHpBtn = makeButton(psList, "Max HP: 150", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
-	local psGravBtn = makeButton(psList, "Gravity: 196.2", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
-	local psSpdBtn = makeButton(psList, "Speed Mult: 1.0x", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.ok, THEME.border)
-	local psAmmoBtn = makeButton(psList, "Infinite Ammo: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
-	local psCdBtn = makeButton(psList, "Instant Cooldowns: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
-	local psHeadBtn = makeButton(psList, "Big Head Mode: Off", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.orange, THEME.border)
-	local psMapBtn = makeButton(psList, "Map: Auto Vote", UDim2.fromScale(1, 0.105), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
-	local psResetBtn = makeButton(psList, Localization.T(Lang, "ps_reset"), UDim2.fromScale(1, 0.105), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
+	local psHpBtn = makeButton(psList, "Max HP: 150", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.fg, THEME.border)
+	local psGravBtn = makeButton(psList, "Gravity: 196.2", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psSpdBtn = makeButton(psList, "Speed Mult: 1.0x", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.ok, THEME.border)
+	local psAmmoBtn = makeButton(psList, "Infinite Ammo: Off", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psCdBtn = makeButton(psList, "Instant Cooldowns: Off", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psHeadBtn = makeButton(psList, "Big Head Mode: Off", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.orange, THEME.border)
+	local psMapBtn = makeButton(psList, "Map: Auto Vote", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.accent, THEME.border)
+	local psThemeBtn = makeButton(psList, "Theme: Auto", UDim2.fromScale(1, 0.095), UDim2.new(), THEME.surface, THEME.gold, THEME.border)
+	local psResetBtn = makeButton(psList, Localization.T(Lang, "ps_reset"), UDim2.fromScale(1, 0.095), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
 
 	local function refreshPrivateModal()
 		local onStr = Localization.T(Lang, "state_on")
@@ -1694,6 +1693,12 @@ function HUDController.Start()
 			psMapBtn.Text = `{Localization.T(Lang, "ps_forced_map")}: {Localization.T(Lang, mDef.nameKey)}`
 		else
 			psMapBtn.Text = Localization.T(Lang, "ps_map_auto")
+		end
+		if PrivateRules.seasonalThemeId ~= nil and SeasonalThemesConfig.ById[PrivateRules.seasonalThemeId] ~= nil then
+			local th = SeasonalThemesConfig.ById[PrivateRules.seasonalThemeId]
+			psThemeBtn.Text = `{Localization.T(Lang, "ps_seasonal_theme")}: {Localization.T(Lang, th.nameKey)}`
+		else
+			psThemeBtn.Text = `{Localization.T(Lang, "ps_seasonal_theme")}: Auto`
 		end
 		psResetBtn.Text = Localization.T(Lang, "ps_reset")
 	end
@@ -1765,6 +1770,23 @@ function HUDController.Start()
 			end
 		end
 		sendPsPatch({ forcedMapId = "" })
+	end)
+	psThemeBtn.Activated:Connect(function()
+		if PrivateRules.seasonalThemeId == nil then
+			sendPsPatch({ seasonalThemeId = SeasonalThemesConfig.Order[1] })
+			return
+		end
+		for i, tid in SeasonalThemesConfig.Order do
+			if tid == PrivateRules.seasonalThemeId then
+				if i >= #SeasonalThemesConfig.Order then
+					sendPsPatch({ seasonalThemeId = "" })
+				else
+					sendPsPatch({ seasonalThemeId = SeasonalThemesConfig.Order[i + 1] })
+				end
+				return
+			end
+		end
+		sendPsPatch({ seasonalThemeId = "" })
 	end)
 	psResetBtn.Activated:Connect(function()
 		sendPsPatch({ reset = true })
@@ -2391,6 +2413,7 @@ function HUDController.Start()
 			return
 		end
 		accum = 0
+		applyCrosshairLayout()
 
 		local char = LocalPlayer.Character
 		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil

@@ -56,6 +56,8 @@ export type EventModeDef = {
 	ladderLength: number,
 	forcedMap: string?,
 	bannedWeapons: { string },
+	damageMultiplier: number?,
+	forceBigHead: boolean?,
 }
 
 local BeginnerTasks: { TaskDef } = {
@@ -119,6 +121,10 @@ local EventsAndModes: { EventModeDef } = {
 	{ id = "mirror_matchup", nameKey = "event_mirror_matchup", descKey = "event_mirror_matchup_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 35, ladderLength = 0, forcedMap = nil, bannedWeapons = {  } },
 	{ id = "spleef", nameKey = "event_spleef", descKey = "event_spleef_desc", kind = "LTM", roundsToWin = 3, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 40, ladderLength = 0, forcedMap = "spleef_grid", bannedWeapons = {  } },
 	{ id = "shield_surge", nameKey = "event_shield_surge", descKey = "event_shield_surge_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 0.5, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 35, ladderLength = 0, forcedMap = nil, bannedWeapons = {  } },
+	{ id = "double_trouble", nameKey = "event_double_trouble", descKey = "event_double_trouble_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 40, ladderLength = 0, forcedMap = nil, bannedWeapons = {  }, damageMultiplier = 2.0 },
+	{ id = "big_head", nameKey = "event_big_head", descKey = "event_big_head_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 40, ladderLength = 0, forcedMap = nil, bannedWeapons = {  }, forceBigHead = true },
+	{ id = "budget_duels", nameKey = "event_budget_duels", descKey = "event_budget_duels_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 35, ladderLength = 0, forcedMap = nil, bannedWeapons = {  } },
+	{ id = "rng_chaos", nameKey = "event_rng_chaos", descKey = "event_rng_chaos_desc", kind = "LTM", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 0.8, keysMultiplier = 1.0, eventTokensMultiplier = 1.0, rewardEventTokens = 45, ladderLength = 0, forcedMap = nil, bannedWeapons = {  } },
 	{ id = "double_keys", nameKey = "event_double_keys", descKey = "event_double_keys_desc", kind = "EventModifier", roundsToWin = 5, scoreLimit = 0, timeLimitSec = 90, hp = 150, abilityCooldownMult = 1.0, keysMultiplier = 2.0, eventTokensMultiplier = 2.0, rewardEventTokens = 0, ladderLength = 0, forcedMap = nil, bannedWeapons = {  } },
 }
 
@@ -127,7 +133,16 @@ for _, ev in EventsAndModes do
 	EventsById[ev.id] = ev
 end
 
-local LTM_ROTATION: { string } = { "gun_game", "mirror_matchup", "spleef", "shield_surge" }
+local LTM_ROTATION: { string } = {
+	"gun_game",
+	"mirror_matchup",
+	"spleef",
+	"shield_surge",
+	"double_trouble",
+	"big_head",
+	"budget_duels",
+	"rng_chaos",
+}
 
 local EventsTasksConfig = {
 	BeginnerTasks = BeginnerTasks,

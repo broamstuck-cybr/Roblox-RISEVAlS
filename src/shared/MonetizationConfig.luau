@@ -44,6 +44,7 @@ export type PrivateServerRules = {
 	bigHeadMode: boolean,
 	forcedMapId: string?,
 	forcedMode: string?,
+	seasonalThemeId: string?,
 }
 
 export type AimDrillMode = "Gridshot" | "Tracking" | "Headshot"
@@ -166,6 +167,7 @@ local DefaultPrivateServerRules: PrivateServerRules = {
 	bigHeadMode = false,
 	forcedMapId = nil,
 	forcedMode = nil,
+	seasonalThemeId = nil,
 }
 
 local MonetizationConfig = {
@@ -285,6 +287,11 @@ function MonetizationConfig.ClampPrivateServerRules(raw: { [string]: unknown }):
 		base.forcedMode = raw.forcedMode
 	else
 		base.forcedMode = nil
+	end
+	if typeof(raw.seasonalThemeId) == "string" and #raw.seasonalThemeId > 0 then
+		base.seasonalThemeId = raw.seasonalThemeId
+	else
+		base.seasonalThemeId = nil
 	end
 	return base
 end

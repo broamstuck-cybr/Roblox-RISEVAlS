@@ -37,11 +37,18 @@ export type AddPartFn = (
 export type WeaponSpecResult = {
 	muzzlePos: Vector3,
 	charmPos: Vector3,
+	leftGrip: Vector3?,
+	rightGrip: Vector3?,
 }
 
 export type ExpansionBuilderFn = (layers: LayerSet, pal: Palette, addPart: AddPartFn) -> WeaponSpecResult
 
 local WeaponModelSpecs = {}
+
+local function tagAnim(p: Part, group: string): Part
+	p:SetAttribute("AnimGroup", group)
+	return p
+end
 
 -- ============================================================================
 -- 12 NEW PRIMARY WEAPONS (4-LAYER HOLO-SPORT BLUEPRINTS)
@@ -60,11 +67,11 @@ local function buildArcBow(L: LayerSet, pal: Palette, addPart: AddPartFn): Weapo
 	addPart(L.joinery, "UpperCam", Vector3.new(0.06, 0.24, 0.24), CFrame.new(0, 1.48, 0.18), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "LowerCam", Vector3.new(0.06, 0.24, 0.24), CFrame.new(0, -1.48, 0.18), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "Stabilizer", Vector3.new(0.58, 0.07, 0.07), CFrame.new(0, -0.26, -0.68) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "ArrowShaft", Vector3.new(1.85, 0.042, 0.042), CFrame.new(0, 0.12, -0.62) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "HoloString", Vector3.new(2.92, 0.03, 0.03), CFrame.new(0, 0, 0.24) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "Broadhead", Vector3.new(0.08, 0.08, 0.24), CFrame.new(0, 0.12, -1.62), "Accent", pal)
+	tagAnim(addPart(L.sub, "ArrowShaft", Vector3.new(1.85, 0.042, 0.042), CFrame.new(0, 0.12, -0.62) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder), "AnimString")
+	addPart(L.micro, "AnimString", Vector3.new(2.92, 0.03, 0.03), CFrame.new(0, 0, 0.24) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
+	tagAnim(addPart(L.micro, "Broadhead", Vector3.new(0.08, 0.08, 0.24), CFrame.new(0, 0.12, -1.62), "Accent", pal), "AnimString")
 	addPart(L.micro, "SightPin", Vector3.new(0.08, 0.14, 0.08), CFrame.new(0.11, 0.20, -0.48), "Accent", pal)
-	return { muzzlePos = Vector3.new(0, 0.12, -1.75), charmPos = Vector3.new(0.10, -0.10, -0.32) }
+	return { muzzlePos = Vector3.new(0, 0.12, -1.75), charmPos = Vector3.new(0.10, -0.10, -0.32), leftGrip = Vector3.new(0, -0.16, -0.28), rightGrip = Vector3.new(0, 0.08, 0.26) }
 end
 
 local function buildBoltXbow(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -75,16 +82,16 @@ local function buildBoltXbow(L: LayerSet, pal: Palette, addPart: AddPartFn): Wea
 	-- Horizontal Swept Prod Limbs
 	addPart(L.sub, "ProdL", Vector3.new(0.92, 0.09, 0.11), CFrame.new(-0.54, 0.12, -1.16) * CFrame.Angles(0, math.rad(-26), 0), "Secondary", pal)
 	addPart(L.sub, "ProdR", Vector3.new(0.92, 0.09, 0.11), CFrame.new(0.54, 0.12, -1.16) * CFrame.Angles(0, math.rad(26), 0), "Secondary", pal)
-	addPart(L.sub, "BoltShaft", Vector3.new(1.48, 0.048, 0.048), CFrame.new(0, 0.24, -0.92) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimString", Vector3.new(1.48, 0.048, 0.048), CFrame.new(0, 0.24, -0.92) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "CompactScope", Vector3.new(0.46, 0.13, 0.13), CFrame.new(0, 0.44, 0.02) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "LimbMount", Vector3.new(0.32, 0.22, 0.22), CFrame.new(0, 0.10, -1.32), "Gunmetal", pal)
 	addPart(L.joinery, "CamL", Vector3.new(0.07, 0.18, 0.18), CFrame.new(-0.96, 0.12, -0.95) * CFrame.Angles(0, 0, math.rad(90)), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "CamR", Vector3.new(0.07, 0.18, 0.18), CFrame.new(0.96, 0.12, -0.95) * CFrame.Angles(0, 0, math.rad(90)), "Metal", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "StringL", Vector3.new(0.03, 0.03, 1.05), CFrame.new(-0.48, 0.18, -0.58) * CFrame.Angles(0, math.rad(62), 0), "Accent", pal)
-	addPart(L.micro, "StringR", Vector3.new(0.03, 0.03, 1.05), CFrame.new(0.48, 0.18, -0.58) * CFrame.Angles(0, math.rad(-62), 0), "Accent", pal)
-	addPart(L.micro, "BoltTip", Vector3.new(0.09, 0.09, 0.20), CFrame.new(0, 0.24, -1.72), "Accent", pal)
+	tagAnim(addPart(L.micro, "StringL", Vector3.new(0.03, 0.03, 1.05), CFrame.new(-0.48, 0.18, -0.58) * CFrame.Angles(0, math.rad(62), 0), "Accent", pal), "AnimString")
+	tagAnim(addPart(L.micro, "StringR", Vector3.new(0.03, 0.03, 1.05), CFrame.new(0.48, 0.18, -0.58) * CFrame.Angles(0, math.rad(-62), 0), "Accent", pal), "AnimString")
+	tagAnim(addPart(L.micro, "BoltTip", Vector3.new(0.09, 0.09, 0.20), CFrame.new(0, 0.24, -1.72), "Accent", pal), "AnimString")
 	addPart(L.micro, "ScopeLens", Vector3.new(0.03, 0.11, 0.11), CFrame.new(0, 0.44, -0.22) * CFrame.Angles(0, math.rad(90), 0), "Optic", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.24, -1.84), charmPos = Vector3.new(0.11, 0.08, -0.15) }
+	return { muzzlePos = Vector3.new(0, 0.24, -1.84), charmPos = Vector3.new(0.11, 0.08, -0.15), leftGrip = Vector3.new(0, -0.04, -0.82), rightGrip = Vector3.new(0, -0.24, 0.28) }
 end
 
 local function buildHybridEdge(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -94,30 +101,31 @@ local function buildHybridEdge(L: LayerSet, pal: Palette, addPart: AddPartFn): W
 	addPart(L.sub, "BayonetSpine", Vector3.new(0.055, 0.13, 2.08), CFrame.new(0, -0.04, -1.52), "Primary", pal)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.18), CFrame.new(0, -0.20, 0.32) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
 	addPart(L.sub, "Stock", Vector3.new(0.15, 0.30, 0.84), CFrame.new(0, 0.04, 0.90), "Primary", pal)
-	addPart(L.sub, "Mag", Vector3.new(0.12, 0.38, 0.22), CFrame.new(0, -0.20, -0.20), "Gunmetal", pal)
+	addPart(L.sub, "AnimMag", Vector3.new(0.12, 0.38, 0.22), CFrame.new(0, -0.20, -0.20), "Gunmetal", pal)
+	addPart(L.joinery, "AnimBolt", Vector3.new(0.11, 0.04, 0.05), CFrame.new(0.13, 0.18, -0.24), "Metal", pal)
 	addPart(L.joinery, "BayonetClamp", Vector3.new(0.13, 0.30, 0.12), CFrame.new(0, 0.06, -1.46), "Metal", pal)
 	addPart(L.joinery, "KnuckleGuard", Vector3.new(0.08, 0.04, 0.42), CFrame.new(0, -0.36, 0.06) * CFrame.Angles(math.rad(14), 0, 0), "Secondary", pal)
 	addPart(L.micro, "BayonetEdge", Vector3.new(0.032, 0.065, 2.16), CFrame.new(0, -0.13, -1.56), "Accent", pal)
 	addPart(L.micro, "SideGlow", Vector3.new(0.22, 0.04, 0.98), CFrame.new(0, 0.18, -0.18), "Accent", pal)
 	addPart(L.micro, "HoloSight", Vector3.new(0.14, 0.14, 0.26), CFrame.new(0, 0.44, -0.06), "Primary", pal)
 	addPart(L.micro, "HoloLens", Vector3.new(0.10, 0.10, 0.03), CFrame.new(0, 0.44, -0.18), "Optic", pal)
-	return { muzzlePos = Vector3.new(0, 0.18, -2.02), charmPos = Vector3.new(0.12, 0.10, 0.12) }
+	return { muzzlePos = Vector3.new(0, 0.18, -2.02), charmPos = Vector3.new(0.12, 0.10, 0.12), leftGrip = Vector3.new(0, 0.04, -0.78), rightGrip = Vector3.new(0, -0.20, 0.32) }
 end
 
 local function buildNovaRpg(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "LaunchTube", Vector3.new(2.85, 0.28, 0.28), CFrame.new(0, 0.12, -0.12) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.primary, "HeatShield", Vector3.new(1.16, 0.34, 0.34), CFrame.new(0, 0.12, -0.05) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "RearExhaust", Vector3.new(0.55, 0.42, 0.42), CFrame.new(0, 0.12, 1.56) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "WarheadBody", Vector3.new(0.54, 0.44, 0.44), CFrame.new(0, 0.12, -1.86) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "WarheadNose", Vector3.new(0.32, 0.26, 0.26), CFrame.new(0, 0.12, -2.26) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimMag", Vector3.new(0.54, 0.44, 0.44), CFrame.new(0, 0.12, -1.86) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
+	tagAnim(addPart(L.sub, "WarheadNose", Vector3.new(0.32, 0.26, 0.26), CFrame.new(0, 0.12, -2.26) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder), "AnimMag")
 	addPart(L.sub, "GripF", Vector3.new(0.13, 0.42, 0.17), CFrame.new(0, -0.20, -0.44) * CFrame.Angles(math.rad(-14), 0, 0), "Grip", pal)
 	addPart(L.sub, "GripR", Vector3.new(0.13, 0.42, 0.17), CFrame.new(0, -0.20, 0.32) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
 	addPart(L.joinery, "SideOptic", Vector3.new(0.42, 0.14, 0.14), CFrame.new(-0.26, 0.24, -0.32) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "CarryBar", Vector3.new(0.09, 0.06, 0.84), CFrame.new(0, 0.40, -0.10), "Gunmetal", pal)
-	addPart(L.micro, "WarheadBand", Vector3.new(0.12, 0.48, 0.48), CFrame.new(0, 0.12, -1.86) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+	tagAnim(addPart(L.micro, "WarheadBand", Vector3.new(0.12, 0.48, 0.48), CFrame.new(0, 0.12, -1.86) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder), "AnimMag")
 	addPart(L.micro, "TubeRing1", Vector3.new(0.06, 0.36, 0.36), CFrame.new(0, 0.12, -0.48) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "TubeRing2", Vector3.new(0.06, 0.36, 0.36), CFrame.new(0, 0.12, 0.38) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.12, -2.46), charmPos = Vector3.new(0.19, 0.10, -0.12) }
+	return { muzzlePos = Vector3.new(0, 0.12, -2.46), charmPos = Vector3.new(0.19, 0.10, -0.12), leftGrip = Vector3.new(0, -0.22, -0.44), rightGrip = Vector3.new(0, -0.22, 0.32) }
 end
 
 local function buildLynxSmg(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -125,17 +133,18 @@ local function buildLynxSmg(L: LayerSet, pal: Palette, addPart: AddPartFn): Weap
 	addPart(L.primary, "TopCap", Vector3.new(0.15, 0.09, 1.12), CFrame.new(0, 0.29, -0.14), "Secondary", pal)
 	addPart(L.sub, "Suppressor", Vector3.new(0.46, 0.14, 0.14), CFrame.new(0, 0.14, -0.98) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.44, 0.18), CFrame.new(0, -0.20, 0.26) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
-	addPart(L.sub, "CantedMag", Vector3.new(0.11, 0.62, 0.16), CFrame.new(0, -0.34, -0.26) * CFrame.Angles(math.rad(16), 0, 0), "Primary", pal)
+	addPart(L.sub, "AnimMag", Vector3.new(0.11, 0.62, 0.16), CFrame.new(0, -0.34, -0.26) * CFrame.Angles(math.rad(16), 0, 0), "Primary", pal)
 	addPart(L.sub, "VertForegrip", Vector3.new(0.11, 0.34, 0.12), CFrame.new(0, -0.22, -0.60), "Grip", pal)
+	addPart(L.joinery, "AnimBolt", Vector3.new(0.10, 0.04, 0.05), CFrame.new(-0.12, 0.20, -0.42), "Metal", pal)
 	addPart(L.joinery, "WireTop", Vector3.new(0.70, 0.042, 0.042), CFrame.new(0, 0.19, 0.78) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "WireBot", Vector3.new(0.70, 0.042, 0.042), CFrame.new(0, 0.05, 0.78) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "WirePad", Vector3.new(0.14, 0.34, 0.09), CFrame.new(0, 0.11, 1.14), "Grip", pal)
 	addPart(L.micro, "GlowBand", Vector3.new(0.20, 0.038, 0.84), CFrame.new(0, 0.17, -0.14), "Accent", pal)
 	addPart(L.micro, "MuzzleRing", Vector3.new(0.05, 0.155, 0.155), CFrame.new(0, 0.14, -1.21) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "MagFloor", Vector3.new(0.12, 0.065, 0.18), CFrame.new(0, -0.64, -0.35) * CFrame.Angles(math.rad(16), 0, 0), "Accent", pal)
+	tagAnim(addPart(L.micro, "MagFloor", Vector3.new(0.12, 0.065, 0.18), CFrame.new(0, -0.64, -0.35) * CFrame.Angles(math.rad(16), 0, 0), "Accent", pal), "AnimMag")
 	addPart(L.micro, "MicroDot", Vector3.new(0.12, 0.12, 0.20), CFrame.new(0, 0.40, -0.10), "Primary", pal)
 	addPart(L.micro, "MicroLens", Vector3.new(0.09, 0.08, 0.025), CFrame.new(0, 0.40, -0.19), "Optic", pal)
-	return { muzzlePos = Vector3.new(0, 0.14, -1.28), charmPos = Vector3.new(0.11, 0.12, 0.08) }
+	return { muzzlePos = Vector3.new(0, 0.14, -1.28), charmPos = Vector3.new(0.11, 0.12, 0.08), leftGrip = Vector3.new(0, -0.22, -0.60), rightGrip = Vector3.new(0, -0.20, 0.26) }
 end
 
 local function buildPrismRifle(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -144,7 +153,8 @@ local function buildPrismRifle(L: LayerSet, pal: Palette, addPart: AddPartFn): W
 	addPart(L.primary, "LowerSpine", Vector3.new(0.16, 0.10, 1.94), CFrame.new(0, -0.06, -0.54), "Primary", pal)
 	for i, cz in { -0.40, -0.82, -1.24 } do
 		local role: ColorRole = if i == 2 then "Optic" else "Accent"
-		addPart(L.sub, `PrismCore_{i}`, Vector3.new(0.28, 0.16, 0.16), CFrame.new(0, 0.12, cz) * CFrame.Angles(0, math.rad(90), 0), role, pal, Enum.PartType.Cylinder)
+		local name = if i == 2 then "AnimMag" else `PrismCore_{i}`
+		addPart(L.sub, name, Vector3.new(0.28, 0.16, 0.16), CFrame.new(0, 0.12, cz) * CFrame.Angles(0, math.rad(90), 0), role, pal, Enum.PartType.Cylinder)
 	end
 	addPart(L.sub, "FocusBarrel", Vector3.new(0.62, 0.13, 0.13), CFrame.new(0, 0.12, -1.78) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.46, 0.18), CFrame.new(0, -0.24, 0.40) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
@@ -154,13 +164,13 @@ local function buildPrismRifle(L: LayerSet, pal: Palette, addPart: AddPartFn): W
 	addPart(L.micro, "PrismMuzzle", Vector3.new(0.08, 0.21, 0.21), CFrame.new(0, 0.12, -2.10) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "Optic", Vector3.new(0.14, 0.14, 0.34), CFrame.new(0, 0.43, 0.08), "Primary", pal)
 	addPart(L.micro, "OpticLens", Vector3.new(0.10, 0.10, 0.03), CFrame.new(0, 0.43, -0.09), "Optic", pal)
-	return { muzzlePos = Vector3.new(0, 0.12, -2.18), charmPos = Vector3.new(0.12, 0.08, 0.22) }
+	return { muzzlePos = Vector3.new(0, 0.12, -2.18), charmPos = Vector3.new(0.12, 0.08, 0.22), leftGrip = Vector3.new(0, -0.08, -0.82), rightGrip = Vector3.new(0, -0.24, 0.40) }
 end
 
 local function buildSolarStream(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "Chassis", Vector3.new(0.26, 0.32, 1.48), CFrame.new(0, 0.15, 0.02), "Primary", pal)
 	addPart(L.primary, "UpperCowl", Vector3.new(0.22, 0.12, 1.32), CFrame.new(0, 0.34, 0.0), "Secondary", pal)
-	addPart(L.sub, "ThermalTank", Vector3.new(1.00, 0.29, 0.29), CFrame.new(0, -0.15, -0.32) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimMag", Vector3.new(1.00, 0.29, 0.29), CFrame.new(0, -0.15, -0.32) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "HeatBarrel", Vector3.new(1.22, 0.18, 0.18), CFrame.new(0, 0.16, -1.24) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "NozzleCone", Vector3.new(0.34, 0.28, 0.28), CFrame.new(0, 0.16, -1.94) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "RearGrip", Vector3.new(0.14, 0.45, 0.19), CFrame.new(0, -0.20, 0.56) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
@@ -169,11 +179,11 @@ local function buildSolarStream(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 	addPart(L.joinery, "TankClamp2", Vector3.new(0.06, 0.33, 0.33), CFrame.new(0, -0.15, -0.58) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "NozzleGlow", Vector3.new(0.06, 0.30, 0.30), CFrame.new(0, 0.16, -2.12) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "PilotOrb", Vector3.new(0.10, 0.10, 0.10), CFrame.new(0, 0.02, -2.18), "Accent", pal, Enum.PartType.Ball)
-	return { muzzlePos = Vector3.new(0, 0.16, -2.24), charmPos = Vector3.new(0.15, 0.16, 0.18) }
+	return { muzzlePos = Vector3.new(0, 0.16, -2.24), charmPos = Vector3.new(0.15, 0.16, 0.18), leftGrip = Vector3.new(0, -0.14, -0.58), rightGrip = Vector3.new(0, -0.20, 0.56) }
 end
 
 local function buildArcLauncher(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
-	addPart(L.primary, "DrumCore", Vector3.new(0.52, 0.50, 0.50), CFrame.new(0, 0.04, -0.12) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
+	addPart(L.primary, "AnimCylinder", Vector3.new(0.52, 0.50, 0.50), CFrame.new(0, 0.04, -0.12) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.primary, "FrontBulkhead", Vector3.new(0.26, 0.42, 0.16), CFrame.new(0, 0.08, -0.44), "Secondary", pal)
 	addPart(L.primary, "RearBulkhead", Vector3.new(0.26, 0.44, 0.24), CFrame.new(0, 0.08, 0.26), "Primary", pal)
 	addPart(L.sub, "LauncherBarrel", Vector3.new(1.04, 0.22, 0.22), CFrame.new(0, 0.14, -1.04) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
@@ -185,46 +195,47 @@ local function buildArcLauncher(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 	addPart(L.micro, "MuzzleRing", Vector3.new(0.08, 0.26, 0.26), CFrame.new(0, 0.14, -1.56) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	for i = 0, 5 do
 		local ang = math.rad(i * 60 + 30)
-		addPart(L.micro, `Orb_{i}`, Vector3.new(0.55, 0.14, 0.14), CFrame.new(math.cos(ang) * 0.16, 0.04 + math.sin(ang) * 0.16, -0.12) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+		tagAnim(addPart(L.micro, `Orb_{i}`, Vector3.new(0.55, 0.14, 0.14), CFrame.new(math.cos(ang) * 0.16, 0.04 + math.sin(ang) * 0.16, -0.12) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder), "AnimCylinder")
 	end
-	return { muzzlePos = Vector3.new(0, 0.14, -1.64), charmPos = Vector3.new(0.15, 0.12, 0.26) }
+	return { muzzlePos = Vector3.new(0, 0.14, -1.64), charmPos = Vector3.new(0.15, 0.12, 0.26), leftGrip = Vector3.new(0, -0.22, -1.02), rightGrip = Vector3.new(0, -0.22, 0.40) }
 end
 
 local function buildTitanGatling(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "MotorHousing", Vector3.new(1.06, 0.50, 0.50), CFrame.new(0, 0.08, 0.34) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.primary, "HousingArmor", Vector3.new(0.42, 0.32, 0.92), CFrame.new(0, 0.24, 0.30), "Secondary", pal)
-	addPart(L.sub, "AmmoDrum", Vector3.new(0.64, 0.54, 0.54), CFrame.new(0, -0.36, 0.28), "Gunmetal", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimMag", Vector3.new(0.64, 0.54, 0.54), CFrame.new(0, -0.36, 0.28), "Gunmetal", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimBarrelSpin", Vector3.new(2.14, 0.11, 0.11), CFrame.new(0, 0.08, -1.24) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "CarryBar", Vector3.new(0.10, 0.08, 0.92), CFrame.new(0, 0.62, -0.06), "Grip", pal)
-	addPart(L.joinery, "Clamp1", Vector3.new(0.09, 0.42, 0.42), CFrame.new(0, 0.08, -0.58) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder)
-	addPart(L.joinery, "Clamp2", Vector3.new(0.09, 0.42, 0.42), CFrame.new(0, 0.08, -1.34) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "ClampMuzzle", Vector3.new(0.10, 0.44, 0.44), CFrame.new(0, 0.08, -2.06) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "DrumHub", Vector3.new(0.68, 0.22, 0.22), CFrame.new(0, -0.36, 0.28), "Accent", pal, Enum.PartType.Cylinder)
+	tagAnim(addPart(L.joinery, "Clamp1", Vector3.new(0.09, 0.42, 0.42), CFrame.new(0, 0.08, -0.58) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder), "AnimBarrelSpin")
+	tagAnim(addPart(L.joinery, "Clamp2", Vector3.new(0.09, 0.42, 0.42), CFrame.new(0, 0.08, -1.34) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder), "AnimBarrelSpin")
+	tagAnim(addPart(L.micro, "ClampMuzzle", Vector3.new(0.10, 0.44, 0.44), CFrame.new(0, 0.08, -2.06) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder), "AnimBarrelSpin")
+	tagAnim(addPart(L.micro, "DrumHub", Vector3.new(0.68, 0.22, 0.22), CFrame.new(0, -0.36, 0.28), "Accent", pal, Enum.PartType.Cylinder), "AnimMag")
 	for i = 0, 5 do
 		local ang = math.rad(i * 60)
-		addPart(L.sub, `Barrel_{i}`, Vector3.new(2.16, 0.08, 0.08), CFrame.new(math.cos(ang) * 0.135, 0.08 + math.sin(ang) * 0.135, -1.24) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
+		tagAnim(addPart(L.sub, `Barrel_{i}`, Vector3.new(2.16, 0.08, 0.08), CFrame.new(math.cos(ang) * 0.135, 0.08 + math.sin(ang) * 0.135, -1.24) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder), "AnimBarrelSpin")
 	end
-	return { muzzlePos = Vector3.new(0, 0.08, -2.36), charmPos = Vector3.new(0.24, 0.22, 0.26) }
+	return { muzzlePos = Vector3.new(0, 0.08, -2.36), charmPos = Vector3.new(0.24, 0.22, 0.26), leftGrip = Vector3.new(0, 0.60, -0.22), rightGrip = Vector3.new(0, 0.16, 0.86) }
 end
 
 local function buildChromaMarker(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "UpperTube", Vector3.new(0.98, 0.15, 0.15), CFrame.new(0, 0.16, -0.10) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.primary, "Body", Vector3.new(0.14, 0.16, 0.84), CFrame.new(0, 0.06, -0.02), "Secondary", pal)
 	addPart(L.sub, "SpeedBarrel", Vector3.new(1.22, 0.095, 0.095), CFrame.new(0, 0.16, -1.16) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "HopperPod", Vector3.new(0.46, 0.44, 0.56), CFrame.new(0, 0.56, -0.26), "Primary", pal, Enum.PartType.Ball)
+	addPart(L.sub, "AnimMag", Vector3.new(0.46, 0.44, 0.56), CFrame.new(0, 0.56, -0.26), "Primary", pal, Enum.PartType.Ball)
 	addPart(L.sub, "HPATank", Vector3.new(0.82, 0.30, 0.30), CFrame.new(0, -0.34, 0.82) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.13, 0.44, 0.17), CFrame.new(0, -0.20, 0.26) * CFrame.Angles(math.rad(-16), 0, 0), "Grip", pal)
 	addPart(L.joinery, "Feedneck", Vector3.new(0.20, 0.12, 0.12), CFrame.new(0, 0.30, -0.30) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.joinery, "ForeReg", Vector3.new(0.38, 0.11, 0.11), CFrame.new(0, -0.18, -0.38) * CFrame.Angles(0, 0, math.rad(90)), "Gunmetal", pal, Enum.PartType.Cylinder)
-	addPart(L.micro, "HopperStripe", Vector3.new(0.48, 0.06, 0.50), CFrame.new(0, 0.56, -0.26), "Accent", pal)
+	tagAnim(addPart(L.micro, "HopperStripe", Vector3.new(0.48, 0.06, 0.50), CFrame.new(0, 0.56, -0.26), "Accent", pal), "AnimMag")
 	addPart(L.micro, "BarrelTip", Vector3.new(0.08, 0.12, 0.12), CFrame.new(0, 0.16, -1.78) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.16, -1.86), charmPos = Vector3.new(0.10, 0.06, 0.14) }
+	return { muzzlePos = Vector3.new(0, 0.16, -1.86), charmPos = Vector3.new(0.10, 0.06, 0.14), leftGrip = Vector3.new(0, -0.18, -0.38), rightGrip = Vector3.new(0, -0.20, 0.26) }
 end
 
 local function buildVortexPulse(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "RearChassis", Vector3.new(0.24, 0.36, 1.08), CFrame.new(0, 0.08, 0.24), "Primary", pal)
 	addPart(L.primary, "UpperDeck", Vector3.new(0.20, 0.11, 1.62), CFrame.new(0, 0.30, -0.44), "Secondary", pal)
 	addPart(L.primary, "LowerDeck", Vector3.new(0.20, 0.11, 1.62), CFrame.new(0, -0.12, -0.44), "Primary", pal)
-	addPart(L.sub, "SingularityOrb", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0.09, -0.66), "Accent", pal, Enum.PartType.Ball)
+	addPart(L.sub, "AnimBarrelSpin", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0.09, -0.66), "Accent", pal, Enum.PartType.Ball)
 	addPart(L.sub, "MuzzleTop", Vector3.new(0.26, 0.10, 0.52), CFrame.new(0, 0.26, -1.44) * CFrame.Angles(math.rad(10), 0, 0), "Secondary", pal)
 	addPart(L.sub, "MuzzleBot", Vector3.new(0.26, 0.10, 0.52), CFrame.new(0, -0.08, -1.44) * CFrame.Angles(math.rad(-10), 0, 0), "Secondary", pal)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.18), CFrame.new(0, -0.24, 0.40) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
@@ -232,8 +243,8 @@ local function buildVortexPulse(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 	addPart(L.joinery, "PylonL", Vector3.new(0.06, 0.38, 0.12), CFrame.new(-0.13, 0.09, -1.12), "Gunmetal", pal)
 	addPart(L.joinery, "PylonR", Vector3.new(0.06, 0.38, 0.12), CFrame.new(0.13, 0.09, -1.12), "Gunmetal", pal)
 	addPart(L.micro, "MuzzleGlow", Vector3.new(0.24, 0.26, 0.14), CFrame.new(0, 0.09, -1.58), "Accent", pal)
-	addPart(L.micro, "BatteryPod", Vector3.new(0.16, 0.28, 0.38), CFrame.new(0, -0.26, 0.02), "Accent", pal)
-	return { muzzlePos = Vector3.new(0, 0.09, -1.74), charmPos = Vector3.new(0.14, 0.08, 0.22) }
+	addPart(L.micro, "AnimMag", Vector3.new(0.16, 0.28, 0.38), CFrame.new(0, -0.26, 0.02), "Accent", pal)
+	return { muzzlePos = Vector3.new(0, 0.09, -1.74), charmPos = Vector3.new(0.14, 0.08, 0.22), leftGrip = Vector3.new(0, -0.14, -0.78), rightGrip = Vector3.new(0, -0.24, 0.40) }
 end
 
 local function buildCryoCarbine(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -242,14 +253,15 @@ local function buildCryoCarbine(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 	addPart(L.sub, "CryoBarrel", Vector3.new(0.88, 0.11, 0.11), CFrame.new(0, 0.12, -1.78) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "CryoTankL", Vector3.new(0.78, 0.15, 0.15), CFrame.new(-0.15, 0.10, -0.88) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "CryoTankR", Vector3.new(0.78, 0.15, 0.15), CFrame.new(0.15, 0.10, -0.88) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "CryoMag", Vector3.new(0.12, 0.50, 0.22), CFrame.new(0, -0.32, -0.34) * CFrame.Angles(math.rad(8), 0, 0), "Primary", pal)
+	addPart(L.sub, "AnimMag", Vector3.new(0.12, 0.50, 0.22), CFrame.new(0, -0.32, -0.34) * CFrame.Angles(math.rad(8), 0, 0), "Primary", pal)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.18), CFrame.new(0, -0.24, 0.36) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
 	addPart(L.sub, "Stock", Vector3.new(0.16, 0.31, 0.88), CFrame.new(0, 0.03, 1.00), "Secondary", pal)
+	addPart(L.joinery, "AnimBolt", Vector3.new(0.11, 0.04, 0.05), CFrame.new(0.13, 0.16, -0.18), "Metal", pal)
 	addPart(L.joinery, "TankClamp", Vector3.new(0.40, 0.16, 0.10), CFrame.new(0, 0.10, -1.16), "Gunmetal", pal)
 	addPart(L.joinery, "CryoOptic", Vector3.new(0.48, 0.15, 0.15), CFrame.new(0, 0.36, -0.02) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "FrostNozzle", Vector3.new(0.24, 0.22, 0.22), CFrame.new(0, 0.12, -2.28) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "OpticLens", Vector3.new(0.03, 0.12, 0.12), CFrame.new(0, 0.36, -0.26) * CFrame.Angles(0, math.rad(90), 0), "Optic", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.12, -2.42), charmPos = Vector3.new(0.12, 0.08, 0.18) }
+	return { muzzlePos = Vector3.new(0, 0.12, -2.42), charmPos = Vector3.new(0.12, 0.08, 0.18), leftGrip = Vector3.new(0, 0.04, -0.96), rightGrip = Vector3.new(0, -0.24, 0.36) }
 end
 
 -- ============================================================================
@@ -273,37 +285,38 @@ local function buildEmberFlare(L: LayerSet, pal: Palette, addPart: AddPartFn): W
 	addPart(L.joinery, "TopRib", Vector3.new(0.08, 0.06, 0.64), CFrame.new(0, 0.28, -0.32), "Secondary", pal)
 	addPart(L.joinery, "BreakHinge", Vector3.new(0.17, 0.14, 0.18), CFrame.new(0, 0.02, -0.06), "Gunmetal", pal)
 	addPart(L.micro, "FrontSight", Vector3.new(0.035, 0.08, 0.06), CFrame.new(0, 0.34, -0.62), "Secondary", pal)
-	addPart(L.micro, "Hammer", Vector3.new(0.055, 0.11, 0.10), CFrame.new(0, 0.24, 0.32) * CFrame.Angles(math.rad(-26), 0, 0), "Metal", pal)
-	return { muzzlePos = Vector3.new(0, 0.17, -0.74), charmPos = Vector3.new(0.10, 0.10, 0.16) }
+	addPart(L.micro, "AnimBolt", Vector3.new(0.055, 0.11, 0.10), CFrame.new(0, 0.24, 0.32) * CFrame.Angles(math.rad(-26), 0, 0), "Metal", pal)
+	return { muzzlePos = Vector3.new(0, 0.17, -0.74), charmPos = Vector3.new(0.10, 0.10, 0.16), leftGrip = Vector3.new(-0.08, -0.22, 0.14), rightGrip = Vector3.new(0, -0.20, 0.24) }
 end
 
 local function buildStub12(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "Breech", Vector3.new(0.28, 0.24, 0.40), CFrame.new(0, 0.11, 0.14), "Primary", pal)
 	addPart(L.sub, "BarrelL", Vector3.new(0.86, 0.14, 0.14), CFrame.new(-0.075, 0.15, -0.44) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "BarrelR", Vector3.new(0.86, 0.14, 0.14), CFrame.new(0.075, 0.15, -0.44) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "Forend", Vector3.new(0.27, 0.13, 0.52), CFrame.new(0, 0.04, -0.30), "Secondary", pal)
+	addPart(L.sub, "AnimPump", Vector3.new(0.27, 0.13, 0.52), CFrame.new(0, 0.04, -0.30), "Secondary", pal)
 	addPart(L.sub, "SawedGrip", Vector3.new(0.16, 0.46, 0.22), CFrame.new(0, -0.14, 0.48) * CFrame.Angles(math.rad(-38), 0, 0), "Grip", pal)
 	addPart(L.joinery, "CenterRib", Vector3.new(0.06, 0.06, 0.82), CFrame.new(0, 0.22, -0.44), "Primary", pal)
 	addPart(L.micro, "MuzzleGlow", Vector3.new(0.30, 0.15, 0.055), CFrame.new(0, 0.15, -0.84), "Accent", pal)
-	addPart(L.micro, "ForendGlow", Vector3.new(0.29, 0.036, 0.34), CFrame.new(0, 0.05, -0.30), "Accent", pal)
-	return { muzzlePos = Vector3.new(0, 0.15, -0.92), charmPos = Vector3.new(0.16, 0.10, 0.18) }
+	tagAnim(addPart(L.micro, "ForendGlow", Vector3.new(0.29, 0.036, 0.34), CFrame.new(0, 0.05, -0.30), "Accent", pal), "AnimPump")
+	return { muzzlePos = Vector3.new(0, 0.15, -0.92), charmPos = Vector3.new(0.16, 0.10, 0.18), leftGrip = Vector3.new(0, 0.02, -0.30), rightGrip = Vector3.new(0, -0.16, 0.48) }
 end
 
 local function buildVectorSpray(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "UpperRec", Vector3.new(0.17, 0.20, 0.92), CFrame.new(0, 0.18, -0.10), "Secondary", pal)
 	addPart(L.primary, "VectorWell", Vector3.new(0.16, 0.38, 0.42), CFrame.new(0, -0.04, -0.24) * CFrame.Angles(math.rad(14), 0, 0), "Primary", pal)
-	addPart(L.sub, "ExtMag", Vector3.new(0.11, 0.58, 0.15), CFrame.new(0, -0.38, -0.32) * CFrame.Angles(math.rad(14), 0, 0), "Gunmetal", pal)
+	addPart(L.sub, "AnimMag", Vector3.new(0.11, 0.58, 0.15), CFrame.new(0, -0.38, -0.32) * CFrame.Angles(math.rad(14), 0, 0), "Gunmetal", pal)
 	addPart(L.sub, "Barrel", Vector3.new(0.32, 0.095, 0.095), CFrame.new(0, 0.17, -0.68) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.44, 0.18), CFrame.new(0, -0.16, 0.26) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
+	addPart(L.joinery, "AnimBolt", Vector3.new(0.09, 0.038, 0.05), CFrame.new(-0.11, 0.21, -0.24), "Metal", pal)
 	addPart(L.joinery, "TopRail", Vector3.new(0.09, 0.045, 0.58), CFrame.new(0, 0.30, -0.06), "Metal", pal)
 	addPart(L.micro, "SideGlow", Vector3.new(0.19, 0.036, 0.64), CFrame.new(0, 0.20, -0.10), "Accent", pal)
-	addPart(L.micro, "MagGlow", Vector3.new(0.125, 0.065, 0.17), CFrame.new(0, -0.66, -0.39) * CFrame.Angles(math.rad(14), 0, 0), "Accent", pal)
-	return { muzzlePos = Vector3.new(0, 0.17, -0.88), charmPos = Vector3.new(0.10, 0.16, 0.14) }
+	tagAnim(addPart(L.micro, "MagGlow", Vector3.new(0.125, 0.065, 0.17), CFrame.new(0, -0.66, -0.39) * CFrame.Angles(math.rad(14), 0, 0), "Accent", pal), "AnimMag")
+	return { muzzlePos = Vector3.new(0, 0.17, -0.88), charmPos = Vector3.new(0.10, 0.16, 0.14), leftGrip = Vector3.new(0, -0.06, -0.30), rightGrip = Vector3.new(0, -0.16, 0.26) }
 end
 
 local function buildExoBlaster(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "Body", Vector3.new(0.68, 0.24, 0.24), CFrame.new(0, 0.15, 0.04) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
-	addPart(L.sub, "PlasmaDome", Vector3.new(0.26, 0.26, 0.26), CFrame.new(0, 0.24, 0.04), "Accent", pal, Enum.PartType.Ball)
+	addPart(L.sub, "AnimMag", Vector3.new(0.26, 0.26, 0.26), CFrame.new(0, 0.24, 0.04), "Accent", pal, Enum.PartType.Ball)
 	addPart(L.sub, "Barrel", Vector3.new(0.62, 0.11, 0.11), CFrame.new(0, 0.15, -0.52) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.19), CFrame.new(0, -0.20, 0.26) * CFrame.Angles(math.rad(-22), 0, 0), "Grip", pal)
 	addPart(L.joinery, "EmitterDish", Vector3.new(0.08, 0.22, 0.22), CFrame.new(0, 0.15, -0.82) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
@@ -311,7 +324,7 @@ local function buildExoBlaster(L: LayerSet, pal: Palette, addPart: AddPartFn): W
 		addPart(L.micro, `RayFin_{i}`, Vector3.new(0.035, 0.21 - i * 0.02, 0.21 - i * 0.02), CFrame.new(0, 0.15, sz) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	end
 	addPart(L.micro, "EmitterTip", Vector3.new(0.10, 0.10, 0.10), CFrame.new(0, 0.15, -0.89), "Accent", pal, Enum.PartType.Ball)
-	return { muzzlePos = Vector3.new(0, 0.15, -0.96), charmPos = Vector3.new(0.14, 0.12, 0.14) }
+	return { muzzlePos = Vector3.new(0, 0.15, -0.96), charmPos = Vector3.new(0.14, 0.12, 0.14), leftGrip = Vector3.new(-0.08, -0.22, 0.16), rightGrip = Vector3.new(0, -0.20, 0.26) }
 end
 
 local function buildKineticSling(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -320,16 +333,16 @@ local function buildKineticSling(L: LayerSet, pal: Palette, addPart: AddPartFn):
 	addPart(L.sub, "ForkL", Vector3.new(0.08, 0.48, 0.10), CFrame.new(-0.17, 0.30, -0.14) * CFrame.Angles(math.rad(14), 0, math.rad(28)), "Metal", pal)
 	addPart(L.sub, "ForkR", Vector3.new(0.08, 0.48, 0.10), CFrame.new(0.17, 0.30, -0.14) * CFrame.Angles(math.rad(14), 0, math.rad(-28)), "Metal", pal)
 	addPart(L.joinery, "WristBrace", Vector3.new(0.18, 0.06, 0.48), CFrame.new(0, -0.38, 0.30), "Primary", pal)
-	addPart(L.micro, "BandL", Vector3.new(0.04, 0.04, 0.58), CFrame.new(-0.16, 0.50, 0.06) * CFrame.Angles(0, math.rad(-26), 0), "Accent", pal)
-	addPart(L.micro, "BandR", Vector3.new(0.04, 0.04, 0.58), CFrame.new(0.16, 0.50, 0.06) * CFrame.Angles(0, math.rad(26), 0), "Accent", pal)
-	addPart(L.micro, "Pellet", Vector3.new(0.14, 0.14, 0.14), CFrame.new(0, 0.50, 0.32), "Accent", pal, Enum.PartType.Ball)
-	return { muzzlePos = Vector3.new(0, 0.50, -0.28), charmPos = Vector3.new(0.10, -0.16, 0.02) }
+	tagAnim(addPart(L.micro, "BandL", Vector3.new(0.04, 0.04, 0.58), CFrame.new(-0.16, 0.50, 0.06) * CFrame.Angles(0, math.rad(-26), 0), "Accent", pal), "AnimString")
+	tagAnim(addPart(L.micro, "BandR", Vector3.new(0.04, 0.04, 0.58), CFrame.new(0.16, 0.50, 0.06) * CFrame.Angles(0, math.rad(26), 0), "Accent", pal), "AnimString")
+	addPart(L.micro, "AnimString", Vector3.new(0.14, 0.14, 0.14), CFrame.new(0, 0.50, 0.32), "Accent", pal, Enum.PartType.Ball)
+	return { muzzlePos = Vector3.new(0, 0.50, -0.28), charmPos = Vector3.new(0.10, -0.16, 0.02), leftGrip = Vector3.new(0, -0.24, 0.0), rightGrip = Vector3.new(0, 0.50, 0.34) }
 end
 
 local function buildPhaseWarper(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
 	addPart(L.primary, "InnerChassis", Vector3.new(0.98, 0.31, 0.31), CFrame.new(0, 0.13, 0.04) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
 	addPart(L.primary, "Carapace", Vector3.new(0.38, 0.28, 0.86), CFrame.new(0, 0.24, 0.10), "Secondary", pal)
-	addPart(L.sub, "PortalChamber", Vector3.new(0.42, 0.25, 0.25), CFrame.new(0, 0.13, -0.42) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimMag", Vector3.new(0.42, 0.25, 0.25), CFrame.new(0, 0.13, -0.42) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.19), CFrame.new(0, -0.18, 0.38) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
 	addPart(L.joinery, "ApertureRing", Vector3.new(0.09, 0.34, 0.34), CFrame.new(0, 0.13, -0.68) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
 	for i = 0, 2 do
@@ -337,7 +350,7 @@ local function buildPhaseWarper(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 		addPart(L.micro, `PortalClaw_{i}`, Vector3.new(0.05, 0.06, 0.34), CFrame.new(math.cos(ang) * 0.15, 0.13 + math.sin(ang) * 0.15, -0.84) * CFrame.Angles(0, 0, ang), "Secondary", pal)
 	end
 	addPart(L.micro, "TopSensor", Vector3.new(0.13, 0.08, 0.24), CFrame.new(0, 0.42, 0.06), "Accent", pal)
-	return { muzzlePos = Vector3.new(0, 0.13, -1.04), charmPos = Vector3.new(0.21, 0.20, 0.18) }
+	return { muzzlePos = Vector3.new(0, 0.13, -1.04), charmPos = Vector3.new(0.21, 0.20, 0.18), leftGrip = Vector3.new(-0.08, -0.02, -0.26), rightGrip = Vector3.new(0, -0.18, 0.38) }
 end
 
 local function buildPrismCannon(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -346,9 +359,9 @@ local function buildPrismCannon(L: LayerSet, pal: Palette, addPart: AddPartFn): 
 	addPart(L.sub, "Grip", Vector3.new(0.14, 0.45, 0.18), CFrame.new(0, -0.20, 0.28) * CFrame.Angles(math.rad(-18), 0, 0), "Grip", pal)
 	addPart(L.joinery, "UpperRib", Vector3.new(0.065, 0.045, 0.94), CFrame.new(0, 0.28, -0.40), "Metal", pal)
 	addPart(L.joinery, "LowerRib", Vector3.new(0.065, 0.045, 0.94), CFrame.new(0, 0.06, -0.40), "Metal", pal)
-	addPart(L.micro, "RadiantCore", Vector3.new(1.06, 0.09, 0.09), CFrame.new(0, 0.17, -0.40) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.micro, "AnimMag", Vector3.new(1.06, 0.09, 0.09), CFrame.new(0, 0.17, -0.40) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
 	addPart(L.micro, "CrystalCrown", Vector3.new(0.06, 0.23, 0.23), CFrame.new(0, 0.17, -0.90) * CFrame.Angles(0, math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.17, -0.98), charmPos = Vector3.new(0.10, 0.10, 0.16) }
+	return { muzzlePos = Vector3.new(0, 0.17, -0.98), charmPos = Vector3.new(0.10, 0.10, 0.16), leftGrip = Vector3.new(-0.08, -0.22, 0.16), rightGrip = Vector3.new(0, -0.20, 0.28) }
 end
 
 -- ============================================================================
@@ -385,8 +398,8 @@ local function buildRevSaw(L: LayerSet, pal: Palette, addPart: AddPartFn): Weapo
 	addPart(L.joinery, "RearHandle", Vector3.new(0.13, 0.42, 0.10), CFrame.new(0, 0.05, 1.38), "Grip", pal)
 	addPart(L.micro, "ChainTop", Vector3.new(0.05, 0.06, 1.92), CFrame.new(0, 0.21, -0.80), "Accent", pal)
 	addPart(L.micro, "ChainBot", Vector3.new(0.05, 0.06, 1.92), CFrame.new(0, -0.13, -0.80), "Accent", pal)
-	addPart(L.micro, "NoseGlow", Vector3.new(0.055, 0.38, 0.38), CFrame.new(0, 0.04, -1.78), "Accent", pal, Enum.PartType.Cylinder)
-	return { muzzlePos = Vector3.new(0, 0.04, -2.02), charmPos = Vector3.new(0.24, 0.14, 0.48) }
+	addPart(L.micro, "AnimBarrelSpin", Vector3.new(0.055, 0.38, 0.38), CFrame.new(0, 0.04, -1.78), "Accent", pal, Enum.PartType.Cylinder)
+	return { muzzlePos = Vector3.new(0, 0.04, -2.02), charmPos = Vector3.new(0.24, 0.14, 0.48), leftGrip = Vector3.new(0, 0.50, 0.24), rightGrip = Vector3.new(0, 0.04, 1.36) }
 end
 
 local function buildHoloTrowel(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
@@ -525,6 +538,84 @@ local function buildChaosDice(L: LayerSet, pal: Palette, addPart: AddPartFn): We
 	return { muzzlePos = Vector3.new(0, 0, -0.78), charmPos = Vector3.new(0.24, 0.06, -0.45) }
 end
 
+-- ============================================================================
+-- WAVE-4 FINAL 3 WIKI CONTRABAND / LTM WEAPONS (55/55 COMPLETE WIKI PARITY)
+-- ============================================================================
+
+local function buildScepterNova(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
+	-- Primary #17: Nova-Scepter (Holo-Sport Arcane Energy Caster Staff-Carbine)
+	addPart(L.primary, "StaffCore", Vector3.new(2.26, 0.13, 0.13), CFrame.new(0, 0.08, -0.16) * CFrame.Angles(0, math.rad(90), 0), "Primary", pal, Enum.PartType.Cylinder)
+	addPart(L.primary, "EmitterShroud", Vector3.new(0.24, 0.28, 0.64), CFrame.new(0, 0.10, -1.04), "Secondary", pal)
+	addPart(L.primary, "RearPommel", Vector3.new(0.26, 0.20, 0.20), CFrame.new(0, 0.08, 1.06) * CFrame.Angles(0, math.rad(90), 0), "Secondary", pal, Enum.PartType.Cylinder)
+
+	-- AnimMag: Detachable Faceted Nova Crystal Core + AnimBarrelSpin: Twin Orbital Gyro Rings
+	addPart(L.sub, "AnimMag", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0.10, -1.52) * CFrame.Angles(math.rad(28), math.rad(45), 0), "Accent", pal)
+	addPart(L.sub, "AnimBarrelSpin", Vector3.new(0.045, 0.46, 0.46), CFrame.new(0, 0.10, -1.52) * CFrame.Angles(0, math.rad(90), 0), "Metal", pal, Enum.PartType.Cylinder)
+	tagAnim(addPart(L.sub, "GyroRingB", Vector3.new(0.042, 0.56, 0.56), CFrame.new(0, 0.10, -1.52) * CFrame.Angles(math.rad(34), math.rad(90), 0), "Accent", pal, Enum.PartType.Cylinder), "AnimBarrelSpin")
+	addPart(L.sub, "ForeGripWrap", Vector3.new(0.46, 0.16, 0.16), CFrame.new(0, 0.08, -0.52) * CFrame.Angles(0, math.rad(90), 0), "Grip", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "RearGripWrap", Vector3.new(0.46, 0.16, 0.16), CFrame.new(0, 0.08, 0.42) * CFrame.Angles(0, math.rad(90), 0), "Grip", pal, Enum.PartType.Cylinder)
+
+	-- MechanicalJoinery: 4 Curved Emitter Crown Prongs + Collars
+	for i = 0, 3 do
+		local ang = math.rad(i * 90 + 45)
+		local px = math.cos(ang) * 0.16
+		local py = 0.10 + math.sin(ang) * 0.16
+		addPart(L.joinery, `CrownProng_{i}`, Vector3.new(0.055, 0.065, 0.44), CFrame.new(px, py, -1.46) * CFrame.Angles(0, 0, ang), "Metal", pal)
+	end
+	addPart(L.joinery, "CollarMid", Vector3.new(0.10, 0.19, 0.19), CFrame.new(0, 0.08, -0.04) * CFrame.Angles(0, math.rad(90), 0), "Gunmetal", pal, Enum.PartType.Cylinder)
+	addPart(L.joinery, "SightArch", Vector3.new(0.14, 0.16, 0.14), CFrame.new(0, 0.30, -0.82), "Metal", pal)
+
+	-- SurfaceMicroDetails: Luminous Energy Conduits & Emitter Pips
+	addPart(L.micro, "TopConduit", Vector3.new(0.04, 0.036, 1.48), CFrame.new(0, 0.16, -0.24), "Accent", pal)
+	addPart(L.micro, "SideConduitL", Vector3.new(0.03, 0.04, 0.56), CFrame.new(-0.125, 0.10, -1.04), "Accent", pal)
+	addPart(L.micro, "SideConduitR", Vector3.new(0.03, 0.04, 0.56), CFrame.new(0.125, 0.10, -1.04), "Accent", pal)
+	addPart(L.micro, "PommelOrb", Vector3.new(0.12, 0.12, 0.12), CFrame.new(0, 0.08, 1.22), "Accent", pal, Enum.PartType.Ball)
+	return { muzzlePos = Vector3.new(0, 0.10, -1.86), charmPos = Vector3.new(0.12, 0.08, 0.06), leftGrip = Vector3.new(0, 0.06, -0.52), rightGrip = Vector3.new(0, 0.06, 0.42) }
+end
+
+local function buildShardEdge(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
+	-- Melee #11: Shard-Edge (Glast Shard — Faceted Holo-Crystal Backstab Dagger)
+	addPart(L.primary, "CrystalBladeBase", Vector3.new(0.065, 0.19, 0.72), CFrame.new(0, 0.02, -0.44), "Optic", pal)
+	addPart(L.primary, "CrystalBladeMid", Vector3.new(0.052, 0.14, 0.54), CFrame.new(0, 0.03, -0.92), "Optic", pal)
+	addPart(L.primary, "TangCore", Vector3.new(0.09, 0.13, 0.56), CFrame.new(0, 0, 0.34), "Primary", pal)
+
+	addPart(L.sub, "CrystalTip", Vector3.new(0.038, 0.09, 0.36), CFrame.new(0, 0.02, -1.30) * CFrame.Angles(math.rad(-10), 0, 0), "Accent", pal)
+	addPart(L.sub, "HiltWrap", Vector3.new(0.11, 0.145, 0.44), CFrame.new(0, 0, 0.34), "Grip", pal)
+	addPart(L.sub, "GuardFinT", Vector3.new(0.065, 0.22, 0.10), CFrame.new(0, 0.14, -0.02) * CFrame.Angles(math.rad(-26), 0, 0), "Secondary", pal)
+	addPart(L.sub, "GuardFinB", Vector3.new(0.065, 0.18, 0.10), CFrame.new(0, -0.12, -0.02) * CFrame.Angles(math.rad(26), 0, 0), "Secondary", pal)
+
+	addPart(L.joinery, "ClampCollar1", Vector3.new(0.11, 0.22, 0.11), CFrame.new(0, 0.01, -0.06), "Metal", pal)
+	addPart(L.joinery, "ClampCollar2", Vector3.new(0.09, 0.18, 0.08), CFrame.new(0, 0.02, -0.24), "Gunmetal", pal)
+	addPart(L.joinery, "PommelShard", Vector3.new(0.095, 0.12, 0.16), CFrame.new(0, 0, 0.68) * CFrame.Angles(0, math.rad(45), 0), "Accent", pal)
+
+	addPart(L.micro, "PrismSpine", Vector3.new(0.032, 0.06, 1.12), CFrame.new(0, 0.02, -0.68), "Accent", pal)
+	addPart(L.micro, "RazorEdge", Vector3.new(0.022, 0.045, 1.18), CFrame.new(0, -0.055, -0.70), "Accent", pal)
+	addPart(L.micro, "GuardPip", Vector3.new(0.085, 0.04, 0.04), CFrame.new(0, 0.01, -0.06), "Accent", pal)
+	return { muzzlePos = Vector3.new(0, 0.02, -1.52), charmPos = Vector3.new(0.075, 0, 0.30), leftGrip = Vector3.new(-0.34, -0.16, 0.20), rightGrip = Vector3.new(0, 0, 0.34) }
+end
+
+local function buildVitalElixir(L: LayerSet, pal: Palette, addPart: AddPartFn): WeaponSpecResult
+	-- Utility #15: Vital-Elixir (VNG-Safe Sci-Fi Holo-Sport Energy Flask)
+	addPart(L.primary, "FlaskGlass", Vector3.new(0.46, 0.34, 0.34), CFrame.new(0, 0.0, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Optic", pal, Enum.PartType.Cylinder)
+	addPart(L.primary, "BaseCup", Vector3.new(0.14, 0.38, 0.38), CFrame.new(0, -0.22, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Primary", pal, Enum.PartType.Cylinder)
+	addPart(L.primary, "NeckCollar", Vector3.new(0.12, 0.24, 0.24), CFrame.new(0, 0.25, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Secondary", pal, Enum.PartType.Cylinder)
+
+	addPart(L.sub, "ElixirCore", Vector3.new(0.36, 0.24, 0.24), CFrame.new(0, -0.02, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "AnimBolt", Vector3.new(0.11, 0.20, 0.20), CFrame.new(0, 0.36, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Metal", pal, Enum.PartType.Cylinder)
+	addPart(L.sub, "GripBand", Vector3.new(0.16, 0.39, 0.39), CFrame.new(0, -0.14, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Grip", pal, Enum.PartType.Cylinder)
+
+	for i = 0, 3 do
+		local ang = math.rad(i * 90 + 45)
+		addPart(L.joinery, `CageRib_{i}`, Vector3.new(0.042, 0.44, 0.042), CFrame.new(math.cos(ang) * 0.185, 0, -0.45 + math.sin(ang) * 0.185) * CFrame.Angles(0, -ang, 0), "Metal", pal)
+	end
+	addPart(L.joinery, "SealRing", Vector3.new(0.05, 0.28, 0.28), CFrame.new(0, 0.20, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Gunmetal", pal, Enum.PartType.Cylinder)
+
+	addPart(L.micro, "MeniscusRing", Vector3.new(0.036, 0.36, 0.36), CFrame.new(0, 0.10, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.micro, "CapPulse", Vector3.new(0.05, 0.14, 0.14), CFrame.new(0, 0.43, -0.45) * CFrame.Angles(0, 0, math.rad(90)), "Accent", pal, Enum.PartType.Cylinder)
+	addPart(L.micro, "DoseBar", Vector3.new(0.04, 0.24, 0.04), CFrame.new(0, 0.0, -0.26), "Accent", pal)
+	return { muzzlePos = Vector3.new(0, 0.16, -0.78), charmPos = Vector3.new(0.20, 0.04, -0.45), leftGrip = Vector3.new(-0.24, -0.16, -0.34), rightGrip = Vector3.new(0.14, -0.10, -0.45) }
+end
+
 WeaponModelSpecs.ExpansionBuilders = {
 	arc_bow = buildArcBow,
 	bolt_xbow = buildBoltXbow,
@@ -538,6 +629,7 @@ WeaponModelSpecs.ExpansionBuilders = {
 	chroma_marker = buildChromaMarker,
 	vortex_pulse = buildVortexPulse,
 	cryo_carbine = buildCryoCarbine,
+	scepter_nova = buildScepterNova,
 	twin_darts = buildTwinDarts,
 	ember_flare = buildEmberFlare,
 	stub_12 = buildStub12,
@@ -552,6 +644,7 @@ WeaponModelSpecs.ExpansionBuilders = {
 	holo_trowel = buildHoloTrowel,
 	lance_spear = buildLanceSpear,
 	quake_maul = buildQuakeMaul,
+	shard_edge = buildShardEdge,
 	prism_flash = buildPrismFlash,
 	cryo_ray = buildCryoRay,
 	holo_dome = buildHoloDome,
@@ -562,6 +655,7 @@ WeaponModelSpecs.ExpansionBuilders = {
 	phase_mine = buildPhaseMine,
 	recall_stone = buildRecallStone,
 	chaos_dice = buildChaosDice,
+	vital_elixir = buildVitalElixir,
 } :: { [string]: ExpansionBuilderFn }
 
 -- ============================================================================
@@ -656,6 +750,120 @@ function WeaponModelSpecs.BuildCharm(parent: Folder, anchorCf: CFrame, charmId: 
 		makeCharmPart(parent, "CrestDiamond", Vector3.new(0.034, 0.125, 0.095), dropCf * CFrame.Angles(math.rad(45), 0, 0), col, Enum.Material.Neon)
 		makeCharmPart(parent, "CrestFrame", Vector3.new(0.026, 0.145, 0.115), dropCf, Color3.fromRGB(250, 204, 21), Enum.Material.Metal)
 	end
+end
+
+-- ============================================================================
+-- STYLIZED HOLO-SPORT FIRST-PERSON ARTICULATED ARMS RIG (ANALYTICAL 2-BONE IK)
+-- ============================================================================
+
+local ARM_UPPER_LEN = 1.28
+local ARM_FORE_LEN = 1.26
+
+local function solveArmChain(shoulder: Vector3, wrist: Vector3, side: number): (Vector3, CFrame, CFrame, number, number)
+	local toWrist = wrist - shoulder
+	local rawDist = toWrist.Magnitude
+	local dir = if rawDist > 1e-4 then toWrist / rawDist else Vector3.new(0, 0, -1)
+	local maxReach = ARM_UPPER_LEN + ARM_FORE_LEN - 0.04
+	local clampedDist = math.clamp(rawDist, 0.25, maxReach)
+	local effectiveWrist = shoulder + dir * clampedDist
+
+	local cosA = math.clamp(
+		(ARM_UPPER_LEN * ARM_UPPER_LEN + clampedDist * clampedDist - ARM_FORE_LEN * ARM_FORE_LEN)
+			/ (2 * ARM_UPPER_LEN * clampedDist),
+		-1,
+		1
+	)
+	local sinA = math.sqrt(math.max(0, 1 - cosA * cosA))
+	local pole = Vector3.new(side * 0.82, -0.58, 0.14).Unit
+	local perp = pole - dir * pole:Dot(dir)
+	if perp.Magnitude < 1e-4 then
+		perp = Vector3.new(side, -1, 0).Unit
+	else
+		perp = perp.Unit
+	end
+
+	local elbow = shoulder + dir * (ARM_UPPER_LEN * cosA) + perp * (ARM_UPPER_LEN * sinA)
+	local upperMid = (shoulder + elbow) * 0.5
+	local foreMid = (elbow + effectiveWrist) * 0.5
+	local upperCf = CFrame.lookAt(upperMid, elbow)
+	local foreCf = CFrame.lookAt(foreMid, effectiveWrist)
+	return effectiveWrist, upperCf, foreCf, (elbow - shoulder).Magnitude, (effectiveWrist - elbow).Magnitude
+end
+
+local function setArmPartPose(arms: Folder, name: string, rootCf: CFrame, localCf: CFrame, size: Vector3?): ()
+	local inst = arms:FindFirstChild(name)
+	if inst ~= nil and inst:IsA("BasePart") then
+		if size ~= nil then
+			inst.Size = size
+		end
+		inst:SetAttribute("LocalOffset", localCf)
+		inst.CFrame = rootCf * localCf
+	end
+end
+
+function WeaponModelSpecs.PoseFirstPersonArms(
+	arms: Folder,
+	rootCf: CFrame,
+	leftGripLocal: Vector3,
+	rightGripLocal: Vector3
+): ()
+	local sides = {
+		{ prefix = "Left", side = -1, shoulder = Vector3.new(-0.88, -0.78, 1.44), grip = leftGripLocal },
+		{ prefix = "Right", side = 1, shoulder = Vector3.new(0.86, -0.78, 1.52), grip = rightGripLocal },
+	}
+	for _, cfg in sides do
+		local wristTarget = cfg.grip + Vector3.new(cfg.side * 0.04, -0.02, 0.15)
+		local wrist, upperCf, foreCf, upperLen, foreLen = solveArmChain(cfg.shoulder, wristTarget, cfg.side)
+		local handLook = cfg.grip
+		if (handLook - wrist).Magnitude < 0.02 then
+			handLook = wrist + Vector3.new(0, 0, -0.15)
+		end
+		local handCf = CFrame.lookAt(cfg.grip, cfg.grip + (handLook - wrist).Unit)
+		local cuffCf = foreCf * CFrame.new(0, 0, -(foreLen * 0.5 - 0.14))
+		local guardCf = foreCf * CFrame.new(cfg.side * 0.06, 0.08, -0.04)
+
+		setArmPartPose(arms, `{cfg.prefix}UpperArm`, rootCf, upperCf, Vector3.new(0.26, 0.26, upperLen + 0.08))
+		setArmPartPose(arms, `{cfg.prefix}Forearm`, rootCf, foreCf, Vector3.new(0.22, 0.22, foreLen + 0.06))
+		setArmPartPose(arms, `{cfg.prefix}Hand`, rootCf, handCf, Vector3.new(0.21, 0.19, 0.27))
+		setArmPartPose(arms, `{cfg.prefix}WristCuff`, rootCf, cuffCf, Vector3.new(0.245, 0.245, 0.072))
+		setArmPartPose(arms, `{cfg.prefix}ArmGuard`, rootCf, guardCf, Vector3.new(0.12, 0.065, math.max(0.30, foreLen * 0.54)))
+	end
+end
+
+function WeaponModelSpecs.BuildFirstPersonArms(
+	model: Model,
+	leftGripLocal: Vector3,
+	rightGripLocal: Vector3,
+	accentColor: Color3?
+): Folder
+	local existing = model:FindFirstChild("FirstPersonArms")
+	if existing ~= nil then
+		existing:Destroy()
+	end
+
+	local arms = Instance.new("Folder")
+	arms.Name = "FirstPersonArms"
+	arms.Parent = model
+
+	local accent = accentColor or Color3.fromRGB(0, 229, 255)
+	local sleeveCol = Color3.fromRGB(22, 27, 38)
+	local forearmCol = Color3.fromRGB(30, 37, 52)
+	local gloveCol = Color3.fromRGB(16, 20, 28)
+	local guardCol = Color3.fromRGB(109, 120, 140)
+
+	for _, prefix in { "Left", "Right" } do
+		makeCharmPart(arms, `{prefix}UpperArm`, Vector3.new(0.26, 0.26, 1.28), CFrame.new(), sleeveCol, Enum.Material.Fabric)
+		makeCharmPart(arms, `{prefix}Forearm`, Vector3.new(0.22, 0.22, 1.26), CFrame.new(), forearmCol, Enum.Material.SmoothPlastic)
+		makeCharmPart(arms, `{prefix}Hand`, Vector3.new(0.21, 0.19, 0.27), CFrame.new(), gloveCol, Enum.Material.Fabric)
+		local cuff = makeCharmPart(arms, `{prefix}WristCuff`, Vector3.new(0.245, 0.245, 0.072), CFrame.new(), accent, Enum.Material.Neon)
+		cuff:SetAttribute("ColorRole", "Accent")
+		makeCharmPart(arms, `{prefix}ArmGuard`, Vector3.new(0.12, 0.065, 0.68), CFrame.new(), guardCol, Enum.Material.Metal)
+	end
+
+	local root = model.PrimaryPart
+	local rootCf = if root ~= nil then root.CFrame else CFrame.new()
+	WeaponModelSpecs.PoseFirstPersonArms(arms, rootCf, leftGripLocal, rightGripLocal)
+	return arms
 end
 
 return table.freeze(WeaponModelSpecs)

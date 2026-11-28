@@ -13,6 +13,7 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local ReplicationService = require(script.Parent.ReplicationService)
 
 local ShopService = {}
 local LastActionAt: { [Player]: number } = {}
@@ -97,6 +98,8 @@ function ShopService.Start()
 			if profile.unlockedSkins[targetId] then
 				profile.equippedSkin = targetId
 				DataService.Sync(player)
+				local eq = CombatService.GetEquippedWeapon(player)
+				ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, nil)
 			end
 		elseif action == "UnlockWrap" then
 			local wrap = SkinsWrapsConfig.WrapsById[targetId]
@@ -108,11 +111,15 @@ function ShopService.Start()
 				profile.unlockedWraps[targetId] = true
 				profile.equippedWrap = targetId
 				DataService.Sync(player)
+				local eq = CombatService.GetEquippedWeapon(player)
+				ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, nil)
 			end
 		elseif action == "EquipWrap" then
 			if profile.unlockedWraps[targetId] then
 				profile.equippedWrap = targetId
 				DataService.Sync(player)
+				local eq = CombatService.GetEquippedWeapon(player)
+				ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, nil)
 			end
 		elseif action == "UnlockCharm" then
 			local charm = SkinsWrapsConfig.CharmsById[targetId]
@@ -124,11 +131,15 @@ function ShopService.Start()
 				profile.unlockedCharms[targetId] = true
 				profile.equippedCharm = targetId
 				DataService.Sync(player)
+				local eq = CombatService.GetEquippedWeapon(player)
+				ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, nil)
 			end
 		elseif action == "EquipCharm" then
 			if profile.unlockedCharms[targetId] then
 				profile.equippedCharm = targetId
 				DataService.Sync(player)
+				local eq = CombatService.GetEquippedWeapon(player)
+				ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, nil)
 			end
 		elseif action == "UnlockFinisher" then
 			local fin = SkinsWrapsConfig.FinishersById[targetId]
@@ -440,6 +451,12 @@ function ShopService.Start()
 			pos = root.Position,
 			style = emo.style,
 			playerName = player.Name,
+			color = { 0, 229, 255 },
+		})
+		ReplicationService.BroadcastAction(player, {
+			kind = "Emote3D",
+			pos = root.Position,
+			style = emo.style,
 			color = { 0, 229, 255 },
 		})
 	end)

@@ -1,19 +1,20 @@
 # RISEVALS
 
-Competitive first-person Holo-Sport arena duel game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 52 custom multi-material 3D weapon models, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
+Competitive first-person Holo-Sport arena duel game built for Roblox in pure `--!strict` Luau with Rojo, Lune headless tests, 55 custom multi-material 3D weapon models, first-person articulated arms and 12-state procedural animation, full online 3rd-person replication, Party/Rematch/Spectate social systems, cross-server Global Leaderboards, 11 Seasonal Event lighting themes, 10 Arcade/LTM modes, Robux monetization, Private Server Pro controls, and an interactive Lobby Aim-Trainer.
 
-![RISEVALS Arsenal Part 1 — 28 Primaries & Secondaries](assets/previews/weapons_lineup_part1.png)
+![RISEVALS Arsenal Part 1 — 29 Primaries & Secondaries](assets/previews/weapons_lineup_part1.png)
 
-![RISEVALS Arsenal Part 2 — 24 Melees & Utilities](assets/previews/weapons_lineup_part2.png)
+![RISEVALS Arsenal Part 2 — 26 Melees & Utilities](assets/previews/weapons_lineup_part2.png)
 
-![RISEVALS Flagship Detail Sheet](assets/previews/weapons_flagship_sheet.png)
+![RISEVALS Flagship Detail Sheet — Nova-Scepter, Shard-Edge, Vital-Elixir & Rail-X50](assets/previews/weapons_flagship_sheet.png)
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [52-Weapon Arsenal](#52-weapon-arsenal)
+- [55-Weapon Arsenal](#55-weapon-arsenal)
 - [18 Competitive Maps & Spleef LTM](#18-competitive-maps--spleef-ltm)
-- [Ranked, Arcade & Limited-Time Modes](#ranked-arcade--limited-time-modes)
+- [First-Person Animation, 3rd-Person Replication & Physics](#first-person-animation-3rd-person-replication--physics)
+- [Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes](#ranked-party-global-leaderboards-11-event-themes--10-arcade-modes)
 - [Aim-Trainer, Private Server Pro & Gunfeel](#aim-trainer-private-server-pro--gunfeel)
 - [Cosmetics, Season Pass & Robux Monetization](#cosmetics-season-pass--robux-monetization)
 - [Compliance & Fair Play](#compliance--fair-play)
@@ -30,15 +31,15 @@ Competitive first-person Holo-Sport arena duel game built for Roblox in pure `--
 
 ## Overview
 
-RISEVALS delivers a full competitive arena FPS loop across Standard Duels (1v1 Bot, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, Arcade modes (TDM & FFA at 100 HP), Limited-Time Modes (Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Keys), a Lobby Aim-Trainer with free 52-weapon trial, Private Server Pro host controls, and transparent Robux monetization (VIP, Season Pass Premium, Social Gifting, and server boosts).
+RISEVALS implements a complete competitive arena FPS experience across Standard Duels (1v1 Bot, 1v1 through 5v5, First-to-5 rounds, 150 HP), a 20-tier Ranked Competitive ladder with Map and Weapon Bans, 10 Arcade & Limited-Time Modes (TDM, FFA, Gun Game, Mirror Matchup, Spleef, Shield Surge, Double Trouble, Big Head Arena, Budget Duels, RNG Chaos), 11 dynamic Seasonal Event visual/lighting themes, 5-player Online Parties with Instant Rematch and anti-ghosting Spectate, cross-server Top 50 Global Leaderboards, a Lobby Aim-Trainer with free 55-weapon trial, Private Server Pro host controls, and transparent Robux monetization.
 
-The codebase spans 36 `--!strict` Luau modules under `src/` with zero legacy `wait()`/`spawn()`/`delay()` calls, 52 procedural + Blender `.glb` weapons (`< 4,000` triangles each), 19 symmetrical 4-layer arenas (18 competitive maps + dedicated Spleef Grid), and a server-authoritative combat model with 250 ms clamped lag rewind.
+The codebase spans 47 `--!strict` Luau modules (`27,960` lines) with zero `luau-lsp` errors, zero `selene` warnings, zero legacy `wait()`/`spawn()`/`delay()` calls, 55 procedural + Blender `.glb` weapons (`< 4,000` triangles each), 19 symmetrical 4-layer arenas, and a server-authoritative combat model with 250 ms clamped lag rewind.
 
-## 52-Weapon Arsenal
+## 55-Weapon Arsenal
 
-All 52 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, and contracts (4-slot loadout: 16 Primary, 12 Secondary, 10 Melee, 14 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`.
+All 55 playable weapons unlock exclusively with free Keys earned through gameplay, tasks, and contracts (4-slot loadout: 17 Primary, 12 Secondary, 11 Melee, 15 Utility), and every weapon can be tested for free inside the Lobby Shooting Range `TrainingZone`.
 
-### Primary (16)
+### Primary (17)
 
 | ID | Name (EN / VI) | Mode / Ability | Keys |
 | :--- | :--- | :--- | :---: |
@@ -58,6 +59,7 @@ All 52 playable weapons unlock exclusively with free Keys earned through gamepla
 | `chroma_marker` | Chroma-Marker / Súng Sơn Chroma | Zero-Spread Chroma-Gel Carbine (HUD splatter) | 105 |
 | `vortex_pulse` | Vortex-Pulse / Xung Hấp Dẫn | 5-Bolt Scattergun + Deployable Gravity Vortex | 135 |
 | `cryo_carbine` | Cryo-Carbine / Súng Băng Cryo | 2-Round Cryo Burst (stacking slow -> 3.0s Holo-Freeze) | 125 |
+| `scepter_nova` | Nova-Scepter / Trượng Nova | Accelerating Energy Bolts (25 dmg, 30 mag, pierces Shield/Deflect) | 145 |
 
 ### Secondary (12)
 
@@ -76,7 +78,7 @@ All 52 playable weapons unlock exclusively with free Keys earned through gamepla
 | `phase_warper` | Phase-Warper / Cổng Không Gian | Pulse Sidearm + Linked Portal A/B Teleport | 130 |
 | `prism_cannon` | Prism-Cannon / Pháo Pha Lê | 150-Dmg One-Shot Crystal Pistol (no Auto-Shoot) | 140 |
 
-### Melee (10 — Mobile Auto-Shoot Disabled)
+### Melee (11 — Mobile Auto-Shoot Disabled)
 
 | ID | Name (EN / VI) | Mode / Ability | Keys |
 | :--- | :--- | :--- | :---: |
@@ -90,8 +92,9 @@ All 52 playable weapons unlock exclusively with free Keys earned through gamepla
 | `holo_trowel` | Holo-Trowel / Bay Xây Tường | Melee + Deployable 250 HP Holo-Cover Wall | 65 |
 | `lance_spear` | Lance-Spear / Thương Xung Kích | 18-Stud 3-Thrust Poke + Throwable Javelin | 75 |
 | `quake_maul` | Quake-Maul / Búa Địa Chấn | Heavy Hammer + Airborne 24-Stud Ground Slam | 110 |
+| `shard_edge` | Shard-Edge / Mảnh Pha Lê | 1 Front / 150 Rear Backstab KO (+10% speed, +1 Double Jump, Gun Game finale) | 145 |
 
-### Utility (14 — Mobile Auto-Shoot Disabled)
+### Utility (15 — Mobile Auto-Shoot Disabled)
 
 | ID | Name (EN / VI) | Mode / Ability | Keys |
 | :--- | :--- | :--- | :---: |
@@ -109,10 +112,11 @@ All 52 playable weapons unlock exclusively with free Keys earned through gamepla
 | `phase_mine` | Phase-Mine / Mìn Hư Không | 2x Cloaked Proximity Mines (150 dmg / self-jump) | 70 |
 | `recall_stone` | Recall-Orb / Ngọc Dịch Chuyển | Spatial Blink & Mid-Air Recall Teleport | 90 |
 | `chaos_dice` | Chaos-Dice / Xúc Xắc Biến Ảo | Free In-Match Roll for 1 of 4 Temporary 8s Buffs | 115 |
+| `vital_elixir` | Vital-Elixir / Tinh Chất Sinh Lực | Instant +50 HP + 3.5s Speed Surge (or 50 AoE photonic throw, 30s CD) | 145 |
 
 ## 18 Competitive Maps & Spleef LTM
 
-All 19 arenas sit on a verified non-overlapping workspace grid (`>= 340` stud center-to-center spacing, 0 AABB overlaps) alongside the upgraded Central Lobby (9 physical Duel Pads, Interactive Aim-Trainer Gallery, Private Server Pro Console, VIP Holo Archway, and 3 live Leaderboard Monoliths for Wins, Win Streak, and Ranked ELO).
+All 19 arenas sit on a verified non-overlapping workspace grid (`>= 340` stud center-to-center spacing, 0 AABB overlaps) alongside the upgraded Central Lobby (9 physical Duel Pads, Interactive Aim-Trainer Gallery, Private Server Pro Console, VIP Holo Archway, and 3 live cross-server Leaderboard Monoliths for Wins, Win Streak, and Ranked ELO).
 
 | Pool | ID | Name (EN / VI) | Style | Size (X x Z) | Interactive Features |
 | :--- | :--- | :--- | :--- | :---: | :--- |
@@ -136,42 +140,49 @@ All 19 arenas sit on a verified non-overlapping workspace grid (`>= 340` stud ce
 | Hard | `magma_onyx` | Magma Onyx / Đấu Trường Hắc Diện | Hardcore | 170 x 190 | Obsidian pillars, catwalks, `BounceLava` (10-70 dmg) |
 | LTM | `spleef_grid` | Spleef Grid / Sàn Gạch Spleef | LTM | 130 x 130 | 3-story `BreakableTile` grid over `HazardWater` |
 
-## Ranked, Arcade & Limited-Time Modes
+## First-Person Animation, 3rd-Person Replication & Physics
 
-- **Standard Duels:** `1v1_bot`, `1v1`, `2v2`, `3v3`, `4v4`, `5v5` (First-to-5 rounds, 150 HP, dynamic 5-map vote from the 18-map pool, 10s Loadout Pick).
-- **Ranked Competitive (`RankedService.luau`):** 20 rank tiers from **Bronze I** (`0 ELO`) through **Silver**, **Gold**, **Platinum**, **Diamond**, **Onyx**, **Nemesis** (`3,600+`), and **Archnemesis** (`4,000+` / Top 200). Includes 10 placement matches (capped at Diamond I), pre-match **1 Map Ban + 2 Weapon Bans per team**, 50% Aim Assist reduction, max 2 loadout swaps per duel, and a Daily ELO Shield below Platinum I (`1,800 ELO`).
-- **Arcade Modes (`ArcadeService.luau`):** Team Deathmatch (100 HP, first to 25 points / 8 min) and Free For All (100 HP, first to 20 points / 8 min).
-- **Limited-Time Modes & Events:** Gun Game (20-weapon progression ladder ending on `prism_cannon` -> `shade_dagger`), Mirror Matchup, Spleef (First-to-3 on `spleef_grid` with `bolt_xbow` + `pulse_orb`), Shield Surge (50% ability cooldowns), and Double Keys modifier.
+- **First-Person Articulated Arms & 12-State Animator (`WeaponModels.luau`, `ViewmodelAnimator.luau`):** Analytical 2-bone elbow IK Holo-Sport arms anchored to `LeftGrip`/`RightGrip` with canonical animatable sub-parts (`AnimMag`, `AnimBolt`, `AnimPump`, `AnimCylinder`, `AnimBarrelSpin`, `AnimString`). Drives smooth procedural states across `IdleBreath`, `RunBob`/`SprintTilt`, `SlideCant` (`-26°` roll), weapon-class `EquipDraw`, `FireKick` + moving bolt/pump/cylinder/barrels, multi-stage `Reload` (magazine drop/insert + bolt rack, segmented shotgun shells), `AdsBlend`, `MeleeCombo`, `BowCharge`, `ThrowWindup`, `InspectWeapon` (`G` key), and `JumpLandImpact`.
+- **Full Online 3rd-Person Replication & VFX (`ReplicationService.luau`, `ReplicationController.luau`, `VFXController.luau`):** Online players render every peer's live equipped 3D weapon + Skin + Wrap + Charm via `WeaponModels.BuildWorldModel` (plus stowed `aegis_shield` on torso back), synced enemy bullet tracers/muzzle flashes, surface impact sparks, `chroma_marker` splatters, Slide neon floor trails, Scythe Dash ribbons, Katana Deflect arcs, Grapple-Hook tether beams, Freeze Ray holo-ice, War Horn aura, all 8 bloodless 3D Finishers, all 8 procedural Victory Emotes, and client screen effects (dash speed lines, holo-dazzle fade, frost border, low-HP vignette).
+- **Competitive Movement & Aim Physics (`MovementController.luau`, `WeaponController.luau`, `CombatMath.luau`):** `0.12s` Coyote Time, `0.12s` Jump Input Buffering, momentum-preserving Air-Strafe, true Ramp-Slope Projection Super-Jump, impulse-preserving Blast Jumping (Pulse-Orb, Nova-RPG, Pulse-Satchel), passive Double-Jump on mobility weapons (`pulse_gauntlets`, `grapple_hook`, `arc_bow`, `twin_darts`, `shard_edge`), ADS/Scope sensitivity scaling, dynamic crosshair bloom, and quick-swap cancel timing.
+
+## Ranked, Party, Global Leaderboards, 11 Event Themes & 10 Arcade Modes
+
+- **Standard & Ranked Duels (`MatchService.luau`, `RankedService.luau`):** `1v1_bot` through `5v5` First-to-5 duels (150 HP, dynamic 5-map vote, 10s Loadout Pick) plus 20-tier Ranked Competitive (`Bronze I` `0 ELO` through `Archnemesis` `4,000+` / Top 200) with 1 Map Ban + 2 Weapon Bans per team, 50% Aim Assist reduction, max 2 loadout swaps, and Daily ELO Shield below Platinum I.
+- **Online Party, Instant Rematch & Live Spectate (`PartyService.luau`, `SpectateController.luau`, `src/client/UI/PartySpectateUI.luau`):** Invite/manage up to 5-player squads that queue together onto the same team, one-click Instant Rematch Vote after duels, and anti-ghosting teammate-only Spectate during active rounds plus Lobby Arena Spectate.
+- **Cross-Server Global Leaderboards (`GlobalLeaderboardService.luau`):** Live Global Top 50 Wins, Win Streaks, and Ranked ELO via `OrderedDataStore` + `MessagingService` (with graceful offline Studio fallback) rendered onto the 3 Lobby Monoliths, plus server-wide alerts on 25+ Win Streaks.
+- **11 Seasonal Event Themes (`EventDirectorService.luau`, `SeasonalThemesConfig.luau`):** Live `Lighting`, `Atmosphere`, `ColorCorrection`, `Bloom`, and ambient mood palettes across `spooky_2024`, `festive_2024`, `april_fools`, `birthday_1st`, `spooky_2025`, `festive_2025`, `valentine_2026`, `lucky_2026`, `summer_2026`, `birthday_2nd`, and `spooky_2026` (selectable via Event rotation or Private Server Pro Host).
+- **10 Arcade & LTM Modes (`ArcadeService.luau`):** `TDM` (100 HP / 25 pts), `FFA` (100 HP / 20 pts), `Gun Game` (20-weapon ladder ending `prism_cannon` -> `shard_edge`), `Mirror Matchup`, `Spleef` (`spleef_grid`), `Shield Surge` (0.5x ability CD), `Double Trouble` (2.0x damage), `Big Head Arena` (2.2x head scale), `Budget Duels` (`<= 25K` weapons), and `RNG Chaos` (draws from all 55 weapons).
 
 ## Aim-Trainer, Private Server Pro & Gunfeel
 
-- **Interactive Lobby Aim-Trainer & Free 52-Weapon Trial (`TrainingService.luau`):** Step into the Shooting Range `TrainingZone` to equip and test all 52 weapons for free, or step onto the physical `Gridshot`, `Tracking`, or `Headshot` pads for 30-second drills tracking Score, Accuracy %, Avg Reaction ms, Combo Streak, live Lobby signboard readouts, and persistent Personal Bests (`aimTrainerPB`). Leaving `TrainingZone` or entering a match strictly restores the player's real unlocked loadout server-side.
-- **Private Server Pro Host Console (`PrivateServerService.luau`, `P` key / Lobby Console):** Authorized for Private Server owners, Studio test hosts, or VIP hosts inside private servers. Live server-clamped rules include `maxHp` (`50-300`), `gravity` (`35-196.2`), `speedMult` (`0.7-2.0`), `infiniteAmmo`, `instantCooldowns`, `bigHeadMode`, allowlisted `forcedMapId`, and allowlisted `forcedMode`.
-- **Gunfeel Polish, Damage Breakdown & 5 Loadout Presets:** Smooth differential camera recoil kick and spring recovery, directional `DamageTaken` indicator arc, 3D floating damage numbers (gold crit/headshot, cyan shield/deflect, white body), post-elimination `DamageBreakdown` card (attacker, weapon, body/head hits, total damage), and 5 Loadout Presets (3 Free + 2 VIP).
+- **Interactive Lobby Aim-Trainer & Free 55-Weapon Trial (`TrainingService.luau`):** Step into the Shooting Range `TrainingZone` to equip and test all 55 weapons for free, or run 30-second `Gridshot`, `Tracking`, or `Headshot` drills tracking Score, Accuracy %, Avg Reaction ms, Combo Streak, live Lobby signboard readouts, and persistent Personal Bests (`aimTrainerPB`). Leaving `TrainingZone` or entering a match strictly restores the player's real unlocked loadout server-side.
+- **Private Server Pro Host Console (`PrivateServerService.luau`, `P` key / Lobby Console):** Authorized for Private Server owners, Studio test hosts, or VIP hosts inside private servers. Live server-clamped rules include `maxHp` (`50-300`), `gravity` (`35-196.2`), `speedMult` (`0.7-2.0`), `infiniteAmmo`, `instantCooldowns`, `bigHeadMode`, allowlisted `forcedMapId`, allowlisted `forcedMode`, and seasonal theme selection.
+- **Gunfeel Polish, Damage Breakdown & 5 Loadout Presets:** Differential camera recoil kick and spring recovery, directional `DamageTaken` indicator arc, 3D floating damage numbers, post-elimination `DamageBreakdown` card, and 5 Loadout Presets (3 Free + 2 VIP).
 
 ## Cosmetics, Season Pass & Robux Monetization
 
 - **Cosmetics & Progression (`SkinsWrapsConfig.luau`, `EventsTasksConfig.luau`):** 24 Skins, 30 Universal Wraps, 12 physical 3D Weapon Charms on `CharmAnchor`, 8 Bloodless Holo-Sport Finishers, 8 Victory Emotes, 30-tier deterministic Season Pass, 7-Day Daily Login Bonus, 8 Beginner Tasks, 3 Daily Tasks, 3 Weekly Contracts, 5 Weapon Mastery milestones, and 6-tier Map Contracts.
-- **Pro HUD & Settings (`HUDController.luau`, `CrosshairCode.luau`):** 9-tab Armory/Store/Pass/Career modal, Ranked Ban overlay, Aim-Trainer HUD bar, Private Server Pro modal, interactive Crosshair Editor with shareable `RV1-...` code import/export, live Low-GFX toggle, Dark-Flash toggle, and Device Queue filter.
+- **Pro HUD & Settings (`HUDController.luau`, `CrosshairCode.luau`, `PartySpectateUI.luau`):** 9-tab Armory/Store/Pass/Career modal, Ranked Ban overlay, Party/Rematch/Spectate panel, Aim-Trainer HUD bar, Private Server Pro modal, interactive Crosshair Editor with shareable `RV1-...` code import/export, live Low-GFX toggle, Dark-Flash toggle, and Device Queue filter.
 - **Transparent Robux Catalog (`MonetizationConfig.luau`, `MonetizationService.luau`, `hasPaidRandomItems = false`):**
-  - **2 GamePasses:** `vip_pass` (`VIP Holo Pass`, `149 R$` — Gold VIP tag, +20% Coins/XP, Gold Lobby Aura, +2 Loadout Presets, Private Server Pro) and `season_pass_premium` (`Season Pass Premium`, `199 R$` — unlocks all 30 deterministic Premium Season Pass cosmetic tiers).
-  - **5 Developer Products:** `gift_vip` (`149 R$`), `gift_season_pass` (`199 R$`), `party_boost_2x` (`29 R$` — 30m 2x Coins/XP for entire server), `streak_shield` (`19 R$` — protects Lobby Win Streak once), and `starter_cosmetic_pack` (`49 R$` — fixed bundle: `aegis_gold` skin, `cobalt_weave` & `neon_circuit` wraps, `crown_streak` charm; 0 RNG).
-  - **Payment Durability:** Atomic idempotent `MarketplaceService.ProcessReceipt` backed by `RISEVALS_RECEIPTS_V1` cross-server deduplication, durable `DataService.SaveAsync` verification before returning `PurchaseGranted`, safe disconnect gift credits (`pendingGiftCredits`), `PolicyService` join checks, and graceful `productId == 0` guards until real Creator Hub IDs are configured.
+  - **2 GamePasses:** `vip_pass` (`VIP Holo Pass`, `149 R$`) and `season_pass_premium` (`Season Pass Premium`, `199 R$`).
+  - **5 Developer Products:** `gift_vip` (`149 R$`), `gift_season_pass` (`199 R$`), `party_boost_2x` (`29 R$`, 30m 2x Coins/XP server-wide), `streak_shield` (`19 R$`), and `starter_cosmetic_pack` (`49 R$` — fixed bundle: `aegis_gold`, `cobalt_weave`, `neon_circuit`, `crown_streak`; 0 RNG).
+  - **Payment Durability:** Atomic idempotent `MarketplaceService.ProcessReceipt` backed by `RISEVALS_RECEIPTS_V1` deduplication, durable `DataService.SaveAsync` verification before `PurchaseGranted`, safe disconnect gift credits (`pendingGiftCredits`), `PolicyService` join checks, and graceful `productId == 0` guards.
 
 ## Compliance & Fair Play
 
 RISEVALS is engineered to pass both Roblox Global and Roblox VNG (Vietnam) policy reviews:
 
-- **Zero Paid Random Items (`hasPaidRandomItems = false`):** No paid lootboxes, crates, capsules, or prize wheels. All shop items, bundles, and Season Pass tiers disclose exact deterministic contents before purchase.
-- **Zero Pay-to-Win Weapons:** All 52 weapons unlock exclusively via earned Keys.
+- **Zero Paid Random Items (`hasPaidRandomItems = false`):** No paid lootboxes, crates, capsules, or prize wheels. Every shop item, bundle, and Season Pass tier discloses fixed deterministic contents before purchase.
+- **Zero Pay-to-Win Weapons:** All 55 weapons unlock exclusively via earned Keys.
 - **Bloodless Holo-Sport Visuals (`bloodlessHoloSport = true`):** Eliminations resolve into clean holographic particle dissolves with zero blood or gore.
-- **PolicyService & Fair Input Controls:** `PolicyService:GetPolicyInfoForPlayerAsync` runs on player join, Mobile Auto-Shoot is strictly disabled on Snipers, Bows, Crossbows, Glass Cannon, and all Melee/Utility items, and PC / Mobile / Crossplay queues stay separated.
-- **100% VI/EN Localization Parity:** Complete Vietnamese and English UI parity verified in automated Lune tests.
+- **PolicyService & Fair Input Controls:** `PolicyService:GetPolicyInfoForPlayerAsync` runs on join, Mobile Auto-Shoot is strictly disabled on Snipers, Bows, Crossbows, Glass Cannon, and all Melee/Utility items, and PC / Mobile / Crossplay queues remain separated.
+- **100% VI/EN Localization Parity:** Complete Vietnamese and English dictionary parity verified in automated Lune tests.
 
 ## Architecture
 
-- **Pure `--!strict` Service/Controller Bootstrapper:** Single server entrypoint (`src/server/init.server.luau`) and client entrypoint (`src/client/init.client.luau`) statically `require` typed Service and Controller modules with deterministic two-phase `Init()` -> `Start()` lifecycles.
-- **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, economy, Private Server rules, and receipt grants server-side.
+- **Pure `--!strict` Service/Controller Bootstrapper:** Single server entrypoint (`src/server/init.server.luau`) and client entrypoint (`src/client/init.client.luau`) statically `require` typed Service and Controller modules with two-phase `Init()` -> `Start()` lifecycles.
+- **Server Authority & Security:** Every `RemoteEvent` handler types payloads as `unknown`, validates finite numbers/vectors (`NaN`/`Inf` guards), allowlists enum/ID strings, enforces per-player rate limits, and computes combat, Ranked ELO, economy, Private Server rules, and receipt grants server-side (`40/40` active remotes, `0` orphaned handlers).
 - **Data Persistence (`schemaVersion = 4`):** Session-locked DataStore (`src/server/DataService.luau`) with lock-conflict detection, stale-lock takeover, v1/v2/v3->v4 reconciliation, 60-second periodic autosaves, durable `SaveAsync`, and parallel `game:BindToClose` draining.
 
 ## Prerequisites
@@ -209,7 +220,7 @@ curl -fsSL https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts
 
 ### Open Directly in Roblox Studio
 
-Open `risevals.rbxlx` (`757 KB`) in Roblox Studio and press **Play** (or **Local Server** for multi-player duel, Ranked, gifting, and Private Server testing).
+Open `risevals.rbxlx` (`912 KB`) in Roblox Studio and press **Play** (or **Local Server** for multi-player duel, Party, Spectate, Ranked, gifting, and Private Server testing).
 
 ### Live Sync with Rojo
 
@@ -220,17 +231,20 @@ npm run serve
 
 Connect the Rojo `7.7.1` Studio plugin to `localhost:34872`.
 
-### Typecheck, Test & Build
+### Typecheck, Lint, Test & Build
 
 ```bash
-# Run strict Luau type analysis across all 36 modules
+# Run strict Luau type analysis across all 47 modules
 npm run typecheck
 
-# Run headless Lune test suite (52 weapons, 18+1 maps, monetization, Ranked, Aim-Trainer, VI/EN parity)
+# Run headless Lune test suite (55 weapons, 18+1 maps, 11 themes, 10 arcade modes, 12 anim states, VI/EN parity)
 npm test
 
 # Rebuild standalone risevals.rbxlx place file
 npm run build
+
+# Optional: run Selene Roblox linter (0 errors / 0 warnings)
+PATH="$HOME/.rokit/bin:$PATH" selene --config <(printf 'std = "roblox"\n') src/
 ```
 
 ### Rebuild 3D Weapon Assets (Optional, Blender)
@@ -239,11 +253,11 @@ npm run build
 blender --background --python scripts/build_weapons_blender.py
 ```
 
-Generates all 52 multi-material `.glb` models in `assets/weapons/` (`316-3,032` triangles each) and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
+Generates all 55 multi-material `.glb` models in `assets/weapons/` (`316-3,316` triangles each) and Cycles showcase sheets in `assets/previews/`. See [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) for Roblox Studio import steps.
 
 ## Publishing to Roblox
 
-See [`docs/PUBLISH_AND_ROBUX_GUIDE.md`](docs/PUBLISH_AND_ROBUX_GUIDE.md) for the complete Vietnamese + English walkthrough covering initial Studio publishing, creating the 2 GamePasses & 5 Developer Products, pasting real IDs into `src/shared/MonetizationConfig.luau`, answering the Content Maturity & Compliance Questionnaire for Roblox Global + VNG Vietnam, and setting up automated updates via Roblox Open Cloud:
+See [`docs/PUBLISH_AND_ROBUX_GUIDE.md`](docs/PUBLISH_AND_ROBUX_GUIDE.md) for the complete Vietnamese + English walkthrough covering initial Studio publishing, creating the 2 GamePasses & 5 Developer Products, pasting real IDs into `src/shared/MonetizationConfig.luau`, answering the Content Maturity & Compliance Questionnaire for Roblox Global + VNG Vietnam, and automating updates via Roblox Open Cloud:
 
 ```bash
 cp .env.example .env
@@ -270,11 +284,13 @@ cp .env.example .env
 
 ## Documentation
 
-- [`docs/PUBLISH_AND_ROBUX_GUIDE.md`](docs/PUBLISH_AND_ROBUX_GUIDE.md) — Bilingual VI + EN guide for Roblox Studio publishing, Robux GamePass/DevProduct IDs, Global + VNG Compliance Questionnaire, safe Studio purchase tests, and Open Cloud automation.
-- [`docs/rivals-bible/05_FULL_EXPANSION_SPEC.md`](docs/rivals-bible/05_FULL_EXPANSION_SPEC.md) — Complete specification covering all 52 weapons, 18 competitive maps + Spleef, Ranked ladder, Arcade/LTM modes, cosmetics, and 30-tier Season Pass.
+- [`docs/rivals-bible/06_100_SOURCES_PARITY_BENCHMARK.md`](docs/rivals-bible/06_100_SOURCES_PARITY_BENCHMARK.md) — 111-source public legal knowledge index and 20-dimension mechanical parity benchmark.
+- [`docs/LOOP_ENGINEERING_AUDIT.md`](docs/LOOP_ENGINEERING_AUDIT.md) — Loop Engineering static analysis, security, modularity, and quality audit (`99/100` post-Wave-4).
+- [`docs/PUBLISH_AND_ROBUX_GUIDE.md`](docs/PUBLISH_AND_ROBUX_GUIDE.md) — Bilingual VI + EN guide for Roblox Studio publishing, Robux IDs, Global + VNG Compliance Questionnaire, safe Studio purchase tests, and Open Cloud automation.
+- [`docs/rivals-bible/05_FULL_EXPANSION_SPEC.md`](docs/rivals-bible/05_FULL_EXPANSION_SPEC.md) — Complete specification covering weapons, 18 competitive maps + Spleef, Ranked ladder, Arcade/LTM modes, cosmetics, and 30-tier Season Pass.
 - [`docs/rivals-bible/00_MASTER_INDEX.md`](docs/rivals-bible/00_MASTER_INDEX.md) — Master research index and links to `wiki_data_full.json`.
 - [`docs/ROBLOX_TOOLING_AND_PLUGINS.md`](docs/ROBLOX_TOOLING_AND_PLUGINS.md) — Toolchain setup, strict Luau architecture, ProfileStore integration guide, and Roblox Studio plugin checklist.
-- [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) — Triangle budgets, pivot orientation (`-Z` forward / `+Y` up), and Roblox Studio `.glb` import instructions.
+- [`assets/IMPORT_GUIDE.md`](assets/IMPORT_GUIDE.md) — Triangle budgets, pivot orientation (`-Z` forward / `+Y` up), and Roblox Studio `.glb` import instructions for all 55 weapons.
 
 ## Project Structure
 
@@ -282,20 +298,22 @@ cp .env.example .env
 .
 ├── assets/
 │   ├── IMPORT_GUIDE.md
-│   ├── previews/                # Cycles showcase renders (part1, part2, lineup, flagship)
-│   └── weapons/                 # 52 multi-material .glb weapon models
+│   ├── previews/                # Cycles showcase renders (part1, part2, lineup, flagship, akv_pulse)
+│   └── weapons/                 # 55 multi-material .glb weapon models
 ├── docs/
+│   ├── LOOP_ENGINEERING_AUDIT.md
 │   ├── PUBLISH_AND_ROBUX_GUIDE.md
 │   ├── ROBLOX_TOOLING_AND_PLUGINS.md
-│   └── rivals-bible/            # Design specs, 05_FULL_EXPANSION_SPEC.md & wiki_data_full.json
+│   └── rivals-bible/            # Design specs, 111-source benchmark & wiki_data_full.json
 ├── scripts/
-│   ├── build_weapons_blender.py # Parametric Blender 52-weapon & preview generator
+│   ├── build_weapons_blender.py # Parametric Blender 55-weapon & preview generator
 │   └── publish_roblox.sh        # Roblox Open Cloud Places API publisher (--dry-run & live)
 ├── src/
-│   ├── client/                  # Client bootstrapper & 4 Controllers (HUD, Movement, Viewmodel, Weapon)
-│   ├── server/                  # Server bootstrapper & 11 Services (Arcade, Combat, Data, Match, Monetization, PrivateServer, Ranked, Rollback, Shop, Training, World)
+│   ├── client/                  # Bootstrapper, Controllers (HUD, Movement, Replication, Spectate, VFX, Viewmodel, ViewmodelAnimator, Weapon)
+│   │   └── UI/                  # Modular UI panels (PartySpectateUI)
+│   ├── server/                  # Bootstrapper & 15 Services (Arcade, Combat, Data, EventDirector, GlobalLeaderboard, Match, Monetization, Party, PrivateServer, Ranked, Replication, Rollback, Shop, Training, World)
 │   │   └── Maps/                # Modular 4-layer map builders (ArchKit, MapsCore5, MapsEasy, MapsMedium, MapsHard)
-│   └── shared/                  # Configs (Weapon, Map, Ranked, Monetization, SkinsWraps, EventsTasks, Game), CombatMath, CrosshairCode, WeaponModels
+│   └── shared/                  # Configs (Weapon, Map, Ranked, Monetization, SeasonalThemes, SkinsWraps, EventsTasks, Game), CombatMath, CrosshairCode, PartyMath, WeaponModels/Specs
 ├── tests/
 │   └── run_tests.luau           # Headless Lune verification suite
 ├── default.project.json
@@ -312,7 +330,7 @@ cp .env.example .env
 
 1. Fork the repository and create a feature branch from `main`.
 2. Follow `--!strict` Luau typing, `task.*` scheduling, and server-authoritative `RemoteEvent` validation rules in [`docs/ROBLOX_TOOLING_AND_PLUGINS.md`](docs/ROBLOX_TOOLING_AND_PLUGINS.md).
-3. Run `npm run typecheck`, `npm test`, and `npm run build` before opening a pull request.
+3. Run `npm run typecheck`, `npm test`, `npm run build`, and `selene` before opening a pull request.
 
 ## License
 

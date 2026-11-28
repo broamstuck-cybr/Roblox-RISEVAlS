@@ -10,8 +10,10 @@ local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
 local MonetizationConfig = require(Shared:WaitForChild("MonetizationConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local SeasonalThemesConfig = require(Shared:WaitForChild("SeasonalThemesConfig"))
 
 local DataService = require(script.Parent.DataService)
+local EventDirectorService = require(script.Parent.EventDirectorService)
 
 local PrivateServerService = {}
 local ActiveRules: MonetizationConfig.PrivateServerRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
@@ -56,6 +58,10 @@ local function applyHeadScaleToCharacter(char: Model, bigHead: boolean)
 			head.Size = if bigHead then (orig * 1.9) else orig
 		end
 	end
+end
+
+function PrivateServerService.ApplyHeadScale(char: Model, bigHead: boolean)
+	applyHeadScaleToCharacter(char, bigHead)
 end
 
 function PrivateServerService.ApplyToCharacter(char: Model)
@@ -113,6 +119,7 @@ function PrivateServerService.Start()
 		local payload = rawPayload :: { [string]: unknown }
 		if payload.reset == true then
 			ActiveRules = table.clone(MonetizationConfig.DefaultPrivateServerRules)
+			EventDirectorService.SetTheme(nil)
 			broadcastRules()
 			return
 		end
@@ -126,6 +133,7 @@ function PrivateServerService.Start()
 			bigHeadMode = if payload.bigHeadMode ~= nil then payload.bigHeadMode else ActiveRules.bigHeadMode,
 			forcedMapId = if payload.forcedMapId ~= nil then payload.forcedMapId else ActiveRules.forcedMapId,
 			forcedMode = if payload.forcedMode ~= nil then payload.forcedMode else ActiveRules.forcedMode,
+			seasonalThemeId = if payload.seasonalThemeId ~= nil then payload.seasonalThemeId else ActiveRules.seasonalThemeId,
 		}
 		local clamped = MonetizationConfig.ClampPrivateServerRules(merged)
 		if clamped.forcedMapId ~= nil and MapRegistry.ById[clamped.forcedMapId] == nil then
@@ -134,7 +142,14 @@ function PrivateServerService.Start()
 		if clamped.forcedMode ~= nil and EventsTasksConfig.GetEvent(clamped.forcedMode) == nil then
 			clamped.forcedMode = nil
 		end
+		if clamped.seasonalThemeId ~= nil and SeasonalThemesConfig.ById[clamped.seasonalThemeId] == nil then
+			clamped.seasonalThemeId = nil
+		end
+		local prevTheme = ActiveRules.seasonalThemeId
 		ActiveRules = clamped
+		if prevTheme ~= ActiveRules.seasonalThemeId then
+			EventDirectorService.SetTheme(ActiveRules.seasonalThemeId)
+		end
 		broadcastRules()
 	end)
 

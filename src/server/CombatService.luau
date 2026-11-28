@@ -15,6 +15,7 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local DataService = require(script.Parent.DataService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
+local ReplicationService = require(script.Parent.ReplicationService)
 local RollbackService = require(script.Parent.RollbackService)
 local TrainingService = require(script.Parent.TrainingService)
 
@@ -25,6 +26,7 @@ export type PlayerCombatState = {
 	trialLoadout: WeaponConfig.Loadout?,
 	bannedWeapons: { [string]: boolean },
 	cooldownMultiplier: number,
+	damageMultiplier: number,
 	ammo: { [string]: { mag: number, reserve: number } },
 	lastFireTime: number,
 	burstRemaining: number,
@@ -131,7 +133,8 @@ function CombatService.SetMatchModifiers(
 	forcedWeaponId: string?,
 	cooldownMultiplier: number?,
 	overrideLoadout: WeaponConfig.Loadout?,
-	bannedWeapons: { [string]: boolean }?
+	bannedWeapons: { [string]: boolean }?,
+	damageMultiplier: number?
 )
 	local st = States[player]
 	if st == nil then
@@ -141,6 +144,7 @@ function CombatService.SetMatchModifiers(
 	st.overrideLoadout = overrideLoadout
 	st.bannedWeapons = bannedWeapons or {}
 	st.cooldownMultiplier = cooldownMultiplier or 1.0
+	st.damageMultiplier = damageMultiplier or 1.0
 	if forcedWeaponId ~= nil then
 		local def = WeaponConfig.Get(forcedWeaponId)
 		if def ~= nil then
@@ -149,6 +153,8 @@ function CombatService.SetMatchModifiers(
 			st.reloadingUntil = 0
 		end
 	end
+	local eq = CombatService.GetEquippedWeapon(player)
+	ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, overrideLoadout)
 end
 
 function CombatService.SetTrainingTrialLoadout(player: Player, trialLoadout: WeaponConfig.Loadout?)
@@ -167,6 +173,8 @@ function CombatService.SetTrainingTrialLoadout(player: Player, trialLoadout: Wea
 			end
 		end
 	end
+	local eq = CombatService.GetEquippedWeapon(player)
+	ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, trialLoadout)
 end
 
 function CombatService.ResetDamageLog(player: Player)
@@ -196,6 +204,7 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 		trialLoadout = if existing ~= nil then existing.trialLoadout else nil,
 		bannedWeapons = if existing ~= nil then existing.bannedWeapons else {},
 		cooldownMultiplier = if existing ~= nil then existing.cooldownMultiplier else 1.0,
+		damageMultiplier = if existing ~= nil then existing.damageMultiplier else 1.0,
 		ammo = ammo,
 		lastFireTime = 0,
 		burstRemaining = 0,
@@ -213,6 +222,8 @@ function CombatService.ResetLoadoutAmmo(player: Player)
 		rateCount = 0,
 		rateWindowStart = os.clock(),
 	}
+	local eq = CombatService.GetEquippedWeapon(player)
+	ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, if existing ~= nil then (existing.overrideLoadout or existing.trialLoadout) else nil)
 end
 
 local function getActiveLoadout(player: Player, st: PlayerCombatState): WeaponConfig.Loadout
@@ -357,7 +368,9 @@ local function applyDamageToModel(
 		return
 	end
 
-	local finalDamage = damage
+	local attackerState = States[attacker]
+	local dmgMult = if attackerState ~= nil then attackerState.damageMultiplier else 1.0
+	local finalDamage = math.max(1, math.floor(damage * dmgMult + 0.5))
 	local victimPlayer = Players:GetPlayerFromCharacter(targetModel)
 	if victimPlayer ~= nil then
 		if victimPlayer == attacker then
@@ -506,6 +519,12 @@ local function applyDamageToModel(
 		local finisherId = if aProf ~= nil then aProf.equippedFinisher else "holo_shatter"
 		local accent = Color3.fromRGB(weapon.accentColor[1], weapon.accentColor[2], weapon.accentColor[3])
 		spawnHoloFinisher(hitPos, finisherId, accent)
+		ReplicationService.BroadcastAction(attacker, {
+			kind = "Finisher3D",
+			pos = hitPos,
+			finisherId = finisherId,
+			color = weapon.accentColor,
+		})
 
 		Remotes.Get("EliminationEffect"):FireAllClients({
 			attacker = attacker.Name,
@@ -586,7 +605,9 @@ local function applyAoEExplosion(
 				if targetPlayer == attacker and selfBoost > 0 then
 					local push = hrp.Position - detPos
 					local pushDir = if push.Magnitude > 0.1 then push.Unit else Vector3.new(0, 1, 0)
-					hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity + pushDir * selfBoost + Vector3.new(0, 26, 0)
+					local impulse = pushDir * selfBoost + Vector3.new(0, 26, 0)
+					hrp.AssemblyLinearVelocity = hrp.AssemblyLinearVelocity + impulse
+					Remotes.Get("BlastImpulse"):FireClient(attacker, impulse)
 				elseif targetPlayer ~= attacker then
 					local dmg = CombatMath.ComputeAoEDamage(stats, d)
 					if dmg > 0 then
@@ -905,6 +926,59 @@ local function handleFire(player: Player, rawPayload: unknown)
 		return
 	end
 
+	-- Scepter-Nova Accelerating Energy Orb (starts 42 studs/s -> accelerates to 125 studs/s past 25 studs!)
+	if weapon.fireMode == "Projectile" and weapon.ability == "AccelOrb" then
+		local orb = Instance.new("Part")
+		orb.Name = "ScepterNovaOrb"
+		orb.Shape = Enum.PartType.Ball
+		orb.Size = Vector3.new(1.3, 1.3, 1.3)
+		orb.CFrame = CFrame.new(origin + unitDir * 2.5)
+		orb.Anchored = true
+		orb.CanCollide = false
+		orb.CanQuery = false
+		orb.Material = Enum.Material.Neon
+		orb.Color = Color3.fromRGB(weapon.accentColor[1], weapon.accentColor[2], weapon.accentColor[3])
+		orb.Parent = Workspace
+		task.spawn(function()
+			local curPos = origin + unitDir * 2.5
+			local traveled = 0
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = exclude
+			while orb.Parent ~= nil and traveled < weapon.rangeStuds do
+				local stepDt = 0.03
+				local speed = if traveled >= 25 then 125 else 42
+				local stepDist = speed * stepDt
+				local hit = Workspace:Raycast(curPos, unitDir * stepDist, rp)
+				if hit ~= nil then
+					local detPos = hit.Position
+					orb:Destroy()
+					if hit.Instance:IsA("BasePart") and TrainingService.OnTargetHit(player, hit.Instance) then
+						Remotes.Get("HitFeedback"):FireClient(player, {
+							damage = weapon.damage,
+							headshot = true,
+							backstab = false,
+							eliminated = true,
+							pos = detPos,
+							weaponId = weapon.id,
+						})
+						return
+					end
+					applyAoEExplosion(player, detPos, weapon.damage, weapon.minDamage, math.max(10, weapon.splashRadius), 0, weapon, true)
+					return
+				end
+				curPos = curPos + unitDir * stepDist
+				traveled += stepDist
+				orb.CFrame = CFrame.new(curPos)
+				task.wait(stepDt)
+			end
+			if orb.Parent ~= nil then
+				orb:Destroy()
+			end
+		end)
+		return
+	end
+
 	-- Explosive / Splash / Flare / Vortex weapons
 	if
 		weapon.fireMode == "Rocket"
@@ -989,9 +1063,31 @@ local function handleFire(player: Player, rawPayload: unknown)
 					then CombatMath.ComputeChargeDamage(weapon.minDamage, weapon.damage, chargeRatio, isHead, weapon.headshotMultiplier)
 					else CombatMath.ComputeFalloffDamage(weapon, dist, isHead)
 				applyDamageToModel(player, targetModel, dmg, isHead, false, weapon, res.Position, rayDir)
+			elseif weapon.ability == "HoloSplatter" then
+				ReplicationService.BroadcastAction(player, {
+					kind = "PaintSplatter",
+					pos = res.Position,
+					normal = res.Normal,
+					color = weapon.accentColor,
+				})
+			else
+				ReplicationService.BroadcastAction(player, {
+					kind = "SurfaceImpact",
+					pos = res.Position,
+					normal = res.Normal,
+					materialName = hitPart.Material.Name,
+					color = weapon.accentColor,
+				})
 			end
 		end
 	end
+
+	ReplicationService.BroadcastAction(player, {
+		kind = "FireTracer",
+		startPos = origin,
+		endPos = lastEndPos,
+		color = weapon.accentColor,
+	})
 
 	if weapon.fireMode == "Beam" or weapon.fireMode == "Stream" or weapon.ability == "OneShotBreak" then
 		Remotes.Get("CombatVfx"):FireAllClients({
@@ -1080,8 +1176,10 @@ local function handleMelee(player: Player, rawPayload: unknown)
 		if meleeDef.ability == "Deflect" then
 			st.deflectUntil = now + meleeDef.abilityDuration
 			Remotes.Get("CombatVfx"):FireAllClients({ kind = "Deflect", pos = root.Position, color = meleeDef.accentColor })
+			ReplicationService.BroadcastAction(player, { kind = "DeflectArc", pos = root.Position, dir = dir, color = meleeDef.accentColor })
 		elseif meleeDef.ability == "Dash" then
 			DataService.AddTaskProgress(player, "Dashes", 1)
+			ReplicationService.BroadcastAction(player, { kind = "ScytheDash", pos = root.Position, dir = dir, color = meleeDef.accentColor })
 		elseif meleeDef.ability == "FrontShield" then
 			st.shieldRaised = true
 		elseif meleeDef.ability == "Backstab" then
@@ -1179,13 +1277,26 @@ local function handleMelee(player: Player, rawPayload: unknown)
 		if model ~= nil and model:FindFirstChildOfClass("Humanoid") ~= nil then
 			local isHead = res.Instance.Name == "Head"
 			local dmg = CombatMath.ComputeFalloffDamage(meleeDef, res.Distance, isHead)
+			local isBackstab = false
+			if meleeDef.backstabMultiplier > 1.0 then
+				local vRoot = model:FindFirstChild("HumanoidRootPart")
+				if vRoot ~= nil and vRoot:IsA("BasePart") then
+					dmg, isBackstab = CombatMath.ComputeBackstabDamage(
+						meleeDef,
+						dmg,
+						toVec3(dir),
+						toVec3(vRoot.CFrame.LookVector),
+						GameConfig.backstabDotThreshold
+					)
+				end
+			end
 			if meleeDef.knockback > 0 then
 				local vRoot = model:FindFirstChild("HumanoidRootPart")
 				if vRoot ~= nil and vRoot:IsA("BasePart") and not vRoot.Anchored then
 					vRoot.AssemblyLinearVelocity = vRoot.AssemblyLinearVelocity + dir * meleeDef.knockback + Vector3.new(0, 18, 0)
 				end
 			end
-			applyDamageToModel(player, model, dmg, isHead, false, meleeDef, res.Position, dir)
+			applyDamageToModel(player, model, dmg, isHead, isBackstab, meleeDef, res.Position, dir)
 		end
 	end
 end
@@ -1267,6 +1378,7 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		end
 		st.abilityReadyAt[utilDef.id] = now + utilDef.abilityCooldown * getEffectiveCooldownMult(st)
 		Remotes.Get("CombatVfx"):FireAllClients({ kind = "Grapple", startPos = head.Position, endPos = res.Position, color = utilDef.accentColor })
+		ReplicationService.BroadcastAction(player, { kind = "GrappleBeam", startPos = head.Position, endPos = res.Position, color = utilDef.accentColor })
 
 		local targetModel = res.Instance:FindFirstAncestorOfClass("Model")
 		local targetHum = if targetModel ~= nil then targetModel:FindFirstChildOfClass("Humanoid") else nil
@@ -1332,6 +1444,7 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 				if vp ~= nil then
 					Remotes.Get("StatusEffect"):FireClient(vp, { kind = "Freeze", duration = dur, amount = 1 })
 				end
+				ReplicationService.BroadcastAction(player, { kind = "FreezeIce", pos = vRoot.Position, duration = dur, color = utilDef.accentColor })
 			end
 		end
 		return
@@ -1360,10 +1473,36 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 		hum.Health = math.min(hum.MaxHealth, hum.Health + healAmt)
 		Remotes.Get("StatusEffect"):FireClient(player, { kind = "Healed", duration = 1.2, amount = healAmt })
 		return
+	elseif utilDef.ability == "ElixirSurge" then
+		-- Vital-Elixir: Q/RMB self-use = +50 HP + 3.5s +15% Speed Surge (+25 HP ally splash); LMB throw = 50 drain dmg splash
+		local splashRad = math.max(10, utilDef.splashRadius)
+		if payload.selfUse == true then
+			local healSelf = math.max(50, utilDef.quickHeal)
+			hum.Health = math.min(hum.MaxHealth, hum.Health + healSelf)
+			Remotes.Get("StatusEffect"):FireClient(player, { kind = "Healed", duration = 1.4, amount = healSelf })
+			Remotes.Get("StatusEffect"):FireClient(player, {
+				kind = "SpeedBuff",
+				duration = math.max(3.5, utilDef.abilityDuration),
+				amount = if utilDef.speedBoostPct > 0 then utilDef.speedBoostPct / 100 else 0.15,
+			})
+			ReplicationService.BroadcastAction(player, { kind = "ElixirSurge", pos = root.Position, color = utilDef.accentColor })
+			for _, tp in Players:GetPlayers() do
+				if tp ~= player and tp.Character ~= nil and (CanDamagePlayersCallback == nil or not CanDamagePlayersCallback(player, tp)) then
+					local tHrp = tp.Character:FindFirstChild("HumanoidRootPart")
+					local tHum = tp.Character:FindFirstChildOfClass("Humanoid")
+					if tHrp ~= nil and tHrp:IsA("BasePart") and tHum ~= nil and tHum.Health > 0 and (tHrp.Position - root.Position).Magnitude <= splashRad then
+						tHum.Health = math.min(tHum.MaxHealth, tHum.Health + math.max(25, utilDef.longHeal))
+						Remotes.Get("StatusEffect"):FireClient(tp, { kind = "Healed", duration = 1.2, amount = 25 })
+					end
+				end
+			end
+			return
+		end
 	elseif utilDef.ability == "SpeedHorn" then
 		local boost = if utilDef.speedBoostPct > 0 then utilDef.speedBoostPct / 100 else 0.25
 		Remotes.Get("StatusEffect"):FireClient(player, { kind = "SpeedBuff", duration = math.max(6, utilDef.abilityDuration), amount = boost })
 		Remotes.Get("CombatVfx"):FireAllClients({ kind = "Deflect", pos = root.Position, color = utilDef.accentColor })
+		ReplicationService.BroadcastAction(player, { kind = "WarHorn", pos = root.Position, color = { 255, 196, 36 } })
 		return
 	elseif utilDef.ability == "ChaosBuff" then
 		-- Deterministic fair cycling sport buff (Speed / Heal / Cooldown)
@@ -1526,6 +1665,29 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 			return
 		end
 
+		if utilDef.ability == "ElixirSurge" then
+			local rad = math.max(10, utilDef.splashRadius)
+			ReplicationService.BroadcastAction(player, { kind = "ElixirSurge", pos = detPos, color = utilDef.accentColor })
+			for _, tp in Players:GetPlayers() do
+				local tc = tp.Character
+				local tHrp = if tc ~= nil then tc:FindFirstChild("HumanoidRootPart") else nil
+				local tHum = if tc ~= nil then tc:FindFirstChildOfClass("Humanoid") else nil
+				if tc ~= nil and tHrp ~= nil and tHrp:IsA("BasePart") and tHum ~= nil and tHum.Health > 0 and (tHrp.Position - detPos).Magnitude <= rad then
+					if tp == player then
+						tHum.Health = math.min(tHum.MaxHealth, tHum.Health + math.max(50, utilDef.quickHeal))
+						Remotes.Get("StatusEffect"):FireClient(player, { kind = "Healed", duration = 1.4, amount = 50 })
+						Remotes.Get("StatusEffect"):FireClient(player, { kind = "SpeedBuff", duration = 3.5, amount = 0.15 })
+					elseif CanDamagePlayersCallback ~= nil and CanDamagePlayersCallback(player, tp) then
+						applyDamageToModel(player, tc, math.max(50, utilDef.damage), false, false, utilDef, tHrp.Position, nil)
+					else
+						tHum.Health = math.min(tHum.MaxHealth, tHum.Health + math.max(25, utilDef.longHeal))
+						Remotes.Get("StatusEffect"):FireClient(tp, { kind = "Healed", duration = 1.2, amount = 25 })
+					end
+				end
+			end
+			return
+		end
+
 		applyAoEExplosion(player, detPos, utilDef.damage, utilDef.minDamage, utilDef.dropoffEnd, GameConfig.pulseOrbSelfBoost, utilDef, true)
 	end)
 end
@@ -1549,6 +1711,8 @@ function CombatService.Start()
 			st.equippedSlot = slotName
 			st.reloadingUntil = 0
 			st.shieldRaised = false
+			local eq = CombatService.GetEquippedWeapon(player)
+			ReplicationService.SyncPlayerWeapon(player, if eq ~= nil then eq.id else nil, getActiveLoadout(player, st))
 		end
 	end)
 

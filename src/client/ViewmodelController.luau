@@ -14,6 +14,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 
+local ViewmodelAnimator = require(script.Parent.ViewmodelAnimator)
+
 local ViewmodelController = {}
 
 local LocalPlayer = Players.LocalPlayer
@@ -22,18 +24,14 @@ local CurrentWeaponId = "akv_pulse"
 local CurrentSkinId = "default_sport"
 local CurrentWrapId = "none"
 local CurrentCharmId = "none"
-local RecoilZ = 0
-local RecoilPitch = 0
 local CamRecoilEnabled = true
 local CamRecoilTarget = 0
 local CamRecoilCurrent = 0
-local SwayX = 0
-local SwayY = 0
-local BobTime = 0
-local EquipAnim = 1.0
-local ReloadTilt = 0
+local CamRollCurrent = 0
 local IsAds = false
-local SwingAnim = 0
+local IsSlidingNow = false
+local BowChargeRatio = 0
+local IsSpinningUp = false
 local Started = false
 
 function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: string?, charmId: string?)
@@ -56,9 +54,14 @@ function ViewmodelController.Equip(weaponId: string, skinId: string?, wrapId: st
 		return
 	end
 	local model = WeaponModels.Build(weaponId, CurrentSkinId, CurrentWrapId, CurrentCharmId)
+	local def = WeaponConfig.Get(weaponId)
+	local accent = if def ~= nil
+		then Color3.fromRGB(def.accentColor[1], def.accentColor[2], def.accentColor[3])
+		else Color3.fromRGB(0, 229, 255)
+	WeaponModels.AttachFirstPersonArms(model, accent)
 	model.Parent = cam
 	CurrentModel = model
-	EquipAnim = 0.0
+	ViewmodelAnimator.TriggerEquip(weaponId)
 	AudioFX.Play("Equip", nil, 0.75)
 end
 
@@ -77,16 +80,49 @@ function ViewmodelController.SetAds(active: boolean)
 	IsAds = active
 end
 
+function ViewmodelController.SetSliding(sliding: boolean)
+	IsSlidingNow = sliding
+end
+
+function ViewmodelController.SetBowCharge(ratio: number)
+	BowChargeRatio = math.clamp(ratio, 0, 1)
+end
+
+function ViewmodelController.SetSpinup(active: boolean)
+	IsSpinningUp = active
+end
+
+function ViewmodelController.SetThrowWindup(alpha: number)
+	ViewmodelAnimator.SetThrowWindup(alpha)
+end
+
+function ViewmodelController.TriggerInspect()
+	ViewmodelAnimator.TriggerInspect()
+	AudioFX.Play("Equip", nil, 0.55)
+end
+
+function ViewmodelController.NotifyJumpLand(impulse: number)
+	ViewmodelAnimator.TriggerJumpLand(impulse)
+end
+
 function ViewmodelController.SetCameraRecoilEnabled(enabled: boolean)
 	CamRecoilEnabled = enabled
 end
 
 function ViewmodelController.KickRecoil(amount: number)
-	RecoilZ = math.min(0.65, RecoilZ + amount * 0.14)
-	RecoilPitch = math.min(14, RecoilPitch + amount * 2.8)
+	ViewmodelAnimator.TriggerFire(CurrentWeaponId, amount)
 	if CamRecoilEnabled then
 		CamRecoilTarget = math.min(0.06, CamRecoilTarget + amount * 0.0085)
 	end
+end
+
+function ViewmodelController.PlayReloadAnim(duration: number)
+	ViewmodelAnimator.TriggerReload(duration)
+	AudioFX.Play("Reload")
+end
+
+function ViewmodelController.PlayMeleeSwing(variant: string?)
+	ViewmodelAnimator.TriggerMelee(variant or "Slash")
 end
 
 function ViewmodelController.SpawnDamageNumber(
@@ -142,18 +178,6 @@ function ViewmodelController.SpawnDamageNumber(
 	)
 	rise:Play()
 	Debris:AddItem(anchor, 0.62)
-end
-
-function ViewmodelController.PlayReloadAnim(duration: number)
-	ReloadTilt = 1.0
-	AudioFX.Play("Reload")
-	task.delay(duration, function()
-		ReloadTilt = 0.0
-	end)
-end
-
-function ViewmodelController.PlayMeleeSwing()
-	SwingAnim = 1.0
 end
 
 function ViewmodelController.PulseMuzzleLight(accentRgb: { number })
@@ -294,21 +318,6 @@ function ViewmodelController.Start()
 			AudioFX.PlayAtPosition("Explosion", ev.pos)
 		elseif kind == "TileBreak" and typeof(ev.pos) == "Vector3" then
 			AudioFX.PlayAtPosition("TileBreak", ev.pos)
-		elseif kind == "Emote" and typeof(ev.pos) == "Vector3" then
-			local ring = Instance.new("Part")
-			ring.Name = "VictoryEmoteAura"
-			ring.Shape = Enum.PartType.Cylinder
-			ring.Size = Vector3.new(0.35, 7.5, 7.5)
-			ring.CFrame = CFrame.new(ev.pos - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-			ring.Color = Color3.fromRGB(255, 196, 36)
-			ring.Material = Enum.Material.Neon
-			ring.Transparency = 0.22
-			ring.Anchored = true
-			ring.CanCollide = false
-			ring.CanQuery = false
-			ring.Parent = Workspace
-			Debris:AddItem(ring, 1.8)
-			AudioFX.PlayAtPosition("Emote", ev.pos)
 		end
 	end)
 
@@ -318,59 +327,50 @@ function ViewmodelController.Start()
 			return
 		end
 
+		local char = LocalPlayer.Character
+		local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+		local speed = if hrp ~= nil and hrp:IsA("BasePart")
+			then Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+			else 0
+		local grounded = hum ~= nil and hum.FloorMaterial ~= Enum.Material.Air
+
 		local delta = UserInputService:GetMouseDelta()
-		SwayX += (math.clamp(-delta.X * 0.004, -0.14, 0.14) - SwayX) * math.min(1, dt * 12)
-		SwayY += (math.clamp(delta.Y * 0.004, -0.10, 0.10) - SwayY) * math.min(1, dt * 12)
+		local anim = ViewmodelAnimator.Step({
+			dt = dt,
+			moveSpeed = speed,
+			isGrounded = grounded,
+			isSliding = IsSlidingNow,
+			isAds = IsAds,
+			mouseDeltaX = delta.X,
+			mouseDeltaY = delta.Y,
+			bowCharge = BowChargeRatio,
+			isSpinningUp = IsSpinningUp,
+			weaponId = CurrentWeaponId,
+		})
 
-		RecoilZ += (0 - RecoilZ) * math.min(1, dt * 16)
-		RecoilPitch += (0 - RecoilPitch) * math.min(1, dt * 14)
-
-		-- Smooth differential camera recoil kick & spring return without locking player aim
+		-- Smooth differential camera recoil kick + subtle tactical slide roll
 		local prevCamPitch = CamRecoilCurrent
 		CamRecoilTarget += (0 - CamRecoilTarget) * math.min(1, dt * 11)
 		CamRecoilCurrent += (CamRecoilTarget - CamRecoilCurrent) * math.min(1, dt * 24)
 		local deltaPitch = CamRecoilCurrent - prevCamPitch
-		if math.abs(deltaPitch) > 1e-5 then
-			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, 0)
+
+		local prevRoll = CamRollCurrent
+		CamRollCurrent += (anim.cameraRollRad - CamRollCurrent) * math.min(1, dt * 14)
+		local deltaRoll = CamRollCurrent - prevRoll
+
+		if math.abs(deltaPitch) > 1e-5 or math.abs(deltaRoll) > 1e-5 then
+			cam.CFrame = cam.CFrame * CFrame.Angles(deltaPitch, 0, deltaRoll)
 		end
 
-		EquipAnim = math.min(1, EquipAnim + dt * 6)
-		SwingAnim = math.max(0, SwingAnim - dt * 5)
-
-		local char = LocalPlayer.Character
-		local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
-		local speed = if hrp ~= nil and hrp:IsA("BasePart")
-			then Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
-			else 0
-		if speed > 2 then
-			BobTime += dt * (7.5 + speed * 0.18)
-		end
-		local bobScale = math.clamp(speed / 22, 0, 1) * (if IsAds then 0.18 else 1.0)
-		local bobX = math.cos(BobTime) * 0.045 * bobScale
-		local bobY = math.abs(math.sin(BobTime)) * 0.04 * bobScale
-
-		local def = WeaponConfig.Get(CurrentWeaponId)
-		local hideForScope = IsAds and def ~= nil and def.adsFov <= 40
-		local isShield = CurrentWeaponId == "aegis_shield"
-		local baseOffset = if hideForScope
-			then Vector3.new(0, -10, 0)
-			elseif isShield then Vector3.new(0.25, -0.45, -1.25)
-			elseif IsAds then Vector3.new(0.0, -0.34, -1.15)
-			else Vector3.new(0.82, -0.64, -1.45)
-
-		local equipDrop = (1 - EquipAnim) * -0.55
-		local reloadAngle = ReloadTilt * math.rad(-32)
-		local swingRot = math.sin(SwingAnim * math.pi) * math.rad(-55)
-
-		local targetCf = cam.CFrame
-			* CFrame.new(
-				baseOffset.X + SwayX + bobX,
-				baseOffset.Y + SwayY - bobY + equipDrop,
-				baseOffset.Z + RecoilZ
-			)
-			* CFrame.Angles(math.rad(RecoilPitch) + swingRot, 0, reloadAngle + SwayX * 1.4)
-
-		WeaponModels.SetCFrame(CurrentModel, targetCf)
+		local targetCf = cam.CFrame * anim.rootOffset
+		-- Analytical 2-bone elbow IK follows moving AnimMag / AnimPump / AnimString / AnimBolt!
+		local leftHandDelta: CFrame? = anim.subPartDeltas.AnimMag
+			or anim.subPartDeltas.AnimPump
+			or anim.subPartDeltas.AnimString
+			or anim.subPartDeltas.AnimBolt
+		WeaponModels.UpdateFirstPersonArms(CurrentModel, leftHandDelta, nil)
+		WeaponModels.SetCFrame(CurrentModel, targetCf, anim.subPartDeltas)
 	end)
 end
 

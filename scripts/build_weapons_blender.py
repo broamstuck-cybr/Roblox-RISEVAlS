@@ -1,4 +1,4 @@
-"""Build all 16 original AAA 4-layer Holo-Sport 3D weapon models for RISEVALS in Blender 5.3.
+"""Build all 55 original AAA 4-layer Holo-Sport 3D weapon models for RISEVALS in Blender 5.3.
 
 4-Layer Hard-Surface Decomposition per weapon:
   1. PrimaryFrame            (receivers, chassis, shafts, main bodies)
@@ -7,11 +7,12 @@
   4. SurfaceMicroDetails     (cooling vents, serrations, bolts, pins, sight posts, luminous trims)
 
 Outputs:
-  - assets/weapons/<weapon_id>.glb (16 glTF 2.0 files: Y-up, -Z forward in Roblox, scale=1,
+  - assets/weapons/<weapon_id>.glb (55 glTF 2.0 files: Y-up, -Z forward in Roblox, scale=1,
     triangulated, UV-unwrapped, < 4,000 tris each)
-  - assets/previews/akv_pulse_side.png, akv_pulse_34.png, weapons_lineup.png (4x4 grid),
-    weapons_flagship_sheet.png (2x2 hero close-up)
-  - .studio/ASSET_MANIFEST.json (schemaVersion 2 manifest)
+  - assets/previews/akv_pulse_side.png, akv_pulse_34.png, weapons_lineup.png (4x4 core),
+    weapons_lineup_part1.png (29 Primaries+Secondaries), weapons_lineup_part2.png (26 Melees+Utilities),
+    weapons_flagship_sheet.png (2x2 Wave-4 hero close-up)
+  - .studio/ASSET_MANIFEST.json (schemaVersion 4 manifest)
 """
 
 from __future__ import annotations
@@ -521,11 +522,17 @@ def build_akv_pulse():
         # L3 & L4: Mechanical Joinery + Micro Details (Charging Handle, Selector, Side Accents, Cooling Vents, Pins)
         add_box("EjectionPort", (0.082, 0.006, 0.024), (0.035, 0.027, 0.048), mat=pal["titanium"], bevel=0.001),
         add_cyl("ChargingHandle", 0.007, 0.030, (0.056, 0.038, 0.044), rot=(90.0, 0.0, 0.0), segs=8, mat=pal["titanium"]),
+        add_cyl("ChargingKnob", 0.011, 0.012, (0.056, 0.053, 0.044), rot=(90.0, 0.0, 0.0), segs=8, mat=pal["accent"]),
         add_box("SelectorLever", (0.068, 0.007, 0.014), (-0.035, 0.030, 0.022), rot=(0.0, -8.0, 0.0), mat=pal["gunmetal"], bevel=0.001),
+        add_box("RearSightBlock", (0.034, 0.034, 0.018), (0.118, 0.0, 0.082), mat=pal["gunmetal"], bevel=0.002),
+        add_box("HoloTurret", (0.014, 0.010, 0.016), (-0.012, 0.024, 0.130), mat=pal["titanium"], bevel=0.001),
+        add_box("HoloSunshadeTop", (0.020, 0.042, 0.008), (0.026, 0.0, 0.148), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("UnderRailConduit", (0.18, 0.020, 0.008), (0.255, 0.0, -0.014), mat=pal["accent"], bevel=0.001),
         add_box("SideAccentStrip", (0.24, 0.060, 0.010), (0.005, 0.0, 0.040), mat=pal["accent"], bevel=0.0015),
         add_box("GasTubeGlow", (0.16, 0.040, 0.009), (0.240, 0.0, 0.058), mat=pal["accent"], bevel=0.0015),
         add_box("MuzzlePortL", (0.016, 0.042, 0.010), (0.588, 0.0, 0.024), mat=pal["slate_dark"], bevel=0.001),
         add_box("MuzzlePortR", (0.016, 0.042, 0.010), (0.610, 0.0, 0.024), mat=pal["slate_dark"], bevel=0.001),
+        add_tube_ring("StockSlingLoop", 0.012, 0.008, 0.008, (-0.345, -0.022, -0.022), rot=(90.0, 0.0, 0.0), segs=10, mat=pal["titanium"]),
     ]
     parts.extend(add_picatinny_rail("AKRail", -0.095, 0.075, 0.092, 0.026, pal["titanium"], count=7))
     parts.extend(add_vent_row("HGVent", 0.175, 0.325, 0.028, 0.016, 4, (0.026, 0.006, 0.010), pal["slate_dark"]))
@@ -603,12 +610,20 @@ def build_breach_12():
         add_box("PistolGrip", (0.054, 0.042, 0.128), (-0.118, 0.0, -0.072), rot=(0.0, 18.0, 0.0), mat=pal["grip"], bevel=0.006),
         add_box("TriggerGuard", (0.088, 0.022, 0.010), (-0.048, 0.0, -0.054), mat=pal["gunmetal"], bevel=0.0015),
         add_box("Trigger", (0.010, 0.010, 0.030), (-0.058, 0.0, -0.032), rot=(0.0, -18.0, 0.0), mat=pal["accent"], bevel=0.001),
-        # L3 & L4: Ghost-Ring Sight + Side-Saddle 4-Shell Rack + Pump Ribs + Heatshield Vents
+        # L3 & L4: Ghost-Ring Sight + Micro Reflex + Side-Saddle 4-Shell Rack + Breaching Teeth + Heatshield Vents
         add_tube_ring("GhostRingRear", 0.016, 0.011, 0.018, (-0.085, 0.0, 0.104), segs=12, mat=pal["gunmetal"]),
+        add_box("ReflexHousing", (0.058, 0.038, 0.032), (0.035, 0.0, 0.108), mat=pal["slate"], bevel=0.003),
+        add_box("ReflexLens", (0.006, 0.026, 0.022), (0.058, 0.0, 0.110), mat=pal["optic"], bevel=0.0005),
         add_box("FrontSightBlade", (0.022, 0.012, 0.026), (0.565, 0.0, 0.076), mat=pal["accent"], bevel=0.0015),
+        add_box("BreachToothTop", (0.018, 0.046, 0.010), (0.612, 0.0, 0.058), mat=pal["titanium"], bevel=0.001),
+        add_box("BreachToothBot", (0.018, 0.046, 0.010), (0.612, 0.0, 0.014), mat=pal["titanium"], bevel=0.001),
+        add_box("LoadingGate", (0.11, 0.034, 0.008), (0.015, 0.0, -0.026), mat=pal["titanium"], bevel=0.001),
+        add_box("ReceiverConduit", (0.21, 0.070, 0.009), (-0.010, 0.0, 0.054), mat=pal["accent"], bevel=0.0015),
         add_box("ShellRack", (0.145, 0.012, 0.036), (-0.015, -0.038, 0.028), mat=pal["gunmetal"], bevel=0.002),
         add_box("EjectionPort", (0.080, 0.008, 0.028), (0.025, 0.032, 0.034), mat=pal["titanium"], bevel=0.001),
+        add_cyl("BoltHandleShot", 0.007, 0.024, (0.042, 0.042, 0.034), rot=(90.0, 0.0, 0.0), segs=8, mat=pal["titanium"]),
     ]
+    parts.extend(add_picatinny_rail("ShotgunRail", -0.065, 0.095, 0.088, 0.028, pal["titanium"], count=5))
     # 4 individual tactical energy shells clipped into the side saddle!
     for i in range(4):
         sx = -0.068 + i * 0.035
@@ -636,28 +651,39 @@ def build_rail_x50():
         add_box("RailYoke3", (0.028, 0.044, 0.072), (0.66, 0.0, 0.026), mat=pal["titanium"], bevel=0.003),
         add_tapered_box("RailMuzzle", (0.075, 0.046), (0.068, 0.038), 0.068, (0.785, 0.0, 0.026), mat=pal["gunmetal"], bevel=0.003),
         add_box("MuzzleGlow", (0.012, 0.048, 0.066), (0.816, 0.0, 0.026), mat=pal["accent"], bevel=0.0015),
-        # Precision Telescopic Optic (Tube, Sunshade Bell, Eyepiece, Dual Rings, Turrets, Lens)
+        # Precision Telescopic Optic (Tube, Sunshade Bell, Eyepiece, Dual Rings, Turrets, Throw Lever, Dual Lenses)
         add_cyl("ScopeTube", 0.020, 0.25, (0.03, 0.0, 0.126), mat=pal["slate"], segs=14),
         add_cyl("ScopeBell", 0.031, 0.078, (0.185, 0.0, 0.126), mat=pal["gunmetal"], segs=14, radius2=0.022),
         add_cyl("ScopeEyepiece", 0.024, 0.055, (-0.115, 0.0, 0.126), mat=pal["gunmetal"], segs=14, radius2=0.021),
         add_cyl("ScopeFrontLens", 0.027, 0.008, (0.224, 0.0, 0.126), mat=pal["optic"], segs=14),
+        add_cyl("ScopeRearLens", 0.020, 0.008, (-0.143, 0.0, 0.126), mat=pal["glass"], segs=12),
         add_cyl("ScopeTurretTop", 0.011, 0.022, (0.035, 0.0, 0.150), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["titanium"]),
+        add_tube_ring("ScopeTurretGlow", 0.012, 0.009, 0.006, (0.035, 0.0, 0.158), rot=(0.0, 0.0, 0.0), segs=10, mat=pal["accent"]),
         add_cyl("ScopeTurretSide", 0.010, 0.022, (0.035, 0.024, 0.126), rot=(90.0, 0.0, 0.0), segs=10, mat=pal["titanium"]),
+        add_box("ScopeThrowLever", (0.010, 0.008, 0.028), (-0.078, 0.016, 0.146), rot=(-28.0, 0.0, 0.0), mat=pal["accent"], bevel=0.001),
         add_box("ScopeMount1", (0.026, 0.038, 0.048), (-0.035, 0.0, 0.095), mat=pal["titanium"], bevel=0.002),
         add_box("ScopeMount2", (0.026, 0.038, 0.048), (0.095, 0.0, 0.095), mat=pal["titanium"], bevel=0.002),
-        # Heavy Box Magazine, Precision Stock, Cheek Rest, Grip, Stowed Bipod
+        # Heavy Box Magazine, Precision Stock, Cheek Rest, Grip, Stowed Bipod, Capacitor Conduits
         add_box("BoxMag", (0.098, 0.036, 0.105), (0.095, 0.0, -0.075), mat=pal["slate"], bevel=0.004),
         add_box("MagStripe", (0.076, 0.040, 0.012), (0.095, 0.0, -0.098), mat=pal["accent"], bevel=0.0015),
+        add_box("ChassisConduit", (0.32, 0.066, 0.010), (0.02, 0.0, 0.044), mat=pal["accent"], bevel=0.0015),
         add_box("StockFrame", (0.28, 0.044, 0.092), (-0.31, 0.0, -0.006), mat=pal["slate"], bevel=0.006),
         add_box("CheekRest", (0.145, 0.048, 0.024), (-0.29, 0.0, 0.052), mat=pal["ivory"], bevel=0.005),
+        add_cyl("CheekPost1", 0.006, 0.024, (-0.25, 0.0, 0.038), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["titanium"]),
+        add_cyl("CheekPost2", 0.006, 0.024, (-0.33, 0.0, 0.038), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["titanium"]),
         add_box("Buttpad", (0.032, 0.046, 0.124), (-0.455, 0.0, -0.008), mat=pal["grip"], bevel=0.005),
         add_box("PistolGrip", (0.048, 0.038, 0.132), (-0.125, 0.0, -0.072), rot=(0.0, 16.0, 0.0), mat=pal["grip"], bevel=0.006),
         add_box("TriggerGuard", (0.090, 0.020, 0.009), (-0.055, 0.0, -0.056), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("TriggerGuardFront", (0.011, 0.020, 0.034), (-0.012, 0.0, -0.040), mat=pal["gunmetal"], bevel=0.0015),
         add_box("Trigger", (0.009, 0.009, 0.030), (-0.068, 0.0, -0.034), rot=(0.0, -18.0, 0.0), mat=pal["accent"], bevel=0.001),
-        # Stowed Under-Rail Bipod Legs
+        # Stowed Under-Rail Bipod Legs + Pivot Block + Rubber Feet
+        add_box("BipodPivot", (0.042, 0.052, 0.024), (0.285, 0.0, -0.014), mat=pal["gunmetal"], bevel=0.002),
         add_cyl("BipodLegL", 0.008, 0.19, (0.37, -0.030, -0.018), rot=(0.0, 90.0, 0.0), segs=8, mat=pal["titanium"]),
         add_cyl("BipodLegR", 0.008, 0.19, (0.37, 0.030, -0.018), rot=(0.0, 90.0, 0.0), segs=8, mat=pal["titanium"]),
+        add_cyl("BipodFootL", 0.012, 0.020, (0.468, -0.030, -0.018), rot=(0.0, 90.0, 0.0), segs=8, mat=pal["grip"]),
+        add_cyl("BipodFootR", 0.012, 0.020, (0.468, 0.030, -0.018), rot=(0.0, 90.0, 0.0), segs=8, mat=pal["grip"]),
         add_box("BoltHandle", (0.014, 0.044, 0.014), (-0.060, 0.042, 0.034), mat=pal["titanium"], bevel=0.002),
+        add_sphere("BoltKnob", 0.011, (-0.060, 0.066, 0.034), segs=8, rings=6, mat=pal["accent"]),
     ]
     parts.extend(add_picatinny_rail("RailTopPic", -0.13, 0.18, 0.066, 0.026, pal["gunmetal"], count=8))
     parts.extend(add_vent_row("RailFin", 0.34, 0.61, 0.016, 0.026, 6, (0.010, 0.010, 0.044), pal["gunmetal"]))
@@ -762,10 +788,18 @@ def build_apex_revolver():
         add_box("GripUpper", (0.054, 0.038, 0.096), (-0.112, 0.0, -0.044), rot=(0.0, 22.0, 0.0), mat=pal["grip"], bevel=0.006),
         add_box("GripLower", (0.060, 0.040, 0.078), (-0.138, 0.0, -0.102), rot=(0.0, 30.0, 0.0), mat=pal["grip"], bevel=0.006),
         add_box("GripMedallion", (0.022, 0.043, 0.034), (-0.125, 0.0, -0.074), rot=(0.0, 26.0, 0.0), mat=pal["accent"], bevel=0.002),
-        # L3 & L4: Barrel Accent Rail, Fiber Optic Front Ramp, Rear Adjustable Sight
+        # L3 & L4: Barrel Accent Rail, Micro Reflex Optic, Compensator Ports, Cylinder Latch, Grip Cap
         add_box("BarrelAccent", (0.185, 0.038, 0.008), (0.175, 0.0, 0.040), mat=pal["accent"], bevel=0.001),
+        add_box("UnderlugConduit", (0.165, 0.020, 0.007), (0.165, 0.0, 0.004), mat=pal["accent"], bevel=0.001),
         add_box("FrontRampSight", (0.026, 0.010, 0.018), (0.268, 0.0, 0.082), rot=(0.0, -14.0, 0.0), mat=pal["accent"], bevel=0.0015),
         add_box("RearNotchSight", (0.024, 0.024, 0.012), (-0.078, 0.0, 0.084), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("RevOpticBase", (0.056, 0.026, 0.010), (0.015, 0.0, 0.086), mat=pal["gunmetal"], bevel=0.0015),
+        add_box("RevOpticHood", (0.044, 0.032, 0.024), (0.015, 0.0, 0.102), mat=pal["slate"], bevel=0.002),
+        add_box("RevOpticLens", (0.005, 0.022, 0.016), (0.032, 0.0, 0.102), mat=pal["optic"], bevel=0.0005),
+        add_box("CylinderLatch", (0.024, 0.008, 0.016), (-0.068, -0.024, 0.034), mat=pal["titanium"], bevel=0.001),
+        add_cyl("CraneHinge", 0.009, 0.042, (0.052, 0.0, -0.010), mat=pal["titanium"], segs=8),
+        add_box("GripBackstrap", (0.014, 0.036, 0.145), (-0.144, 0.0, -0.068), rot=(0.0, 26.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("GripButtCap", (0.064, 0.042, 0.014), (-0.156, 0.0, -0.140), rot=(0.0, 30.0, 0.0), mat=pal["gunmetal"], bevel=0.002),
     ]
     # 6 Cylinder Flutes + 6 Cartridge Rims at rear of cylinder!
     for i in range(6):
@@ -845,25 +879,30 @@ def build_aero_katana():
         add_swept_ribbon("BladeSpine", spine_sections, pal["slate"], bevel_edge=False),
         add_swept_ribbon("EnergyEdge", edge_sections, pal["accent"], bevel_edge=True),
         add_box("HabakiCollar", (0.036, 0.018, 0.038), (0.004, 0.0, 0.002), mat=pal["titanium"], bevel=0.002),
-        # Sculpted Geometric Tech-Tsuba Handguard
+        # Sculpted Geometric Tech-Tsuba Handguard + Twin Vent Wings
         add_box("TsubaCore", (0.018, 0.068, 0.098), (-0.024, 0.0, 0.000), mat=pal["ivory"], bevel=0.005),
         add_box("TsubaInnerRing", (0.022, 0.048, 0.072), (-0.024, 0.0, 0.000), mat=pal["slate"], bevel=0.003),
+        add_box("TsubaWingT", (0.026, 0.036, 0.014), (-0.016, 0.0, 0.046), rot=(0.0, -18.0, 0.0), mat=pal["titanium"], bevel=0.002),
+        add_box("TsubaWingB", (0.026, 0.036, 0.014), (-0.016, 0.0, -0.046), rot=(0.0, 18.0, 0.0), mat=pal["titanium"], bevel=0.002),
         add_box("TsubaGlowTop", (0.024, 0.026, 0.010), (-0.024, 0.0, 0.036), mat=pal["accent"], bevel=0.0015),
         add_box("TsubaGlowBot", (0.024, 0.026, 0.010), (-0.024, 0.0, -0.036), mat=pal["accent"], bevel=0.0015),
-        # Ergonomic Oval Hilt + Pommel Cap (Kashira) + Grip Diamonds + Mekugi Tang Pins
+        # Ergonomic Oval Hilt + Pommel Cap (Kashira) + Grip Diamonds + Menuki + Mekugi Tang Pins
         add_box("HiltCore", (0.255, 0.026, 0.036), (-0.160, 0.0, 0.000), mat=pal["grip"], bevel=0.006),
+        add_box("MenukiEmblem", (0.056, 0.034, 0.012), (-0.145, 0.0, 0.000), mat=pal["accent"], bevel=0.002),
         add_box("FuchiCollar", (0.024, 0.030, 0.040), (-0.046, 0.0, 0.000), mat=pal["titanium"], bevel=0.003),
         add_box("KashiraPommel", (0.030, 0.030, 0.040), (-0.295, 0.0, 0.000), mat=pal["titanium"], bevel=0.004),
         add_box("PommelAccent", (0.012, 0.032, 0.024), (-0.308, 0.0, 0.000), mat=pal["accent"], bevel=0.0015),
+        add_tube_ring("PommelRing", 0.016, 0.010, 0.010, (-0.324, 0.0, 0.000), rot=(90.0, 0.0, 0.0), segs=12, mat=pal["gunmetal"]),
     ]
     # Tsuka-ito diamond wrap ribs along hilt
     for i in range(7):
         wx = -0.074 - i * 0.032
         parts.append(add_box(f"HiltWrap_{i}", (0.014, 0.030, 0.040), (wx, 0.0, 0.000), rot=(0.0, 24.0, 0.0), mat=pal["slate"], bevel=0.002))
-    # Spine Tech Vent Notches
+    # Spine Tech Vent Notches + Glowing Conduit Nodes
     for i in range(4):
         vx = 0.08 + i * 0.065
         parts.append(add_box(f"FullerVent_{i}", (0.038, 0.014, 0.006), (vx, 0.0, 0.008 + 0.004 * i), mat=pal["titanium"], bevel=0.001))
+        parts.append(add_box(f"ConduitNode_{i}", (0.018, 0.015, 0.004), (vx + 0.025, 0.0, 0.010 + 0.0045 * i), mat=pal["accent"], bevel=0.0008))
     parts.extend(add_bolt_pair("MekugiPin", -0.082, 0.014, 0.000, 0.004, pal["accent"]))
     return finalize_and_export(parts, "aero_katana")
 
@@ -936,15 +975,22 @@ def build_vortex_scythe():
         # L2: Bolted Scythe Head Clamp + Hydraulic Strut + Continuous Swept Crescent Blade
         add_box("HeadMount", (0.105, 0.044, 0.072), (0.450, 0.0, 0.016), mat=pal["ivory"], bevel=0.006),
         add_box("HeadBackFin", (0.072, 0.026, 0.036), (0.495, 0.0, 0.046), rot=(0.0, -24.0, 0.0), mat=pal["slate"], bevel=0.003),
+        add_box("HeadFinGlow", (0.048, 0.030, 0.009), (0.498, 0.0, 0.056), rot=(0.0, -24.0, 0.0), mat=pal["accent"], bevel=0.001),
+        add_cyl("HeadCoreTurbine", 0.022, 0.052, (0.450, 0.0, 0.018), rot=(90.0, 0.0, 0.0), segs=12, mat=pal["accent"]),
         add_cyl("HydraulicBrace", 0.009, 0.180, (0.382, 0.0, -0.058), rot=(0.0, 134.0, 0.0), segs=10, mat=pal["titanium"]),
+        add_cyl("HydraulicSleeve", 0.015, 0.088, (0.360, 0.0, -0.036), rot=(0.0, 134.0, 0.0), segs=10, mat=pal["gunmetal"]),
         add_box("ShaftBraceCollar", (0.036, 0.040, 0.040), (0.320, 0.0, 0.000), mat=pal["gunmetal"], bevel=0.003),
+        add_cyl("ShaftConduitTop", 0.005, 0.36, (0.24, 0.0, 0.018), mat=pal["accent"], segs=8),
         build_crescent_mesh("CrescentSpine", blade_spine_pts, True, pal["slate"]),
         build_crescent_mesh("CrescentEnergyEdge", blade_spine_pts, False, pal["accent"]),
-        # L3 & L4: Glowing Energy Rings on Shaft + Head Bolts + Tech Trim
+        # L3 & L4: Glowing Energy Rings on Shaft + Head Bolts + Tech Vents
         add_tube_ring("ShaftGlow1", 0.022, 0.017, 0.012, (-0.175, 0.0, 0.0), segs=12, mat=pal["accent"]),
         add_tube_ring("ShaftGlow2", 0.022, 0.017, 0.012, (0.225, 0.0, 0.0), segs=12, mat=pal["accent"]),
+        add_tube_ring("GripBand1", 0.023, 0.019, 0.010, (-0.31, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        add_tube_ring("GripBand2", 0.023, 0.019, 0.010, (0.19, 0.0, 0.0), segs=12, mat=pal["titanium"]),
         add_box("HeadAccentStrip", (0.082, 0.048, 0.010), (0.450, 0.0, 0.022), mat=pal["accent"], bevel=0.0015),
     ]
+    parts.extend(add_vent_row("HeadVent", 0.420, 0.476, 0.023, 0.038, 3, (0.012, 0.005, 0.008), pal["slate_dark"]))
     parts.extend(add_bolt_pair("ScythePivotBolt", 0.455, 0.024, 0.010, 0.008, pal["titanium"]))
     parts.extend(add_bolt_pair("ScytheBraceBolt", 0.320, 0.022, 0.000, 0.005, pal["titanium"]))
     return finalize_and_export(parts, "vortex_scythe")
@@ -2033,6 +2079,125 @@ def build_chaos_dice():
 
 
 # ============================================================================
+# WAVE-4 FINAL 3 WIKI CONTRABAND / LTM WEAPONS (55/55 COMPLETE WIKI PARITY)
+# ============================================================================
+
+def build_scepter_nova():
+    """53. Nova-Scepter — Holo-Sport Arcane Energy Caster Staff-Carbine with Gyro Emitter."""
+    pal = create_palette((167, 139, 250))
+    parts: list[bpy.types.Object] = [
+        # L1: PrimaryFrame (Octagonal Carbon Staff Core + Ceramic Emitter Shroud + Counterbalance Pommel)
+        add_cyl("StaffShaft", 0.019, 0.78, (-0.03, 0.0, 0.020), mat=pal["slate"], segs=8),
+        add_box("EmitterShroud", (0.21, 0.068, 0.074), (0.26, 0.0, 0.022), mat=pal["ivory"], bevel=0.007),
+        add_box("ShroudCore", (0.19, 0.072, 0.030), (0.26, 0.0, 0.022), mat=pal["slate_dark"], bevel=0.002),
+        add_cyl("PommelCap", 0.028, 0.068, (-0.435, 0.0, 0.020), mat=pal["ivory"], segs=12, radius2=0.020),
+        add_sphere("PommelOrb", 0.020, (-0.475, 0.0, 0.020), segs=12, rings=8, mat=pal["accent"]),
+        # L2: StructuralSubAssemblies (Plasma Spindle, Faceted Nova Crystal Core, Gyro Rings, Ergonomic Grips)
+        add_cyl("EmitterSpindle", 0.014, 0.14, (0.40, 0.0, 0.022), mat=pal["titanium"], segs=10),
+        add_cyl("NovaCrystalF", 0.036, 0.058, (0.485, 0.0, 0.022), mat=pal["accent"], segs=6, radius2=0.004),
+        add_cyl("NovaCrystalR", 0.004, 0.058, (0.427, 0.0, 0.022), mat=pal["accent"], segs=6, radius2=0.036),
+        add_tube_ring("GyroRingInner", 0.068, 0.058, 0.012, (0.456, 0.0, 0.022), rot=(0.0, 90.0, 0.0), segs=18, mat=pal["titanium"]),
+        add_tube_ring("GyroRingOuter", 0.084, 0.075, 0.010, (0.456, 0.0, 0.022), rot=(28.0, 90.0, 0.0), segs=18, mat=pal["accent"]),
+        add_cyl("ForeGripWrap", 0.024, 0.145, (0.085, 0.0, 0.020), mat=pal["grip"], segs=12),
+        add_cyl("RearGripWrap", 0.024, 0.145, (-0.235, 0.0, 0.020), mat=pal["grip"], segs=12),
+        # L3: MechanicalJoinery (4 Crown Prongs solidly anchoring GyroRingInner + Sight Arch + Collars)
+        add_cyl("CollarMid", 0.027, 0.034, (-0.075, 0.0, 0.020), mat=pal["gunmetal"], segs=12),
+        add_cyl("CollarFront", 0.029, 0.028, (0.165, 0.0, 0.020), mat=pal["titanium"], segs=12),
+        add_box("SightArchBase", (0.048, 0.040, 0.016), (0.21, 0.0, 0.066), mat=pal["gunmetal"], bevel=0.002),
+        add_tube_ring("SightRing", 0.022, 0.016, 0.016, (0.21, 0.0, 0.090), segs=14, mat=pal["titanium"]),
+        add_box("SightReticle", (0.005, 0.004, 0.014), (0.21, 0.0, 0.088), mat=pal["accent"], bevel=0.0005),
+        # L4: SurfaceMicroDetails (Luminous Energy Conduits & Grip Trim Rings)
+        add_box("TopConduit", (0.46, 0.010, 0.009), (-0.06, 0.0, 0.042), mat=pal["accent"], bevel=0.001),
+        add_box("SideConduitL", (0.17, 0.006, 0.011), (0.26, -0.036, 0.022), mat=pal["accent"], bevel=0.001),
+        add_box("SideConduitR", (0.17, 0.006, 0.011), (0.26, 0.036, 0.022), mat=pal["accent"], bevel=0.001),
+        add_tube_ring("GripTrim1", 0.026, 0.021, 0.008, (0.012, 0.0, 0.020), segs=12, mat=pal["accent"]),
+        add_tube_ring("GripTrim2", 0.026, 0.021, 0.008, (-0.308, 0.0, 0.020), segs=12, mat=pal["accent"]),
+    ]
+    # 4 Curved Crown Prongs + Radial Bridge Struts connecting Shroud -> GyroRingInner -> GyroRingOuter (0 floating parts!)
+    for i in range(4):
+        ang = math.radians(i * 90.0 + 45.0)
+        cy, cz = math.cos(ang), math.sin(ang)
+        parts.append(add_box(f"CrownProng_{i}", (0.16, 0.014, 0.014), (0.395, cy * 0.046, 0.022 + cz * 0.046), rot=(math.degrees(ang), 0.0, 0.0), mat=pal["titanium"], bevel=0.002))
+        parts.append(add_cyl(f"GyroStrut_{i}", 0.006, 0.042, (0.456, cy * 0.062, 0.022 + cz * 0.062), rot=(90.0 - math.degrees(ang), 0.0, 0.0), segs=8, mat=pal["gunmetal"]))
+    parts.extend(add_vent_row("ScepterVent", 0.19, 0.31, 0.035, 0.044, 3, (0.022, 0.005, 0.008), pal["slate_dark"]))
+    parts.extend(add_bolt_pair("ScepterBolt", 0.21, 0.036, 0.010, 0.005, pal["titanium"]))
+    return finalize_and_export(parts, "scepter_nova")
+
+
+def build_shard_edge():
+    """54. Shard-Edge — Faceted Holo-Crystal Backstab Dagger (Glast Shard, 150 Crit)."""
+    pal = create_palette((186, 230, 253))
+    # Continuous sculpted crystal blade spearhead + glowing internal prism edge
+    blade_sections = [
+        (-0.010, 0.030, -0.022, 0.010, 0.008),
+        (0.080, 0.034, -0.026, 0.011, 0.007),
+        (0.200, 0.030, -0.024, 0.009, 0.005),
+        (0.320, 0.022, -0.016, 0.006, 0.003),
+        (0.420, 0.006, -0.004, 0.002, 0.001),
+    ]
+    edge_sections = [
+        (0.005, -0.014, -0.030, 0.005, 0.0015),
+        (0.100, -0.016, -0.034, 0.005, 0.0015),
+        (0.220, -0.014, -0.031, 0.004, 0.0012),
+        (0.340, -0.008, -0.021, 0.003, 0.0010),
+        (0.432, 0.002, -0.002, 0.0015, 0.0008),
+    ]
+    parts: list[bpy.types.Object] = [
+        # L1: Faceted Translucent Crystal Blade + Tang Core
+        add_swept_ribbon("CrystalBlade", blade_sections, pal["optic"], bevel_edge=True),
+        add_swept_ribbon("CrystalEdge", edge_sections, pal["accent"], bevel_edge=True),
+        add_box("PrismCoreSpine", (0.31, 0.010, 0.014), (0.165, 0.0, 0.004), mat=pal["accent"], bevel=0.002),
+        add_box("TangCore", (0.21, 0.024, 0.036), (-0.115, 0.0, 0.002), mat=pal["slate"], bevel=0.004),
+        # L2: Ergonomic Hilt Wrap + Swept Guard Fins + Pommel Crystal
+        add_box("HiltGrip", (0.155, 0.028, 0.040), (-0.115, 0.0, 0.002), mat=pal["grip"], bevel=0.005),
+        add_box("GuardFinTop", (0.032, 0.020, 0.068), (0.005, 0.0, 0.044), rot=(0.0, -24.0, 0.0), mat=pal["ivory"], bevel=0.003),
+        add_box("GuardFinBot", (0.032, 0.020, 0.058), (0.005, 0.0, -0.038), rot=(0.0, 24.0, 0.0), mat=pal["ivory"], bevel=0.003),
+        # L3: Twin Bolted Crystal Clamps + Pommel Collar + Faceted Pommel Shard
+        add_box("ClampCollar1", (0.034, 0.032, 0.064), (0.012, 0.0, 0.004), mat=pal["titanium"], bevel=0.003),
+        add_box("ClampCollar2", (0.026, 0.028, 0.056), (0.064, 0.0, 0.004), mat=pal["gunmetal"], bevel=0.002),
+        add_box("PommelCollar", (0.024, 0.030, 0.042), (-0.222, 0.0, 0.002), mat=pal["titanium"], bevel=0.003),
+        add_cyl("PommelCrystal", 0.020, 0.054, (-0.256, 0.0, 0.002), mat=pal["accent"], segs=6, radius2=0.003),
+        # L4: Micro Accent Pips & Hilt Ribs
+        add_box("GuardGlow", (0.016, 0.035, 0.014), (0.012, 0.0, 0.004), mat=pal["accent"], bevel=0.001),
+    ]
+    for i in range(4):
+        rx = -0.058 - i * 0.036
+        parts.append(add_box(f"ShardRib_{i}", (0.012, 0.031, 0.042), (rx, 0.0, 0.002), rot=(0.0, 18.0, 0.0), mat=pal["slate"], bevel=0.0015))
+    parts.extend(add_bolt_pair("ShardClampPin1", 0.012, 0.017, 0.022, 0.004, pal["accent"]))
+    parts.extend(add_bolt_pair("ShardClampPin2", 0.064, 0.015, 0.004, 0.0035, pal["titanium"]))
+    return finalize_and_export(parts, "shard_edge")
+
+
+def build_vital_elixir():
+    """55. Vital-Elixir — VNG-Safe Faceted Holo-Sport Bio-Energy Recovery Flask."""
+    pal = create_palette((54, 242, 154))
+    parts: list[bpy.types.Object] = [
+        # L1: Faceted Octagonal Containment Glass + Armored Base Cup + Ceramic Neck Collar
+        add_cyl("FlaskGlass", 0.054, 0.132, (0.0, 0.0, 0.000), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["glass"]),
+        add_cyl("BaseCup", 0.060, 0.042, (0.0, 0.0, -0.066), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["slate"]),
+        add_cyl("NeckCollar", 0.040, 0.036, (0.0, 0.0, 0.074), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["ivory"], radius2=0.032),
+        # L2: Luminous Mint Bio-Energy Core + Ergonomic Grip Band + Flip-Top Dispenser Valve
+        add_cyl("ElixirCore", 0.040, 0.106, (0.0, 0.0, -0.004), rot=(0.0, 0.0, 0.0), segs=8, mat=pal["accent"]),
+        add_cyl("GripBand", 0.062, 0.038, (0.0, 0.0, -0.044), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["grip"]),
+        add_cyl("ValveCap", 0.032, 0.028, (0.0, 0.0, 0.102), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        add_box("FlipTrigger", (0.044, 0.018, 0.014), (0.022, 0.0, 0.114), rot=(0.0, -14.0, 0.0), mat=pal["gunmetal"], bevel=0.002),
+        # L3: Protective Roll-Cage Mid Ring + Neck Seal + Bottom Stabilizer Flange
+        add_tube_ring("MidCageRing", 0.062, 0.053, 0.012, (0.0, 0.0, 0.006), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["gunmetal"]),
+        add_tube_ring("SealRing", 0.046, 0.036, 0.010, (0.0, 0.0, 0.058), rot=(0.0, 0.0, 0.0), segs=14, mat=pal["titanium"]),
+        add_cyl("BaseFlange", 0.064, 0.010, (0.0, 0.0, -0.088), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["titanium"]),
+        # L4: Luminous Meniscus Ring + Cap Pulse Ring + Dosage Gauge Bar
+        add_tube_ring("MeniscusRing", 0.058, 0.048, 0.008, (0.0, 0.0, 0.032), rot=(0.0, 0.0, 0.0), segs=16, mat=pal["accent"]),
+        add_tube_ring("CapPulse", 0.024, 0.016, 0.008, (0.0, 0.0, 0.118), rot=(0.0, 0.0, 0.0), segs=12, mat=pal["accent"]),
+        add_box("DoseGauge", (0.010, 0.012, 0.072), (0.058, 0.0, 0.004), mat=pal["accent"], bevel=0.0015),
+    ]
+    # 4 Protective Vertical Brushed-Titanium Roll-Cage Struts solidly joining BaseCup -> NeckCollar
+    for i in range(4):
+        ang = math.radians(i * 90.0 + 45.0)
+        parts.append(add_box(f"CageRib_{i}", (0.012, 0.012, 0.138), (math.cos(ang) * 0.057, math.sin(ang) * 0.057, 0.004), rot=(0.0, 0.0, math.degrees(ang)), mat=pal["titanium"], bevel=0.0015))
+    return finalize_and_export(parts, "vital_elixir")
+
+
+# ============================================================================
 # STUDIO CYCLES LIGHTING & SHOWCASE RENDERER
 # ============================================================================
 
@@ -2170,10 +2335,10 @@ def render_grid_sheet(
 
     compact_throwables = {
         "pulse_orb", "prism_smoke", "solar_pool", "prism_flash", "holo_dome",
-        "bounce_pad", "pulse_satchel", "nano_medkit", "phase_mine", "recall_stone", "chaos_dice",
+        "bounce_pad", "pulse_satchel", "nano_medkit", "phase_mine", "recall_stone", "chaos_dice", "vital_elixir",
     }
     angled_front_34 = {"aegis_shield", "holo_dome", "bounce_pad", "pulse_satchel", "nano_medkit", "phase_mine", "recall_stone", "chaos_dice"}
-    side_34 = {"bolt_xbow", "kinetic_sling", "pulse_gauntlets", "twin_darts", "holo_trowel"}
+    side_34 = {"bolt_xbow", "kinetic_sling", "pulse_gauntlets", "twin_darts", "holo_trowel", "vital_elixir"}
 
     for idx, (wid, _label, _slot, _fn) in enumerate(items):
         row = idx // num_cols
@@ -2183,6 +2348,8 @@ def render_grid_sheet(
 
         if wid == "aegis_shield":
             rot_z, rot_x, span = 142.0, 0.0, 0.54
+        elif wid == "vital_elixir":
+            rot_z, rot_x, span = -56.0, 14.0, 0.44
         elif wid in angled_front_34:
             rot_z, rot_x, span = -52.0, 20.0, 0.44
         elif wid in side_34:
@@ -2218,6 +2385,7 @@ def main() -> None:
         ("chroma_marker", "Chroma-Marker", "Primary", build_chroma_marker),
         ("vortex_pulse", "Vortex-Pulse", "Primary", build_vortex_pulse),
         ("cryo_carbine", "Cryo-Carbine", "Primary", build_cryo_carbine),
+        ("scepter_nova", "Nova-Scepter", "Primary", build_scepter_nova),
     ]
     secondaries = [
         ("volt_19", "Volt-19", "Secondary", build_volt_19),
@@ -2244,6 +2412,7 @@ def main() -> None:
         ("holo_trowel", "Holo-Trowel", "Melee", build_holo_trowel),
         ("lance_spear", "Lance-Spear", "Melee", build_lance_spear),
         ("quake_maul", "Quake-Maul", "Melee", build_quake_maul),
+        ("shard_edge", "Shard-Edge", "Melee", build_shard_edge),
     ]
     utilities = [
         ("pulse_orb", "Pulse-Orb", "Utility", build_pulse_orb),
@@ -2260,6 +2429,7 @@ def main() -> None:
         ("phase_mine", "Phase-Mine", "Utility", build_phase_mine),
         ("recall_stone", "Recall-Orb", "Utility", build_recall_stone),
         ("chaos_dice", "Chaos-Dice", "Utility", build_chaos_dice),
+        ("vital_elixir", "Vital-Elixir", "Utility", build_vital_elixir),
     ]
 
     builders = primaries + secondaries + melees + utilities
@@ -2281,7 +2451,7 @@ def main() -> None:
             "dimensions_m": {"x": dims[0], "y": dims[1], "z": dims[2]},
             "orientation": "-Z forward, +Y up (glTF 2.0 / Roblox standard)",
             "license": "original-procedural",
-            "generator": "Blender 5.3.0 (RISEVALS Wave-2 52-Weapon 4-Layer Pack)",
+            "generator": "Blender 5.3.0 (RISEVALS Wave-4 55-Weapon 4-Layer Pack)",
         })
 
         # Hero AK-V Pulse 2-angle studio renders
@@ -2290,30 +2460,30 @@ def main() -> None:
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_side.png", (1.76, 0.12, -0.02), (0.0, 0.12, -0.02), lens=50.0)
             render_camera(scene, OUT_PREVIEWS / "akv_pulse_34.png", (1.22, 0.92, 0.36), (0.0, 0.10, -0.02), lens=48.0)
 
-    # 1. Core 16 Flagship 4x4 Showcase Wall (weapons_lineup.png)
+    # 1. Core 16 Flagship 4x4 Showcase Wall (weapons_lineup.png — shows upgraded AK-V, Breach-12, Rail-X50, Apex-6, Katana, Scythe)
     render_grid_sheet(core16, OUT_PREVIEWS / "weapons_lineup.png", 4, 4, 1920, 1200, samples=24)
 
-    # 2. Wave-2 Part 1 Showcase Wall: ALL 28 Primaries (16) + Secondaries (12) in clean 7x4 grid
-    render_grid_sheet(primaries + secondaries, OUT_PREVIEWS / "weapons_lineup_part1.png", 7, 4, 2240, 1180, samples=24)
+    # 2. Wave-4 Part 1 Showcase Wall: ALL 29 Primaries (17) + Secondaries (12) in clean 6x5 grid
+    render_grid_sheet(primaries + secondaries, OUT_PREVIEWS / "weapons_lineup_part1.png", 6, 5, 2160, 1440, samples=22)
 
-    # 3. Wave-2 Part 2 Showcase Wall: ALL 24 Melees (10) + Utilities (14) in clean 6x4 grid
-    render_grid_sheet(melees + utilities, OUT_PREVIEWS / "weapons_lineup_part2.png", 6, 4, 2040, 1200, samples=24)
+    # 3. Wave-4 Part 2 Showcase Wall: ALL 26 Melees (11) + Utilities (15) in clean 7x4 grid
+    render_grid_sheet(melees + utilities, OUT_PREVIEWS / "weapons_lineup_part2.png", 7, 4, 2240, 1180, samples=22)
 
-    # 4. 2x2 Dramatic 3/4 Hero Showcase of Wave-2 Flagships (titan_gatling, arc_bow, phase_warper, quake_maul)
+    # 4. 2x2 Dramatic 3/4 Hero Showcase of Wave-4 Contraband Trio + Upgraded Rail-X50
     clear_scene()
     scene = setup_cycles_studio(res_x=1600, res_y=1000, samples=28)
     hero_picks = [
-        ("titan_gatling", (-0.95, 0.0, 0.52), -66.0, 12.0, 1.24),
-        ("arc_bow", (0.95, 0.0, 0.52), -68.0, 8.0, 0.96),
-        ("phase_warper", (-0.95, 0.0, -0.52), -60.0, 12.0, 0.98),
-        ("quake_maul", (0.95, 0.0, -0.52), -70.0, 12.0, 1.22),
+        ("scepter_nova", (-0.95, 0.0, 0.52), -66.0, 12.0, 1.24),
+        ("shard_edge", (0.95, 0.0, 0.52), -64.0, 12.0, 1.12),
+        ("vital_elixir", (-0.95, 0.0, -0.52), -54.0, 16.0, 0.84),
+        ("rail_x50", (0.95, 0.0, -0.52), -68.0, 10.0, 1.28),
     ]
     for wid, pos, rz, rx, span in hero_picks:
         import_glb_centered(OUT_WEAPONS / f"{wid}.glb", rz, rx, span, pos)
     render_camera(scene, OUT_PREVIEWS / "weapons_flagship_sheet.png", (0.0, -4.4, 0.06), (0.0, 0.0, 0.0), ortho_scale=3.45)
 
     manifest = {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "project": "RISEVALS",
         "weaponCount": len(manifest_assets),
         "maxTriangleBudget": 4000,

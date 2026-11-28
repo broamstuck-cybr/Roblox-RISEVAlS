@@ -16,8 +16,9 @@
 | [03_MAPS_EVENTS_TASKS.md](./03_MAPS_EVENTS_TASKS.md) | All **43 RIVALS Maps**, **11 Seasonal Events**, **21 Gamemodes**, **Tasks & Contracts** + 4-Layer Architectural Blueprints for **5 Flagship Symmetrical Maps** & Lobby | 3D Art & Environment, Gameplay Engineering |
 | [04_VIDEOS_10_AND_ARTICLES_5.md](./04_VIDEOS_10_AND_ARTICLES_5.md) | Deep synthesis of **10 real YouTube videos** (exact IDs, channels, views, chapters, transcripts) + **5 real guide articles** (canonical URLs) + Community Pain-Points & Pro Settings | Gameplay Engineering, 3D Art & Environment |
 | [wiki_data.json](./wiki_data.json) | Wave-1 machine-readable schema (16 flagship weapons, 5 core maps, starter cosmetics/tasks) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
-| [05_FULL_EXPANSION_SPEC.md](./05_FULL_EXPANSION_SPEC.md) | **Wave-2 Full Official RIVALS Parity Spec:** all **52 weapons**, **18 symmetrical maps** (+ Spleef LTM arena), **Ranked ELO/Bans**, **Arcade/LTMs**, **24 Skins**, **30 Wraps**, **12 Charms**, **8 Finishers**, **8 Emotes**, **30-Tier Season Pass** | All contributors |
-| [wiki_data_full.json](./wiki_data_full.json) | **Wave-2 Full Machine-Readable Schema** (`schemaVersion = 3`: all 52 weapons, 18 maps + Spleef, Ranked, Modes, Cosmetics & Progression) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
+| [05_FULL_EXPANSION_SPEC.md](./05_FULL_EXPANSION_SPEC.md) | **Wave-2 Full Official RIVALS Parity Spec:** 52 core expansion weapons, **18 symmetrical maps** (+ Spleef LTM arena), **Ranked ELO/Bans**, **24 Skins**, **30 Wraps**, **12 Charms**, **8 Finishers**, **8 Emotes**, **30-Tier Season Pass** | All contributors |
+| [06_100_SOURCES_PARITY_BENCHMARK.md](./06_100_SOURCES_PARITY_BENCHMARK.md) | **Wave-4 100-Source Legal Benchmark & 20-Dimension Parity Spec:** **111 verified public legal sources**, final **3 Contraband/LTM weapons (55/55 total)**, **11 Seasonal Event lighting themes**, **10 Arcade/LTM modes**, and 20-dimension RIVALS parity scorecard | All contributors |
+| [wiki_data_full.json](./wiki_data_full.json) | **Wave-4 Complete Machine-Readable Schema** (`schemaVersion = 4`: all **55/55 weapons**, **18+1 maps**, **11 seasonal themes**, **10 arcade modes**, Ranked, Cosmetics & Progression) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
 
 ---
 

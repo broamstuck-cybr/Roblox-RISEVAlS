@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "project": "RISEVALS",
-  "parityLevel": "FULL_OFFICIAL_RIVALS_PARITY_WAVE2",
+  "parityLevel": "WAVE4_100PCT_RIVALS_PARITY_AND_STUDIO_POLISH",
   "compliance": {
     "vngVietnamSafe": true,
     "globalRobloxSafe": true,
@@ -36,15 +36,17 @@
       "nano_medkit",
       "phase_mine",
       "recall_stone",
-      "chaos_dice"
+      "chaos_dice",
+      "shard_edge",
+      "vital_elixir"
     ]
   },
   "counts": {
-    "weapons": 52,
-    "primary": 16,
+    "weapons": 55,
+    "primary": 17,
     "secondary": 12,
-    "melee": 10,
-    "utility": 14,
+    "melee": 11,
+    "utility": 15,
     "competitiveMaps": 18,
     "ltmSpecialArenas": 1,
     "skins": 24,
@@ -53,7 +55,10 @@
     "finishers": 8,
     "emotes": 8,
     "seasonPassTiers": 30,
-    "rankedTiers": 20
+    "rankedTiers": 20,
+    "seasonalEventThemes": 11,
+    "arcadeLtmModes": 10,
+    "verifiedPublicSources": 111
   },
   "coreRules": {
     "duelMaxHealth": 150,
@@ -2445,6 +2450,150 @@
       "bypassShield": true,
       "bypassDeflect": true,
       "mechanics": "100% Free in-match Holo-Dice (4s roll / 12s CD; zero paid monetization!). Rolls 1 of 4 temporary 8s tactical combat surges: +20% Speed, +25 Over-Shield, +15% Fire Rate, or Low-Gravity Jump."
+    },
+    {
+      "id": "scepter_nova",
+      "name_en": "Nova-Scepter",
+      "name_vi": "Trượng Nova",
+      "rivals_name": "Scepter",
+      "rivals_tier": "Contraband",
+      "slot": "Primary",
+      "fireMode": "Projectile",
+      "ability": "AccelOrb",
+      "wiki_keys": 0,
+      "risevals_keys": 145,
+      "equipCooldown": 1.0,
+      "damage": 25,
+      "minDamage": 25,
+      "headshotMultiplier": 1.0,
+      "fireInterval": 0.5,
+      "burstCount": 1,
+      "burstDelay": 0,
+      "magSize": 30,
+      "reserveAmmo": 0,
+      "reloadTime": 0,
+      "emptyReloadTime": 0,
+      "rangeStuds": 280,
+      "dropoffStart": 280,
+      "dropoffEnd": 280,
+      "pellets": 1,
+      "spreadDeg": 0.5,
+      "adsSpreadDeg": 0.2,
+      "adsFov": 78,
+      "recoilKick": 0.7,
+      "wiki_move_speed": "Normal",
+      "moveSpeedBonus": 0.0,
+      "allowMobileAutoShoot": true,
+      "abilityCooldown": 0,
+      "abilityDuration": 0,
+      "accentColor": [
+        167,
+        139,
+        250
+      ],
+      "bypassShield": true,
+      "bypassDeflect": true,
+      "splashRadius": 10,
+      "projectileSpeedStart": 42,
+      "projectileSpeedMax": 125,
+      "accelDistance": 25,
+      "mechanics": "Arcane Holo-Scepter (Contraband Primary #17; 30-orb charge, 25 direct/splash dmg, 1.0x crit mult, 0.50s CD). Fires luminous energy orbs that launch slow and accelerate past 25 studs; splash explodes in 10-stud radius and pierces Shield/Deflect."
+    },
+    {
+      "id": "shard_edge",
+      "name_en": "Shard-Edge",
+      "name_vi": "Mảnh Pha Lê",
+      "rivals_name": "Glast Shard",
+      "rivals_tier": "Contraband",
+      "slot": "Melee",
+      "fireMode": "Melee",
+      "ability": "Backstab",
+      "wiki_keys": 0,
+      "risevals_keys": 145,
+      "equipCooldown": 0.45,
+      "damage": 1,
+      "minDamage": 1,
+      "headshotMultiplier": 1.0,
+      "fireInterval": 0.6,
+      "burstCount": 1,
+      "burstDelay": 0,
+      "magSize": 0,
+      "reserveAmmo": 0,
+      "reloadTime": 0,
+      "emptyReloadTime": 0,
+      "rangeStuds": 8.5,
+      "dropoffStart": 8.5,
+      "dropoffEnd": 8.5,
+      "pellets": 1,
+      "spreadDeg": 0,
+      "adsSpreadDeg": 0,
+      "adsFov": 90,
+      "recoilKick": 0.35,
+      "wiki_move_speed": "+10%",
+      "moveSpeedBonus": 3.5,
+      "allowMobileAutoShoot": false,
+      "abilityCooldown": 1.25,
+      "abilityDuration": 0.25,
+      "accentColor": [
+        186,
+        230,
+        253
+      ],
+      "bypassShield": true,
+      "bypassDeflect": true,
+      "backstabDamage": 150,
+      "heavyReach": 9.5,
+      "doubleJumps": 1,
+      "mechanics": "Crystalline Karambit finale blade (Contraband Melee #11; Gun Game final weapon!). Deals 1 front scratch damage but **150 instant-KO Backstab** (highest 150x crit mult!), 0.60s CD, +10% move speed, and passive **+1 Double Jump**."
+    },
+    {
+      "id": "vital_elixir",
+      "name_en": "Vital-Elixir",
+      "name_vi": "Tinh Chất Sinh Lực",
+      "rivals_name": "Elixir",
+      "rivals_tier": "Contraband",
+      "slot": "Utility",
+      "fireMode": "Throwable",
+      "ability": "ElixirSurge",
+      "wiki_keys": 0,
+      "risevals_keys": 145,
+      "equipCooldown": 1.0,
+      "damage": 50,
+      "minDamage": 25,
+      "headshotMultiplier": 2.0,
+      "fireInterval": 0.8,
+      "burstCount": 1,
+      "burstDelay": 0,
+      "magSize": 1,
+      "reserveAmmo": 1,
+      "reloadTime": 0,
+      "emptyReloadTime": 0,
+      "rangeStuds": 130,
+      "dropoffStart": 0,
+      "dropoffEnd": 10,
+      "pellets": 1,
+      "spreadDeg": 0,
+      "adsSpreadDeg": 0,
+      "adsFov": 90,
+      "recoilKick": 0.25,
+      "wiki_move_speed": "Normal",
+      "moveSpeedBonus": 1.5,
+      "allowMobileAutoShoot": false,
+      "abilityCooldown": 30.0,
+      "abilityDuration": 3.5,
+      "accentColor": [
+        54,
+        242,
+        154
+      ],
+      "bypassShield": true,
+      "bypassDeflect": true,
+      "selfHeal": 50,
+      "allySplashHeal": 25,
+      "enemyDotDamage": 50,
+      "surgeSpeedBoost": 0.15,
+      "splashRadius": 10,
+      "mechanics": "Dual-purpose Holo-Bio Flask (Contraband Utility #15; 30.0s CD). Q/RMB or self-splash grants instant **+50 HP** (+25 HP to nearby allies) and a 3.5s +15% speed surge; LMB direct throw at opponents deals 50 photonic drain damage over time!"
     }
   ],
   "gunGameLadder20": [
@@ -2461,13 +2610,13 @@
     "exo_blaster",
     "ion_beam",
     "prism_rifle",
-    "chroma_marker",
+    "scepter_nova",
     "nova_rpg",
     "arc_launcher",
     "bolt_xbow",
     "rail_x50",
     "prism_cannon",
-    "shade_dagger"
+    "shard_edge"
   ],
   "maps": [
     {
@@ -3202,6 +3351,14 @@
       "hasBanPhase": true
     },
     {
+      "id": "double_keys",
+      "name_en": "Double Keys Weekend",
+      "name_vi": "Cuối Tuần X2 Chìa Khóa",
+      "category": "EventModifier",
+      "keysMultiplier": 2.0,
+      "eventTokensMultiplier": 2.0
+    },
+    {
       "id": "arcade_tdm",
       "name_en": "Team Deathmatch",
       "name_vi": "Đấu Đội TDM",
@@ -3239,7 +3396,7 @@
       "ladderLength": 20,
       "hp": 150,
       "rewardEventTokens": 35,
-      "finaleWeapon": "prism_cannon"
+      "finaleWeapon": "shard_edge"
     },
     {
       "id": "mirror_matchup",
@@ -3276,12 +3433,46 @@
       "rewardEventTokens": 35
     },
     {
-      "id": "double_keys",
-      "name_en": "Double Keys Weekend",
-      "name_vi": "Cuối Tuần X2 Chìa Khóa",
-      "category": "EventModifier",
-      "keysMultiplier": 2.0,
-      "eventTokensMultiplier": 2.0
+      "id": "double_trouble",
+      "name_en": "Double Trouble",
+      "name_vi": "Nhân Đôi Sát Thương",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "damageMultiplier": 2.0,
+      "swapCooldownMult": 0.5,
+      "rewardEventTokens": 40
+    },
+    {
+      "id": "big_head",
+      "name_en": "Big Head Arena",
+      "name_vi": "Đấu Trường Đầu Lớn",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "headScaleMultiplier": 2.2,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "budget_duels",
+      "name_en": "Budget Duels",
+      "name_vi": "Đấu Tiêu Chuẩn",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "maxWeaponKeysCost": 25,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "rng_chaos",
+      "name_en": "RNG Chaos",
+      "name_vi": "Hỗn Loạn 55 Vũ Khí",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "poolAll55Weapons": true,
+      "allowsLockedWeapons": true,
+      "rewardEventTokens": 45
     }
   ],
   "skins": [
@@ -4672,6 +4863,709 @@
       "isLtm": true,
       "isRanked": false,
       "isArcade": false
+    }
+  ],
+  "arcadeModes": [
+    {
+      "id": "arcade_tdm",
+      "name_en": "Team Deathmatch",
+      "name_vi": "Đấu Đội TDM",
+      "category": "Arcade",
+      "scoreLimit": 25,
+      "timeLimitSec": 480,
+      "hp": 100,
+      "bannedWeapons": [
+        "pulse_horn",
+        "aegis_shield",
+        "prism_smoke",
+        "prism_flash"
+      ]
+    },
+    {
+      "id": "arcade_ffa",
+      "name_en": "Free For All",
+      "name_vi": "Hỗn Chiến FFA",
+      "category": "Arcade",
+      "scoreLimit": 20,
+      "timeLimitSec": 480,
+      "hp": 100,
+      "bannedWeapons": [
+        "pulse_horn",
+        "aegis_shield",
+        "prism_smoke",
+        "prism_flash"
+      ]
+    },
+    {
+      "id": "gun_game",
+      "name_en": "Gun Game",
+      "name_vi": "Đua Vũ Khí",
+      "category": "LTM",
+      "ladderLength": 20,
+      "hp": 150,
+      "rewardEventTokens": 35,
+      "finaleWeapon": "shard_edge"
+    },
+    {
+      "id": "mirror_matchup",
+      "name_en": "Mirror Matchup",
+      "name_vi": "Đấu Gương Vũ Khí",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "allowsLockedWeapons": true,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "spleef",
+      "name_en": "Spleef",
+      "name_vi": "Sàn Rơi Spleef",
+      "category": "LTM",
+      "roundsToWin": 3,
+      "hp": 150,
+      "forcedMap": "spleef_grid",
+      "forcedLoadout": [
+        "bolt_xbow",
+        "pulse_orb"
+      ],
+      "rewardEventTokens": 40
+    },
+    {
+      "id": "shield_surge",
+      "name_en": "Shield Surge",
+      "name_vi": "Xung Nhịp Khiên",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "abilityCooldownMult": 0.5,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "double_trouble",
+      "name_en": "Double Trouble",
+      "name_vi": "Nhân Đôi Sát Thương",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "damageMultiplier": 2.0,
+      "swapCooldownMult": 0.5,
+      "rewardEventTokens": 40
+    },
+    {
+      "id": "big_head",
+      "name_en": "Big Head Arena",
+      "name_vi": "Đấu Trường Đầu Lớn",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "headScaleMultiplier": 2.2,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "budget_duels",
+      "name_en": "Budget Duels",
+      "name_vi": "Đấu Tiêu Chuẩn",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "maxWeaponKeysCost": 25,
+      "rewardEventTokens": 35
+    },
+    {
+      "id": "rng_chaos",
+      "name_en": "RNG Chaos",
+      "name_vi": "Hỗn Loạn 55 Vũ Khí",
+      "category": "LTM",
+      "roundsToWin": 5,
+      "hp": 150,
+      "poolAll55Weapons": true,
+      "allowsLockedWeapons": true,
+      "rewardEventTokens": 45
+    }
+  ],
+  "seasonalEventThemes": [
+    {
+      "id": "spooky_2024",
+      "name_en": "Spooky Twilight",
+      "name_vi": "Hoàng Hôn Ma Quái",
+      "rivals_event": "2024 Spooky Event",
+      "clockTime": 19.2,
+      "brightness": 1.6,
+      "ambient": [
+        34,
+        24,
+        52
+      ],
+      "outdoorAmbient": [
+        56,
+        38,
+        78
+      ],
+      "colorShiftTop": [
+        255,
+        140,
+        48
+      ],
+      "atmosphere": {
+        "density": 0.34,
+        "color": [
+          74,
+          48,
+          96
+        ],
+        "decay": [
+          36,
+          20,
+          52
+        ],
+        "glare": 0.15,
+        "haze": 1.4
+      },
+      "colorCorrection": {
+        "tint": [
+          255,
+          224,
+          204
+        ],
+        "saturation": 0.1,
+        "contrast": 0.14,
+        "brightness": -0.02
+      },
+      "bloom": {
+        "intensity": 0.55,
+        "threshold": 1.1
+      },
+      "particleMood": "AmberEmbers"
+    },
+    {
+      "id": "festive_2024",
+      "name_en": "Winter Frost",
+      "name_vi": "Băng Giá Mùa Đông",
+      "rivals_event": "2024 Festive Event",
+      "clockTime": 14.5,
+      "brightness": 2.4,
+      "ambient": [
+        110,
+        145,
+        185
+      ],
+      "outdoorAmbient": [
+        140,
+        175,
+        215
+      ],
+      "colorShiftTop": [
+        210,
+        240,
+        255
+      ],
+      "atmosphere": {
+        "density": 0.28,
+        "color": [
+          185,
+          225,
+          255
+        ],
+        "decay": [
+          115,
+          165,
+          215
+        ],
+        "glare": 0.35,
+        "haze": 1.1
+      },
+      "colorCorrection": {
+        "tint": [
+          232,
+          246,
+          255
+        ],
+        "saturation": -0.05,
+        "contrast": 0.08,
+        "brightness": 0.04
+      },
+      "bloom": {
+        "intensity": 0.5,
+        "threshold": 1.25
+      },
+      "particleMood": "SnowFlurries"
+    },
+    {
+      "id": "april_fools",
+      "name_en": "Glitch Arcade",
+      "name_vi": "Arcade Siêu Quậy",
+      "rivals_event": "April Fools (00bandoboy Takeover)",
+      "clockTime": 21.0,
+      "brightness": 2.0,
+      "ambient": [
+        42,
+        28,
+        76
+      ],
+      "outdoorAmbient": [
+        30,
+        68,
+        96
+      ],
+      "colorShiftTop": [
+        0,
+        229,
+        255
+      ],
+      "atmosphere": {
+        "density": 0.24,
+        "color": [
+          54,
+          196,
+          255
+        ],
+        "decay": [
+          140,
+          48,
+          220
+        ],
+        "glare": 0.4,
+        "haze": 1.2
+      },
+      "colorCorrection": {
+        "tint": [
+          236,
+          245,
+          255
+        ],
+        "saturation": 0.25,
+        "contrast": 0.18,
+        "brightness": 0.02
+      },
+      "bloom": {
+        "intensity": 0.72,
+        "threshold": 1.0
+      },
+      "particleMood": "PixelGlitch"
+    },
+    {
+      "id": "birthday_1st",
+      "name_en": "Anniversary Gold",
+      "name_vi": "Kỷ Niệm Hoàng Kim",
+      "rivals_event": "RIVALS 1st Birthday",
+      "clockTime": 16.0,
+      "brightness": 2.6,
+      "ambient": [
+        120,
+        112,
+        92
+      ],
+      "outdoorAmbient": [
+        155,
+        145,
+        120
+      ],
+      "colorShiftTop": [
+        255,
+        215,
+        96
+      ],
+      "atmosphere": {
+        "density": 0.22,
+        "color": [
+          255,
+          232,
+          175
+        ],
+        "decay": [
+          160,
+          190,
+          235
+        ],
+        "glare": 0.45,
+        "haze": 0.8
+      },
+      "colorCorrection": {
+        "tint": [
+          255,
+          248,
+          228
+        ],
+        "saturation": 0.14,
+        "contrast": 0.1,
+        "brightness": 0.03
+      },
+      "bloom": {
+        "intensity": 0.58,
+        "threshold": 1.15
+      },
+      "particleMood": "GoldConfetti"
+    },
+    {
+      "id": "spooky_2025",
+      "name_en": "Obsidian Eclipse",
+      "name_vi": "Nhật Thực Hắc Diện",
+      "rivals_event": "2025 Spooky Event (Black Arena)",
+      "clockTime": 22.5,
+      "brightness": 1.4,
+      "ambient": [
+        22,
+        28,
+        42
+      ],
+      "outdoorAmbient": [
+        32,
+        46,
+        62
+      ],
+      "colorShiftTop": [
+        54,
+        242,
+        154
+      ],
+      "atmosphere": {
+        "density": 0.38,
+        "color": [
+          34,
+          62,
+          74
+        ],
+        "decay": [
+          16,
+          22,
+          34
+        ],
+        "glare": 0.12,
+        "haze": 1.6
+      },
+      "colorCorrection": {
+        "tint": [
+          216,
+          248,
+          242
+        ],
+        "saturation": 0.08,
+        "contrast": 0.2,
+        "brightness": -0.04
+      },
+      "bloom": {
+        "intensity": 0.65,
+        "threshold": 1.0
+      },
+      "particleMood": "PhantomWisps"
+    },
+    {
+      "id": "festive_2025",
+      "name_en": "Aurora Solstice",
+      "name_vi": "Cực Quang Đông Chí",
+      "rivals_event": "2025 Festive Event",
+      "clockTime": 20.5,
+      "brightness": 1.9,
+      "ambient": [
+        44,
+        88,
+        108
+      ],
+      "outdoorAmbient": [
+        64,
+        128,
+        148
+      ],
+      "colorShiftTop": [
+        54,
+        242,
+        180
+      ],
+      "atmosphere": {
+        "density": 0.3,
+        "color": [
+          78,
+          210,
+          215
+        ],
+        "decay": [
+          34,
+          78,
+          120
+        ],
+        "glare": 0.28,
+        "haze": 1.3
+      },
+      "colorCorrection": {
+        "tint": [
+          224,
+          252,
+          248
+        ],
+        "saturation": 0.12,
+        "contrast": 0.12,
+        "brightness": 0.01
+      },
+      "bloom": {
+        "intensity": 0.6,
+        "threshold": 1.1
+      },
+      "particleMood": "AuroraSparks"
+    },
+    {
+      "id": "valentine_2026",
+      "name_en": "Rose Prism",
+      "name_vi": "Lăng Kính Hồng Quang",
+      "rivals_event": "2026 Labor of Love (Valentine)",
+      "clockTime": 17.6,
+      "brightness": 2.3,
+      "ambient": [
+        132,
+        92,
+        114
+      ],
+      "outdoorAmbient": [
+        172,
+        122,
+        144
+      ],
+      "colorShiftTop": [
+        255,
+        142,
+        178
+      ],
+      "atmosphere": {
+        "density": 0.26,
+        "color": [
+          255,
+          190,
+          214
+        ],
+        "decay": [
+          180,
+          104,
+          148
+        ],
+        "glare": 0.35,
+        "haze": 1.0
+      },
+      "colorCorrection": {
+        "tint": [
+          255,
+          234,
+          242
+        ],
+        "saturation": 0.15,
+        "contrast": 0.08,
+        "brightness": 0.02
+      },
+      "bloom": {
+        "intensity": 0.56,
+        "threshold": 1.15
+      },
+      "particleMood": "RosePetals"
+    },
+    {
+      "id": "lucky_2026",
+      "name_en": "Emerald Clover",
+      "name_vi": "Cỏ Bốn Lá Ngọc Lục",
+      "rivals_event": "2026 St. Patrick's Event",
+      "clockTime": 11.5,
+      "brightness": 2.5,
+      "ambient": [
+        82,
+        132,
+        102
+      ],
+      "outdoorAmbient": [
+        112,
+        168,
+        130
+      ],
+      "colorShiftTop": [
+        120,
+        255,
+        172
+      ],
+      "atmosphere": {
+        "density": 0.22,
+        "color": [
+          172,
+          244,
+          206
+        ],
+        "decay": [
+          90,
+          170,
+          130
+        ],
+        "glare": 0.32,
+        "haze": 0.8
+      },
+      "colorCorrection": {
+        "tint": [
+          234,
+          255,
+          240
+        ],
+        "saturation": 0.14,
+        "contrast": 0.1,
+        "brightness": 0.02
+      },
+      "bloom": {
+        "intensity": 0.5,
+        "threshold": 1.2
+      },
+      "particleMood": "CloverMotes"
+    },
+    {
+      "id": "summer_2026",
+      "name_en": "Tropical Solar",
+      "name_vi": "Nắng Hè Nhiệt Đới",
+      "rivals_event": "2026 Summer Event",
+      "clockTime": 13.5,
+      "brightness": 2.8,
+      "ambient": [
+        112,
+        148,
+        172
+      ],
+      "outdoorAmbient": [
+        146,
+        186,
+        214
+      ],
+      "colorShiftTop": [
+        255,
+        228,
+        152
+      ],
+      "atmosphere": {
+        "density": 0.2,
+        "color": [
+          152,
+          224,
+          255
+        ],
+        "decay": [
+          84,
+          168,
+          228
+        ],
+        "glare": 0.5,
+        "haze": 0.7
+      },
+      "colorCorrection": {
+        "tint": [
+          255,
+          250,
+          236
+        ],
+        "saturation": 0.18,
+        "contrast": 0.1,
+        "brightness": 0.04
+      },
+      "bloom": {
+        "intensity": 0.54,
+        "threshold": 1.25
+      },
+      "particleMood": "SolarBubbles"
+    },
+    {
+      "id": "birthday_2nd",
+      "name_en": "Confetti Starlight",
+      "name_vi": "Sao Đêm Sinh Nhật",
+      "rivals_event": "RIVALS 2nd Birthday",
+      "clockTime": 20.0,
+      "brightness": 2.1,
+      "ambient": [
+        54,
+        72,
+        118
+      ],
+      "outdoorAmbient": [
+        78,
+        106,
+        164
+      ],
+      "colorShiftTop": [
+        255,
+        210,
+        64
+      ],
+      "atmosphere": {
+        "density": 0.25,
+        "color": [
+          110,
+          175,
+          255
+        ],
+        "decay": [
+          48,
+          62,
+          128
+        ],
+        "glare": 0.38,
+        "haze": 1.0
+      },
+      "colorCorrection": {
+        "tint": [
+          242,
+          246,
+          255
+        ],
+        "saturation": 0.18,
+        "contrast": 0.14,
+        "brightness": 0.02
+      },
+      "bloom": {
+        "intensity": 0.68,
+        "threshold": 1.05
+      },
+      "particleMood": "StarlightSparks"
+    },
+    {
+      "id": "spooky_2026",
+      "name_en": "Gargoyle Citadel",
+      "name_vi": "Thành Cổ Hắc Thạch",
+      "rivals_event": "2026 Spooky Event",
+      "clockTime": 18.8,
+      "brightness": 1.7,
+      "ambient": [
+        58,
+        48,
+        76
+      ],
+      "outdoorAmbient": [
+        84,
+        72,
+        108
+      ],
+      "colorShiftTop": [
+        255,
+        168,
+        72
+      ],
+      "atmosphere": {
+        "density": 0.36,
+        "color": [
+          108,
+          92,
+          140
+        ],
+        "decay": [
+          48,
+          36,
+          72
+        ],
+        "glare": 0.22,
+        "haze": 1.5
+      },
+      "colorCorrection": {
+        "tint": [
+          242,
+          230,
+          255
+        ],
+        "saturation": 0.06,
+        "contrast": 0.18,
+        "brightness": -0.02
+      },
+      "bloom": {
+        "intensity": 0.58,
+        "threshold": 1.1
+      },
+      "particleMood": "VioletAsh"
     }
   ]
 }

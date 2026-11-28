@@ -9,13 +9,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventsTasksConfig = require(Shared:WaitForChild("EventsTasksConfig"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local PartyMath = require(Shared:WaitForChild("PartyMath"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local ArcadeService = require(script.Parent.ArcadeService)
 local CombatService = require(script.Parent.CombatService)
 local DataService = require(script.Parent.DataService)
+local GlobalLeaderboardService = require(script.Parent.GlobalLeaderboardService)
 local MonetizationService = require(script.Parent.MonetizationService)
+local PartyService = require(script.Parent.PartyService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
 local TrainingService = require(script.Parent.TrainingService)
@@ -72,10 +75,27 @@ type ActiveMatch = {
 	gunGameTier: { [Player]: number },
 }
 
+type RematchSession = {
+	matchId: string,
+	mode: string,
+	eventId: string,
+	isBotDuel: boolean,
+	teamA: { Player },
+	teamB: { Player },
+	votes: { [number]: boolean },
+	expiresAt: number,
+}
+
 local MatchService = {}
 local WorldDataRef: WorldData? = nil
+local ActiveMatches: { [string]: ActiveMatch } = {}
 local PlayerMatch: { [Player]: ActiveMatch } = {}
+local RematchSessions: { [string]: RematchSession } = {}
+local PlayerRematchId: { [Player]: string } = {}
+local SpectateIndex: { [Player]: number } = {}
 local PlayerDevice: { [Player]: string } = {}
+local LastRematchAt: { [Player]: number } = {}
+local LastSpectateAt: { [Player]: number } = {}
 local MatchCounter = 0
 local Started = false
 
@@ -246,45 +266,13 @@ local function updateLobbyLeaderboards()
 	if wd == nil then
 		return
 	end
-	local entries: { { name: string, wins: number, streak: number } } = {}
-	for _, p in Players:GetPlayers() do
-		local prof = DataService.Get(p)
-		if prof ~= nil then
-			table.insert(entries, { name = p.Name, wins = prof.wins, streak = prof.winStreak })
-		end
-	end
-
-	-- Top Streaks
-	table.sort(entries, function(a, b)
-		if a.streak ~= b.streak then
-			return a.streak > b.streak
-		end
-		return a.wins > b.wins
-	end)
-	local streakLines: { string } = {}
-	for i = 1, math.min(5, #entries) do
-		local e = entries[i]
-		table.insert(streakLines, `#{i} {e.name} · Streak:{e.streak} · W:{e.wins}`)
-	end
-	local streakTxt = if #streakLines > 0 then table.concat(streakLines, "\n") else "Step onto a Duel Pad to claim #1!"
+	local streakTxt = GlobalLeaderboardService.GetFormattedTopLines("streak", 6)
 	writeMonolith(wd.leaderboardGui, streakTxt)
 
 	if wd.leaderboardGuis ~= nil then
 		writeMonolith(wd.leaderboardGuis.streak, streakTxt)
-
-		-- Top Wins
-		table.sort(entries, function(a, b)
-			return a.wins > b.wins
-		end)
-		local winLines: { string } = {}
-		for i = 1, math.min(5, #entries) do
-			local e = entries[i]
-			table.insert(winLines, `#{i} {e.name} · {e.wins} Wins`)
-		end
-		writeMonolith(wd.leaderboardGuis.wins, if #winLines > 0 then table.concat(winLines, "\n") else "Win duels to climb Top Wins!")
-
-		-- Top Ranked ELO
-		writeMonolith(wd.leaderboardGuis.ranked, RankedService.GetTopRankedLines(5))
+		writeMonolith(wd.leaderboardGuis.wins, GlobalLeaderboardService.GetFormattedTopLines("wins", 6))
+		writeMonolith(wd.leaderboardGuis.ranked, GlobalLeaderboardService.GetFormattedTopLines("ranked", 6))
 	end
 end
 
@@ -309,6 +297,10 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 	local isGunGame = eventId == "gun_game"
 	local isMirror = ArcadeService.IsMirrorMode(eventId)
 	local isSpleef = ArcadeService.IsSpleefMode(eventId)
+	local isBigHeadLtm = ArcadeService.IsBigHeadMode(eventId)
+	local isBudget = ArcadeService.IsBudgetMode(eventId)
+	local isRngChaos = ArcadeService.IsRngChaosMode(eventId)
+	local dmgMult = ArcadeService.GetDamageMultiplier(eventId)
 	local isArcade = evDef.kind == "Arcade"
 	local isFfa = eventId == "arcade_ffa"
 
@@ -352,10 +344,12 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		gunGameTier = ggTiers,
 	}
 
+	ActiveMatches[match.id] = match
 	for _, p in allParticipants(match) do
 		PlayerMatch[p] = match
 		TrainingService.ForceExitTraining(p)
 		CombatService.ResetDamageLog(p)
+		Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
 	end
 
 	task.spawn(function()
@@ -416,8 +410,8 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 		match.mapId = bestMap
 		local arena = wd.arenas[bestMap] or wd.arenas[MapRegistry.Maps[1].id]
 
-		-- Phase 2: Loadout Selection (skipped for Gun Game, Mirror, Spleef)
-		if not isGunGame and not isMirror and not isSpleef then
+		-- Phase 2: Loadout Selection (skipped for Gun Game, Mirror, Spleef, RNG Chaos)
+		if not isGunGame and not isMirror and not isSpleef and not isRngChaos then
 			match.phase = "Loadout"
 			local loadDur = if isBotDuel then 5 else GameConfig.loadoutPhaseSec
 			broadcastToMatch(match, {
@@ -459,26 +453,39 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			local roundOverride: WeaponConfig.Loadout? = if isSpleef
 				then ArcadeService.GetSpleefLoadout()
 				elseif isMirror then ArcadeService.PickMirrorLoadout(match.round)
+				elseif isRngChaos then ArcadeService.PickRngChaosLoadout()
 				else nil
+
+			local function applyRoundLoadoutFor(p: Player, sp: CFrame)
+				CombatService.ResetDamageLog(p)
+				teleportPlayerAsync(p, sp, matchHp)
+				if isBigHeadLtm and p.Character ~= nil then
+					PrivateServerService.ApplyHeadScale(p.Character, true)
+				end
+				local perPlayerOverride = roundOverride
+				if perPlayerOverride == nil and isBudget then
+					local prof = DataService.Get(p)
+					if prof ~= nil then
+						perPlayerOverride = ArcadeService.GetBudgetLoadout(prof.loadout)
+					end
+				end
+				local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
+				CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, perPlayerOverride, match.bannedWeapons, dmgMult)
+				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
+			end
 
 			for idx, p in match.teamA do
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamASpawns
 					local sp = spawns[((idx - 1) % #spawns) + 1]
-					CombatService.ResetDamageLog(p)
-					teleportPlayerAsync(p, sp, matchHp)
-					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
-					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
+					applyRoundLoadoutFor(p, sp)
 				end
 			end
 			for idx, p in match.teamB do
 				if p.Parent ~= nil then
 					local spawns = if isFfa and #arena.ffaSpawns > 0 then arena.ffaSpawns else arena.teamBSpawns
 					local sp = spawns[((idx + #match.teamA - 1) % #spawns) + 1]
-					CombatService.ResetDamageLog(p)
-					teleportPlayerAsync(p, sp, matchHp)
-					local forced = if isGunGame then WeaponConfig.GunGameOrder[match.gunGameTier[p] or 1] else nil
-					CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, roundOverride, match.bannedWeapons)
+					applyRoundLoadoutFor(p, sp)
 				end
 			end
 
@@ -658,6 +665,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 						if profile.winStreak > profile.bestStreak then
 							profile.bestStreak = profile.winStreak
 						end
+						if profile.winStreak >= PartyMath.GLOBAL_STREAK_ANNOUNCE_THRESHOLD then
+							GlobalLeaderboardService.AnnounceHighStreak(p.Name, profile.winStreak)
+						end
 						DataService.CheckStreakAndRankUnlocks(p)
 						DataService.AddTaskProgress(p, "MatchesWon", 1)
 						DataService.GrantRewards(
@@ -691,20 +701,96 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			end
 		end
 
+		-- Sync cross-server Global Top 50 Leaderboards for all participants
+		for _, p in allParticipants(match) do
+			local prof = DataService.Get(p)
+			if prof ~= nil then
+				GlobalLeaderboardService.RecordPlayerStatsAsync(p, prof.wins, prof.bestStreak, prof.rankedElo)
+			end
+		end
+
 		updateLobbyLeaderboards()
 		match.phase = "MatchEnd"
+		local rematchWindow = PartyMath.REMATCH_WINDOW_SEC
 		broadcastToMatch(match, {
 			phase = "MatchEnd",
 			winnerTeam = matchWinner,
 			scoreA = match.scoreA,
 			scoreB = match.scoreB,
-			timeLeft = GameConfig.matchEndReturnSec,
+			timeLeft = rematchWindow,
 		})
-		task.wait(GameConfig.matchEndReturnSec)
+
+		-- Instant Rematch Vote Prompt (1v1-5v5 duels)
+		local rSession: RematchSession = {
+			matchId = match.id,
+			mode = match.mode,
+			eventId = match.eventId,
+			isBotDuel = match.isBotDuel,
+			teamA = match.teamA,
+			teamB = match.teamB,
+			votes = {},
+			expiresAt = os.clock() + rematchWindow,
+		}
+		RematchSessions[match.id] = rSession
+		local teamAIds: { number } = {}
+		local teamBIds: { number } = {}
+		for _, p in match.teamA do
+			table.insert(teamAIds, p.UserId)
+			PlayerRematchId[p] = match.id
+			if p.Parent ~= nil then
+				Remotes.Get("RematchVote"):FireClient(p, { active = true, matchId = match.id, timeLeft = rematchWindow })
+			end
+		end
+		for _, p in match.teamB do
+			table.insert(teamBIds, p.UserId)
+			PlayerRematchId[p] = match.id
+			if p.Parent ~= nil then
+				Remotes.Get("RematchVote"):FireClient(p, { active = true, matchId = match.id, timeLeft = rematchWindow })
+			end
+		end
+
+		local acceptedRematch = false
+		while os.clock() < rSession.expiresAt do
+			if PartyMath.IsRematchAccepted(teamAIds, teamBIds, rSession.votes, match.isBotDuel) then
+				acceptedRematch = true
+				break
+			end
+			task.wait(0.2)
+		end
+
+		RematchSessions[match.id] = nil
+		ActiveMatches[match.id] = nil
+		for _, p in allParticipants(match) do
+			PlayerRematchId[p] = nil
+			if p.Parent ~= nil then
+				Remotes.Get("RematchVote"):FireClient(p, { active = false })
+			end
+		end
+
+		local nextTeamA: { Player } = {}
+		local nextTeamB: { Player } = {}
+		for _, p in match.teamA do
+			if p.Parent ~= nil then
+				table.insert(nextTeamA, p)
+			end
+		end
+		for _, p in match.teamB do
+			if p.Parent ~= nil then
+				table.insert(nextTeamB, p)
+			end
+		end
+
+		if acceptedRematch and #nextTeamA > 0 and (match.isBotDuel or #nextTeamB > 0) then
+			for _, p in allParticipants(match) do
+				PlayerMatch[p] = nil
+			end
+			startMatch(match.mode, match.eventId, nextTeamA, nextTeamB, match.isBotDuel)
+			return
+		end
 
 		for _, p in allParticipants(match) do
 			PlayerMatch[p] = nil
-			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {})
+			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
@@ -714,6 +800,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 					scoreB = 0,
 					eventId = EventsTasksConfig.GetActiveLtm(os.time()).id,
 				})
+				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
 			end
 		end
 	end)
@@ -781,6 +868,29 @@ function MatchService.Start(worldData: WorldData)
 				if vStat ~= nil then
 					vStat.deaths += 1
 				end
+				-- Auto-enter Live Spectate on an alive teammate in multi-player rounds
+				if not m.isArcade and not m.isGunGame then
+					local vTeam: { Player } = if isInTeam(m.teamA, victim) then m.teamA else m.teamB
+					local aliveMates: { Player } = {}
+					for _, mate in vTeam do
+						if mate ~= victim and mate.Parent ~= nil and mate.Character ~= nil then
+							local mh = mate.Character:FindFirstChildOfClass("Humanoid")
+							if mh ~= nil and mh.Health > 0 then
+								table.insert(aliveMates, mate)
+							end
+						end
+					end
+					if #aliveMates > 0 then
+						SpectateIndex[victim] = 1
+						Remotes.Get("SpectateUpdate"):FireClient(victim, {
+							active = true,
+							targetUserId = aliveMates[1].UserId,
+							targetName = aliveMates[1].Name,
+							index = 1,
+							total = #aliveMates,
+						})
+					end
+				end
 			end
 
 			-- Arcade TDM/FFA scoring
@@ -847,26 +957,89 @@ function MatchService.Start(worldData: WorldData)
 		end
 	end)
 
-	Remotes.Get("SelectLoadout").OnServerEvent:Connect(function(player: Player, slotName: unknown, weaponId: unknown)
-		local profile = DataService.Get(player)
-		if profile == nil or typeof(slotName) ~= "string" or typeof(weaponId) ~= "string" then
+	-- Instant Rematch Vote handler (rate-limited, authenticated to participant's match)
+	Remotes.Get("RematchVote").OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		if (now - (LastRematchAt[player] or 0)) < 0.25 then
 			return
 		end
-		local def = WeaponConfig.Get(weaponId)
-		if def == nil or def.slot ~= slotName or not profile.unlockedWeapons[weaponId] then
+		LastRematchAt[player] = now
+		local mid = PlayerRematchId[player]
+		if mid == nil then
 			return
 		end
-		if slotName == "Primary" then
-			profile.loadout.Primary = weaponId
-		elseif slotName == "Secondary" then
-			profile.loadout.Secondary = weaponId
-		elseif slotName == "Melee" then
-			profile.loadout.Melee = weaponId
-		elseif slotName == "Utility" then
-			profile.loadout.Utility = weaponId
+		local session = RematchSessions[mid]
+		if session ~= nil and now < session.expiresAt then
+			session.votes[player.UserId] = true
 		end
-		CombatService.ResetLoadoutAmmo(player)
-		DataService.Sync(player)
+	end)
+
+	-- Live Spectate Mode: cycle alive teammates in multi-player rounds OR spectate active arenas from Lobby
+	local function getSpectatePool(viewer: Player): { Player }
+		local pool: { Player } = {}
+		local m = PlayerMatch[viewer]
+		if m ~= nil then
+			local team: { Player } = if isInTeam(m.teamA, viewer) then m.teamA else m.teamB
+			for _, mate in team do
+				if mate ~= viewer and mate.Parent ~= nil and mate.Character ~= nil then
+					local h = mate.Character:FindFirstChildOfClass("Humanoid")
+					if h ~= nil and h.Health > 0 then
+						table.insert(pool, mate)
+					end
+				end
+			end
+		else
+			for _, activeMatch in ActiveMatches do
+				if activeMatch.phase == "Combat" or activeMatch.phase == "Countdown" then
+					for _, fighter in allParticipants(activeMatch) do
+						if fighter ~= viewer and fighter.Parent ~= nil and fighter.Character ~= nil then
+							local h = fighter.Character:FindFirstChildOfClass("Humanoid")
+							if h ~= nil and h.Health > 0 then
+								table.insert(pool, fighter)
+							end
+						end
+					end
+				end
+			end
+		end
+		return pool
+	end
+
+	Remotes.Get("SpectateAction").OnServerEvent:Connect(function(player: Player, raw: unknown)
+		local now = os.clock()
+		if (now - (LastSpectateAt[player] or 0)) < 0.2 then
+			return
+		end
+		LastSpectateAt[player] = now
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local req = raw :: { [string]: unknown }
+		local action = req.action
+		if action == "Stop" then
+			SpectateIndex[player] = nil
+			Remotes.Get("SpectateUpdate"):FireClient(player, { active = false })
+			return
+		end
+		if action == "Next" or action == "Prev" or action == "Start" then
+			local pool = getSpectatePool(player)
+			if #pool == 0 then
+				Remotes.Get("SpectateUpdate"):FireClient(player, { active = false })
+				return
+			end
+			local cur = SpectateIndex[player] or 0
+			local step = if action == "Prev" then -1 else 1
+			local nxt = ((cur - 1 + step) % #pool) + 1
+			SpectateIndex[player] = nxt
+			local target = pool[nxt]
+			Remotes.Get("SpectateUpdate"):FireClient(player, {
+				active = true,
+				targetUserId = target.UserId,
+				targetName = target.Name,
+				index = nxt,
+				total = #pool,
+			})
+		end
 	end)
 
 	Remotes.Get("DeviceReport").OnServerEvent:Connect(function(player: Player, deviceType: unknown)
@@ -965,30 +1138,43 @@ function MatchService.Start(worldData: WorldData)
 				elseif isArcadePad and #onPad == 1 then
 					startMatch(pad.mode, activeArcade.id, { onPad[1] }, {}, true)
 				elseif pad.isLtm and #onPad >= 2 then
-					startMatch("ltm_event", activeLtm.id, { onPad[1] }, { onPad[2] }, false)
+					local forcedM = PrivateServerService.GetRules().forcedMode
+					local evId = if forcedM ~= nil then forcedM else activeLtm.id
+					startMatch("ltm_event", evId, { onPad[1] }, { onPad[2] }, false)
 				elseif pad.isLtm and #onPad == 1 then
-					startMatch("ltm_event", activeLtm.id, { onPad[1] }, {}, true)
+					local forcedM = PrivateServerService.GetRules().forcedMode
+					local evId = if forcedM ~= nil then forcedM else activeLtm.id
+					startMatch("ltm_event", evId, { onPad[1] }, {}, true)
 				elseif pad.isBotDuel and #onPad >= 1 then
-					startMatch(pad.mode, "standard_duel", { onPad[1] }, {}, true)
-				elseif not pad.isBotDuel and #onPad >= needed then
+					local forcedM = PrivateServerService.GetRules().forcedMode
+					local evId = if forcedM ~= nil then forcedM else "standard_duel"
+					startMatch(pad.mode, evId, { onPad[1] }, {}, true)
+				elseif not pad.isBotDuel and #onPad >= 1 then
 					local anchor = onPad[1]
-					local filtered: { Player } = { anchor }
-					for i = 2, #onPad do
-						if isCompatibleQueue(anchor, onPad[i]) then
-							table.insert(filtered, onPad[i])
-						end
-						if #filtered >= needed then
-							break
+					-- Online Party Squad Queueing: Party Leader automatically brings online lobby squad onto Team A!
+					local tA = PartyService.FormSquadFromPool(anchor, pad.teamSize, onPad, function(cand: Player): boolean
+						return cand.Parent ~= nil and PlayerMatch[cand] == nil and (cand == anchor or isCompatibleQueue(anchor, cand))
+					end)
+					local inA: { [Player]: boolean } = {}
+					for _, p in tA do
+						inA[p] = true
+					end
+					local remainingPool: { Player } = {}
+					for _, p in onPad do
+						if not inA[p] and isCompatibleQueue(anchor, p) then
+							table.insert(remainingPool, p)
 						end
 					end
-					if #filtered >= needed then
-						local tA: { Player } = {}
-						local tB: { Player } = {}
-						for i = 1, pad.teamSize do
-							table.insert(tA, filtered[i])
-							table.insert(tB, filtered[i + pad.teamSize])
+					if #tA >= pad.teamSize and #remainingPool >= 1 then
+						local anchorB = remainingPool[1]
+						local tB = PartyService.FormSquadFromPool(anchorB, pad.teamSize, remainingPool, function(cand: Player): boolean
+							return cand.Parent ~= nil and PlayerMatch[cand] == nil and not inA[cand] and isCompatibleQueue(anchor, cand)
+						end)
+						if #tB >= pad.teamSize then
+							local forcedM = PrivateServerService.GetRules().forcedMode
+							local evId = if forcedM ~= nil then forcedM else "standard_duel"
+							startMatch(pad.mode, evId, tA, tB, false)
 						end
-						startMatch(pad.mode, "standard_duel", tA, tB, false)
 					end
 				end
 			end
@@ -998,7 +1184,11 @@ function MatchService.Start(worldData: WorldData)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
 		PlayerMatch[player] = nil
+		PlayerRematchId[player] = nil
+		SpectateIndex[player] = nil
 		PlayerDevice[player] = nil
+		LastRematchAt[player] = nil
+		LastSpectateAt[player] = nil
 	end)
 end
 

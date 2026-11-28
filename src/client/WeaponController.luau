@@ -39,7 +39,9 @@ local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
 local LastFireAt = 0
+local EquipReadyAt = 0
 local ReloadingUntil = 0
+local ShotBloom = 0
 local BurstBusy = false
 local CookStartedAt: number? = nil
 local BowChargeStart: number? = nil
@@ -124,6 +126,22 @@ function WeaponController.IsScopedSniper(): boolean
 	return IsAds and def ~= nil and def.adsFov <= 40
 end
 
+function WeaponController.GetCrosshairBloom(baseGap: number): number
+	local moveRatio = MovementController.GetHorizontalSpeed() / math.max(1, GameConfig.baseWalkSpeed)
+	return CombatMath.ComputeCrosshairBloom(baseGap, moveRatio, ShotBloom, IsAds)
+end
+
+local function applyAimSensitivity()
+	local baseSens = if Profile ~= nil then Profile.settings.sensitivity else GameConfig.defaultSettings.sensitivity
+	local scopedSens = if Profile ~= nil then Profile.settings.scopedSensitivity else GameConfig.defaultSettings.scopedSensitivity
+	UserInputService.MouseDeltaSensitivity = CombatMath.ComputeAdsSensitivity(
+		baseSens,
+		scopedSens,
+		IsAds,
+		WeaponController.IsScopedSniper()
+	)
+end
+
 local function refreshEquippedVisuals()
 	local def = WeaponController.GetEquippedDef()
 	if def == nil then
@@ -190,6 +208,7 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
 	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
+	applyAimSensitivity()
 
 	if
 		prevSkin ~= newProfile.equippedSkin
@@ -214,8 +233,18 @@ function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
 	CookStartedAt = nil
 	BowChargeStart = nil
 	SpinupStart = nil
+	ViewmodelController.SetBowCharge(0)
+	ViewmodelController.SetSpinup(false)
+	ViewmodelController.SetThrowWindup(0)
 	MovementController.SetAds(false)
 	ViewmodelController.SetAds(false)
+	applyAimSensitivity()
+	-- Quick-Swap Cancel: fast 0.20s Volt-19 draw & instant Grapple -> Backstab combo readiness!
+	local nextDef = WeaponController.GetEquippedDef()
+	local swapDelay = if nextDef ~= nil
+		then (if nextDef.id == "volt_19" or nextDef.ability == "Backstab" then 0.20 else math.min(0.45, nextDef.equipCooldown * 0.45))
+		else 0.20
+	EquipReadyAt = os.clock() + swapDelay
 	Remotes.Get("EquipSlot"):FireServer(slot)
 	refreshEquippedVisuals()
 	notifyChanged()
@@ -291,6 +320,7 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 	})
 
 	ViewmodelController.KickRecoil(def.recoilKick)
+	ShotBloom = math.min(14, ShotBloom + def.recoilKick * 2.2)
 	ViewmodelController.PlayWeaponSound(def.soundCategory)
 	MovementController.AddCameraShake(math.min(0.55, def.recoilKick * 0.14))
 
@@ -375,23 +405,33 @@ function WeaponController.UseAbility()
 		Remotes.Get("MeleeAction"):FireServer({ mode = "Ability", direction = cam.CFrame.LookVector })
 		if def.ability == "Dash" then
 			MovementController.TriggerScytheDash()
+			ViewmodelController.PlayMeleeSwing("Spin")
 		elseif def.ability == "Deflect" then
 			ViewmodelController.PlayWeaponSound("MeleeDeflect")
+			ViewmodelController.PlayMeleeSwing("Deflect")
+		elseif def.ability == "Backstab" then
+			ViewmodelController.PlayWeaponSound(def.soundCategory)
+			ViewmodelController.PlayMeleeSwing("Backstab")
 		elseif def.ability == "GroundSlam" then
 			ViewmodelController.PlayWeaponSound("MaulSlam")
+			ViewmodelController.PlayMeleeSwing("Slash")
 		elseif def.ability == "BuildWall" then
 			ViewmodelController.PlayWeaponSound("TrowelWall")
+			ViewmodelController.PlayMeleeSwing("Slash")
 		else
 			ViewmodelController.PlayWeaponSound(def.soundCategory)
+			ViewmodelController.PlayMeleeSwing("Slash")
 		end
-		ViewmodelController.PlayMeleeSwing()
 		notifyChanged()
 		return
 	end
 
 	if def.slot == "Utility" then
 		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
-		Remotes.Get("ThrowUtility"):FireServer({ direction = cam.CFrame.LookVector })
+		Remotes.Get("ThrowUtility"):FireServer({
+			direction = cam.CFrame.LookVector,
+			selfUse = def.ability == "ElixirSurge",
+		})
 		ViewmodelController.PlayWeaponSound(def.soundCategory)
 		notifyChanged()
 	end
@@ -404,7 +444,7 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 		return
 	end
 	local now = os.clock()
-	if now < ReloadingUntil or BurstBusy or (now - LastFireAt) < def.fireInterval then
+	if now < ReloadingUntil or now < EquipReadyAt or BurstBusy or (now - LastFireAt) < def.fireInterval then
 		return
 	end
 
@@ -508,7 +548,7 @@ function WeaponController.ToggleAds(state: boolean?)
 	if def == nil then
 		return
 	end
-	if def.slot == "Melee" or def.ability == "FanShot" or def.ability == "Airblast" or def.ability == "RemoteSatchel" then
+	if def.slot == "Melee" or def.ability == "FanShot" or def.ability == "Airblast" or def.ability == "RemoteSatchel" or def.ability == "ElixirSurge" then
 		if state ~= false then
 			WeaponController.UseAbility()
 		end
@@ -517,6 +557,7 @@ function WeaponController.ToggleAds(state: boolean?)
 	IsAds = if state ~= nil then state else not IsAds
 	MovementController.SetAds(IsAds, def.adsFov)
 	ViewmodelController.SetAds(IsAds)
+	applyAimSensitivity()
 	notifyChanged()
 end
 
@@ -622,6 +663,8 @@ function WeaponController.Start()
 		elseif input.KeyCode == Enum.KeyCode.Q then
 			WeaponController.UseAbility()
 		elseif input.KeyCode == Enum.KeyCode.G then
+			ViewmodelController.TriggerInspect()
+		elseif input.KeyCode == Enum.KeyCode.E then
 			Remotes.Get("TriggerEmote"):FireServer()
 		end
 	end)
@@ -631,19 +674,33 @@ function WeaponController.Start()
 			WeaponController.SetFireHeld(false)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
 			local def = WeaponController.GetEquippedDef()
-			if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" then
+			if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
 				WeaponController.ToggleAds(false)
 			end
 		end
 	end)
 
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt: number)
+		ShotBloom = math.max(0, ShotBloom - dt * 18)
 		local def = WeaponController.GetEquippedDef()
 		if def == nil then
 			return
 		end
+		if BowChargeStart ~= nil and def.fireMode == "ChargeBow" then
+			local fullTime = math.max(0.25, def.fullChargeTime)
+			ViewmodelController.SetBowCharge((os.clock() - BowChargeStart) / fullTime)
+		else
+			ViewmodelController.SetBowCharge(0)
+		end
+		if CookStartedAt ~= nil and def.ability == "ImpulseFrag" then
+			ViewmodelController.SetThrowWindup(math.clamp((os.clock() - CookStartedAt) / 1.2, 0, 1))
+		else
+			ViewmodelController.SetThrowWindup(0)
+		end
+		ViewmodelController.SetSpinup(SpinupStart ~= nil and def.fireMode == "SpinupAuto")
+
 		if FiringHeld then
-			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" then
+			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
 				WeaponController.FireOnce(0, 1.0)
 			elseif def.fireMode == "SpinupAuto" and SpinupStart ~= nil then
 				if (os.clock() - SpinupStart) >= def.windupTime then

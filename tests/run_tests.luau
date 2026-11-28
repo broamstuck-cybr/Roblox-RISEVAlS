@@ -10,7 +10,9 @@ local GameConfig = require("../src/shared/GameConfig")
 local Localization = require("../src/shared/Localization")
 local MapRegistry = require("../src/shared/MapRegistry")
 local MonetizationConfig = require("../src/shared/MonetizationConfig")
+local PartyMath = require("../src/shared/PartyMath")
 local RankedConfig = require("../src/shared/RankedConfig")
+local SeasonalThemesConfig = require("../src/shared/SeasonalThemesConfig")
 local SkinsWrapsConfig = require("../src/shared/SkinsWrapsConfig")
 local WeaponConfig = require("../src/shared/WeaponConfig")
 
@@ -31,14 +33,33 @@ local function collectLuauFiles(dir: string, out: { string })
 	end
 end
 
--- 1. Verify ALL 52 Playable Weapons (16 Primary, 12 Secondary, 10 Melee, 14 Utility)
+-- 1. Verify ALL 55 Complete Official Wiki Weapons (17 Primary, 12 Secondary, 11 Melee, 15 Utility)
 local allWeapons = WeaponConfig.ListAll()
-assertEq(#allWeapons, 52, "Must define all 52 RISEVALS weapons")
-assertEq(#WeaponConfig.ListBySlot("Primary"), 16, "16 Primary weapons")
+assertEq(#allWeapons, 55, "Must define all 55 RISEVALS weapons")
+assertEq(#WeaponConfig.ListBySlot("Primary"), 17, "17 Primary weapons")
 assertEq(#WeaponConfig.ListBySlot("Secondary"), 12, "12 Secondary weapons")
-assertEq(#WeaponConfig.ListBySlot("Melee"), 10, "10 Melee weapons")
-assertEq(#WeaponConfig.ListBySlot("Utility"), 14, "14 Utility weapons")
+assertEq(#WeaponConfig.ListBySlot("Melee"), 11, "11 Melee weapons")
+assertEq(#WeaponConfig.ListBySlot("Utility"), 15, "15 Utility weapons")
 assertEq(#WeaponConfig.GunGameOrder, 20, "Gun Game 20-weapon ladder")
+assertEq(WeaponConfig.GunGameOrder[20], "shard_edge", "Gun Game finale #20 is shard_edge")
+
+local scepter = WeaponConfig.Get("scepter_nova")
+assert(scepter ~= nil, "scepter_nova missing")
+assertEq(scepter.damage, 25, "scepter_nova base damage 25")
+assertEq(scepter.magSize, 30, "scepter_nova magSize 30")
+assertEq(scepter.ability, "AccelOrb", "scepter_nova AccelOrb ability")
+
+local shard = WeaponConfig.Get("shard_edge")
+assert(shard ~= nil, "shard_edge missing")
+assertEq(shard.damage, 1, "shard_edge front damage 1")
+assertEq(shard.damage * shard.backstabMultiplier, 150, "shard_edge 150 backstab KO")
+assertEq(shard.doubleJumps, 1, "shard_edge passive double jump")
+
+local elixir = WeaponConfig.Get("vital_elixir")
+assert(elixir ~= nil, "vital_elixir missing")
+assertEq(elixir.ability, "ElixirSurge", "vital_elixir ElixirSurge ability")
+assertEq(elixir.quickHeal, 50, "vital_elixir instant +50 HP")
+assertEq(elixir.abilityCooldown, 30, "vital_elixir 30s cooldown")
 
 local ak = WeaponConfig.Get("akv_pulse")
 assert(ak ~= nil, "akv_pulse missing")
@@ -140,8 +161,28 @@ local decoded = CrosshairCode.Decode(encoded)
 assert(decoded ~= nil and decoded.size == 10 and decoded.outline == true, "Crosshair code decodes cleanly")
 assertEq(CrosshairCode.Decode("INVALID-CODE"), nil, "Invalid crosshair code rejected")
 
--- 7. Verify Modes, Tasks, Mastery & Map Contracts
-assertEq(#EventsTasksConfig.EventsAndModes, 9, "9 Modes & Events configured")
+-- 7. Verify 10 Arcade/LTM Modes, Tasks, Mastery & Map Contracts
+assertEq(#EventsTasksConfig.EventsAndModes, 13, "13 total modes/events (Duel + Ranked + 10 Arcade/LTM + Modifier)")
+local arcadeModes = {
+	"arcade_tdm",
+	"arcade_ffa",
+	"gun_game",
+	"mirror_matchup",
+	"spleef",
+	"shield_surge",
+	"double_trouble",
+	"big_head",
+	"budget_duels",
+	"rng_chaos",
+}
+for _, mid in arcadeModes do
+	local ev = EventsTasksConfig.GetEvent(mid)
+	assert(ev ~= nil, `Missing Arcade/LTM mode: {mid}`)
+	assert(Localization.Dictionaries.vi[ev.nameKey] ~= nil and Localization.Dictionaries.en[ev.nameKey] ~= nil, `Missing VI/EN nameKey for mode {mid}`)
+	assert(Localization.Dictionaries.vi[ev.descKey] ~= nil and Localization.Dictionaries.en[ev.descKey] ~= nil, `Missing VI/EN descKey for mode {mid}`)
+end
+assertEq(EventsTasksConfig.EventsById.double_trouble.damageMultiplier, 2.0, "Double Trouble = 2x damage")
+assertEq(EventsTasksConfig.EventsById.big_head.forceBigHead, true, "Big Head forces bigHead")
 assertEq(#EventsTasksConfig.BeginnerTasks, 8, "8 Beginner Tasks")
 assertEq(#EventsTasksConfig.DailyTasks, 3, "3 Daily Tasks")
 assertEq(#EventsTasksConfig.WeeklyContracts, 3, "3 Weekly Contracts")
@@ -285,10 +326,91 @@ assertEq(MonetizationConfig.ComputeAimAccuracyPct(18, 20), 90, "18/20 aim accura
 assertEq(MonetizationConfig.ComputeAimAccuracyPct(25, 20), 100, "Aim accuracy clamped <= 100%")
 assertEq(MonetizationConfig.ComputeAimAccuracyPct(0 / 0, 10), 0, "NaN aim accuracy safely returns 0%")
 
+-- 9c. Verify Wave-4 Physics (Coyote, Jump Buffer, Air-Strafe, Ramp Projection, Bloom, ADS Sens)
+assertEq(CombatMath.CanCoyoteJump(0.08, 0.12), true, "Coyote jump allowed within 120ms")
+assertEq(CombatMath.CanCoyoteJump(0.20, 0.12), false, "Coyote jump rejected after 120ms")
+assertEq(CombatMath.CanCoyoteJump(0 / 0, 0.12), false, "NaN coyote time rejected")
+assertEq(CombatMath.IsJumpBuffered(0.09, 0.12), true, "Jump buffer active within 120ms")
+assertEq(CombatMath.IsJumpBuffered(0.18, 0.12), false, "Expired jump buffer rejected")
+
+local asX, asZ = CombatMath.ComputeAirStrafeVelocity(45, 0, 1, 0, 30, 11.5, 0.016)
+assert(asX >= 45, "Air-strafe must preserve high horizontal momentum (no mid-air speed kill!)")
+local steerX, steerZ = CombatMath.ComputeAirStrafeVelocity(30, 0, 0, 1, 30, 11.5, 0.05)
+assert(steerX >= 30 and steerZ > 0, "Perpendicular air-strafe accelerates laterally while preserving forward speed")
+
+local rampVec = CombatMath.ComputeRampSlideVector({ X = 0, Y = 0, Z = -1 }, { X = 0, Y = 0.866, Z = 0.5 })
+assert(rampVec.Y > 0.3 and rampVec.Z < -0.5, "Ramp-slope projection launches cleanly along upward ramp normal")
+assert(CombatMath.ComputeCrosshairBloom(5, 1.0, 4, false) > CombatMath.ComputeCrosshairBloom(5, 1.0, 4, true), "Crosshair tightens on ADS")
+assert(CombatMath.ComputeAdsSensitivity(1.0, 0.5, true, true) < CombatMath.ComputeAdsSensitivity(1.0, 0.5, true, false), "Scoped sensitivity scales tighter than hip/ADS")
+
+-- 9d. Verify Wave-4 12 Animation States, Online Party Squads, Rematch & 11 Seasonal Event Themes
+assertEq(#PartyMath.ANIMATION_STATES, 12, "12 procedural first-person animation states defined")
+assertEq(PartyMath.EaseOutCubic(0), 0, "EaseOutCubic(0) = 0")
+assertEq(PartyMath.EaseOutCubic(1), 1, "EaseOutCubic(1) = 1")
+assertEq(PartyMath.MAX_PARTY_SIZE, 5, "Online Party max size = 5")
+assertEq(PartyMath.IsValidPartySize(5), true, "5-player party valid")
+assertEq(PartyMath.IsValidPartySize(6), false, "6-player party rejected")
+
+local squad = PartyMath.BuildSquadTeam({ 101, 102, 103 }, { 201, 102, 202 }, 4)
+assertEq(#squad, 4, "Squad team filled to 4")
+assertEq(squad[1], 101, "Party leader placed on Team A")
+assertEq(squad[2], 102, "Party member 2 kept on same team")
+assertEq(squad[3], 103, "Party member 3 kept on same team")
+assertEq(squad[4], 201, "Remaining slot filled without duplicates")
+
+assertEq(PartyMath.IsRematchAccepted({ 1 }, { 2 }, { [1] = true }, false), false, "PvP rematch requires both teams")
+assertEq(PartyMath.IsRematchAccepted({ 1 }, { 2 }, { [1] = true, [2] = true }, false), true, "PvP rematch accepted when both teams vote")
+assertEq(PartyMath.IsRematchAccepted({ 1 }, {}, { [1] = true }, true), true, "Bot duel rematch accepted on player vote")
+
+assertEq(#SeasonalThemesConfig.Themes, 11, "All 11 Official RIVALS Seasonal Event Themes configured")
+local lockedThemes = {
+	"spooky_2024",
+	"festive_2024",
+	"april_fools",
+	"birthday_1st",
+	"spooky_2025",
+	"festive_2025",
+	"valentine_2026",
+	"lucky_2026",
+	"summer_2026",
+	"birthday_2nd",
+	"spooky_2026",
+}
+for _, tid in lockedThemes do
+	local th = SeasonalThemesConfig.ById[tid]
+	assert(th ~= nil, `Missing seasonal theme: {tid}`)
+	assert(vi[th.nameKey] ~= nil and en[th.nameKey] ~= nil, `Missing VI/EN localization for theme {tid}`)
+end
+assert(SeasonalThemesConfig.GetActiveTheme(0).id ~= SeasonalThemesConfig.GetActiveTheme(86400 * 7).id, "Seasonal themes rotate deterministically")
+
+-- 9e. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs & Zero Dead Remotes
+local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
+for _, w in allWeapons do
+	assert(string.find(modelBuildersSrc, w.id, 1, true) ~= nil, `Weapon ID {w.id} missing from WeaponModels/WeaponModelSpecs`)
+end
+
+local serverFiles: { string } = {}
+local clientFiles: { string } = {}
+collectLuauFiles("src/server", serverFiles)
+collectLuauFiles("src/client", clientFiles)
+local serverBlob = ""
+for _, p in serverFiles do
+	serverBlob ..= "\n" .. fs.readFile(p)
+end
+local clientBlob = ""
+for _, p in clientFiles do
+	clientBlob ..= "\n" .. fs.readFile(p)
+end
+local remotesSrc = fs.readFile("src/shared/Remotes.luau")
+for remoteName in string.gmatch(remotesSrc, '\t"([A-Za-z0-9_]+)",') do
+	assert(string.find(serverBlob, `"{remoteName}"`, 1, true) ~= nil, `Dead remote on server: {remoteName}`)
+	assert(string.find(clientBlob, `"{remoteName}"`, 1, true) ~= nil, `Dead remote on client: {remoteName}`)
+end
+
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 36, `Expected >= 36 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 44, `Expected >= 44 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -316,6 +438,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-3 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.Maps}+1 maps, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#SkinsWrapsConfig.Skins} skins, {#SkinsWrapsConfig.Wraps} wraps, {#SkinsWrapsConfig.Charms} charms, {#SkinsWrapsConfig.Finishers} finishers, {#SkinsWrapsConfig.Emotes} emotes, {#RankedConfig.Tiers} ranks, {#luauFiles} strict modules verified.`
+	`RISEVALS Wave-4 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.Maps}+1 maps, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#PartyMath.ANIMATION_STATES} anim states, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#luauFiles} strict modules verified.`
 )
 process.exit(0)
