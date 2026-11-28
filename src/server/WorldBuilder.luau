@@ -15,6 +15,8 @@ local MapsCore5 = require(MapsFolder:WaitForChild("MapsCore5"))
 local MapsEasy = require(MapsFolder:WaitForChild("MapsEasy"))
 local MapsMedium = require(MapsFolder:WaitForChild("MapsMedium"))
 local MapsHard = require(MapsFolder:WaitForChild("MapsHard"))
+local MapsBigAndExp = require(MapsFolder:WaitForChild("MapsBigAndExp"))
+local MapHoloTower = require(MapsFolder:WaitForChild("MapHoloTower"))
 
 export type PadRef = ArchKit.PadRef
 export type ArenaRef = ArchKit.ArenaRef
@@ -190,7 +192,7 @@ local function buildLeaderboardMonolith(
 	entries.Position = UDim2.fromOffset(24, 128)
 	entries.BackgroundTransparency = 1
 	entries.Font = Enum.Font.GothamBold
-	entries.Text = "1. Ready to Compete\n2. Step onto a Duel Pad!\n3. 52 Weapons · 18 Maps"
+	entries.Text = "1. Ready to Compete\n2. Step onto a Duel Pad!\n3. 55 Weapons · 29 Arenas"
 	entries.TextColor3 = Color3.fromRGB(232, 240, 252)
 	entries.TextSize = 28
 	entries.TextXAlignment = Enum.TextXAlignment.Left
@@ -476,7 +478,7 @@ local function buildAimTrainerArena(
 	scoreLabel.Position = UDim2.fromOffset(24, 18)
 	scoreLabel.BackgroundTransparency = 1
 	scoreLabel.Font = Enum.Font.GothamBlack
-	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 52-WEAPON TRIAL ACTIVE INSIDE RANGE"
+	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 55-WEAPON TRIAL ACTIVE INSIDE RANGE"
 	scoreLabel.TextColor3 = Color3.fromRGB(236, 244, 255)
 	scoreLabel.TextScaled = true
 	scoreLabel.Parent = scoreBg
@@ -500,7 +502,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 	ArchKit.MakePart(L.micro, "CenterEmblemRing", Vector3.new(36, 0.18, 36), CFrame.new(0, 0.09, 22), C.CYAN, Enum.Material.Neon, nil, false)
 	ArchKit.MakePart(L.micro, "WalkwayMain", Vector3.new(1.5, 0.10, 56), CFrame.new(0, 0.05, -6), C.CYAN, Enum.Material.Neon, nil, false)
 	ArchKit.MakePart(L.micro, "WalkwayRow1", Vector3.new(136, 0.10, 1.4), CFrame.new(0, 0.05, -14), C.SKY, Enum.Material.Neon, nil, false)
-	ArchKit.MakePart(L.micro, "WalkwayRow2", Vector3.new(104, 0.10, 1.4), CFrame.new(0, 0.05, -36), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "WalkwayRow2", Vector3.new(124, 0.10, 1.4), CFrame.new(0, 0.05, -36), C.GOLD, Enum.Material.Neon, nil, false)
 
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "LobbySpawn"
@@ -544,20 +546,21 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		ranked = rankedGui,
 	}
 
-	-- 9 Physical Holo-Sport Duel & Mode Pads (2 Clean Promenade Rows, ALL tagged DuelPad!)
+	-- 10 Physical Holo-Sport Duel & Mode Pads (2 Clean Promenade Rows, ALL tagged DuelPad!)
 	local pads: { PadRef } = {}
 	local padSpecs = {
 		-- Front Row (Standard Competitive Duels: 1v1 Bot, 1v1, 2v2, 3v3, 4v4, 5v5)
-		{ mode = "1v1_bot", teamSize = 1, isBotDuel = true, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-60, 0.45, -14), color = C.MINT, title = "1v1 BOT PRACTICE\nStep to Start" },
-		{ mode = "1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-36, 0.45, -14), color = C.CYAN, title = "1v1 DUEL\n0 / 2" },
-		{ mode = "2v2", teamSize = 2, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-12, 0.45, -14), color = C.SKY, title = "2v2 DUEL\n0 / 4" },
-		{ mode = "3v3", teamSize = 3, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(12, 0.45, -14), color = C.GOLD, title = "3v3 DUEL\n0 / 6" },
-		{ mode = "4v4", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(36, 0.45, -14), color = C.AMBER, title = "4v4 SQUAD\n0 / 8" },
-		{ mode = "5v5", teamSize = 5, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(60, 0.45, -14), color = C.CORAL, title = "5v5 PRO\n0 / 10" },
-		-- Back Showcase Row (Ranked Competitive, Arcade TDM/FFA, Rotating LTM Event)
-		{ mode = "ranked_1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = true, isArcade = false, pos = Vector3.new(-36, 0.45, -36), color = C.GOLD, title = "RANKED 1v1\nELO + Ban Phase" },
-		{ mode = "arcade_tdm", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = true, pos = Vector3.new(0, 0.45, -36), color = C.VIOLET, title = "ARCADE TDM / FFA\n100 HP Respawn" },
-		{ mode = "ltm_event", teamSize = 2, isBotDuel = false, isLtm = true, isRanked = false, isArcade = false, pos = Vector3.new(36, 0.45, -36), color = C.CORAL, title = "LTM EVENT\nGun Game · Spleef" },
+		{ mode = "1v1_bot", teamSize = 1, isBotDuel = true, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-60, 0.45, -14), color = C.MINT, title = "1v1 BOT PRACTICE\nStep to Start" },
+		{ mode = "1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-36, 0.45, -14), color = C.CYAN, title = "1v1 DUEL\n0 / 2" },
+		{ mode = "2v2", teamSize = 2, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-12, 0.45, -14), color = C.SKY, title = "2v2 DUEL\n0 / 4" },
+		{ mode = "3v3", teamSize = 3, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(12, 0.45, -14), color = C.GOLD, title = "3v3 DUEL\n0 / 6" },
+		{ mode = "4v4", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(36, 0.45, -14), color = C.AMBER, title = "4v4 SQUAD\n0 / 8" },
+		{ mode = "5v5", teamSize = 5, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(60, 0.45, -14), color = C.CORAL, title = "5v5 PRO\n0 / 10" },
+		-- Back Showcase Row (Ranked Competitive, Arcade TDM/FFA, Rotating LTM Event, Co-Op PvE Holo-Tower)
+		{ mode = "ranked_1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = true, isArcade = false, isPveTower = false, pos = Vector3.new(-54, 0.45, -36), color = C.GOLD, title = "RANKED 1v1\nELO + Ban Phase" },
+		{ mode = "arcade_tdm", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = true, isPveTower = false, pos = Vector3.new(-18, 0.45, -36), color = C.SKY, title = "ARCADE TDM / FFA\n100 HP · Big Maps" },
+		{ mode = "ltm_event", teamSize = 2, isBotDuel = false, isLtm = true, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(18, 0.45, -36), color = C.CORAL, title = "LTM EVENT\nGun Game · Spleef" },
+		{ mode = "pve_tower", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = true, pos = Vector3.new(54, 0.45, -36), color = C.VIOLET, title = "PvE HOLO-TOWER CO-OP\n1–4 Players · 10 Waves" },
 	}
 	for _, ps in padSpecs do
 		local base = ArchKit.MakePart(L.sub, `PadBase_{ps.mode}`, Vector3.new(15.5, 0.9, 15.5), CFrame.new(ps.pos), C.SLATE, Enum.Material.Metal)
@@ -567,6 +570,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		base:SetAttribute("IsLtm", ps.isLtm)
 		base:SetAttribute("IsRanked", ps.isRanked)
 		base:SetAttribute("IsArcade", ps.isArcade)
+		base:SetAttribute("IsPveTower", ps.isPveTower)
 		CollectionService:AddTag(base, "DuelPad")
 
 		for _, bx in { -7.0, 7.0 } do
@@ -585,6 +589,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 			isLtm = ps.isLtm,
 			isRanked = ps.isRanked,
 			isArcade = ps.isArcade,
+			isPveTower = ps.isPveTower,
 			part = base :: BasePart,
 			label = lbl,
 		})
@@ -600,7 +605,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 	rangeFolder.Parent = lobby
 	ArchKit.AddCoverBarricade(L, "RangeCounter", CFrame.new(0, 1.8, -58), Vector3.new(82, 3.6, 2.2), C.CYAN)
 	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(34, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
-	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 52-WEAPON TRIAL", C.CYAN, 2.8)
+	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 55-WEAPON TRIAL", C.CYAN, 2.8)
 
 	local trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildAimTrainerArena(L, rangeFolder)
 
@@ -625,7 +630,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 end
 
 -- ============================================================================
--- MASTER WORLD BUILD ENTRY POINT (LOBBY + ALL 18 COMPETITIVE MAPS + SPLEEF)
+-- MASTER WORLD BUILD ENTRY POINT (LOBBY + ALL 29 PLAYABLE ARENAS)
 -- ============================================================================
 
 function WorldBuilder.BuildAll(): WorldData
@@ -648,6 +653,8 @@ function WorldBuilder.BuildAll(): WorldData
 			or MapsEasy.Build(world, mapDef)
 			or MapsMedium.Build(world, mapDef)
 			or MapsHard.Build(world, mapDef)
+			or MapsBigAndExp.Build(world, mapDef)
+			or MapHoloTower.Build(world, mapDef)
 		if built ~= nil then
 			arenas[mapDef.id] = built
 		end

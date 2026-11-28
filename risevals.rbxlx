@@ -1300,6 +1300,32 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		spectate_stop = "Thoát Xem",
 		spectate_watching = "Đang xem",
 		global_streak_banner = "KỶ LỤC TOÀN MÁY CHỦ · CHUỖI THẮNG",
+		map_big_sky_court = "Đại Đấu Trường Mây",
+		map_big_neon_blocks = "Đại Mê Cung Neon",
+		map_big_cross_plaza = "Đại Giao Lộ Cổ Điển",
+		map_big_mono_spire = "Đại Tháp Đơn Sắc",
+		map_big_magma_onyx = "Đại Đấu Trường Hắc Diện",
+		map_big_aqua_splash = "Đại Công Viên Nước",
+		map_big_rail_station = "Đại Nhà Ga Biên Giới",
+		map_spin_factory = "Nhà Máy Tua-Bin",
+		map_titan_gate = "Cổng Khổng Lồ",
+		map_holo_tower = "Tháp Holo Co-Op",
+		tower_title = "THÁP HOLO CO-OP (10 ĐỢT)",
+		tower_wave = "Đợt",
+		tower_enemies = "Bot còn lại",
+		tower_intermission = "Nạp lại đạn & máu...",
+		tower_downed = "Bị gục · Đứng gần 2.5s để hồi sinh",
+		tower_reviving = "Đang hồi sinh đồng đội",
+		tower_victory = "CHIẾN THẮNG THÁP HOLO! (+12 Chìa Khóa)",
+		tower_defeat = "ĐỘI ĐÃ GỤC · TRỞ VỀ SẢNH",
+		tower_leave = "Rời Tháp",
+		tower_best_wave = "Kỷ lục Tháp",
+		tower_boss_telegraph = "CẢNH BÁO: TIA QUÉT NEXUS!",
+		tower_enemy_holo_scout = "Trinh Sát Holo",
+		tower_enemy_holo_marksman = "Xạ Thủ Holo",
+		tower_enemy_holo_aegis = "Vệ Binh Aegis",
+		tower_enemy_mini_boss_warden = "Thủ Vệ Tháp",
+		tower_enemy_boss_nexus_overlord = "Chúa Tể Nexus",
 		wrap_arctic_hex = "Ngụy Trang Tuyết",
 		wrap_aurora_prism = "Cực Quang Lăng Kính",
 		wrap_aurum_plate = "Tấm Vàng Ròng",
@@ -1700,6 +1726,32 @@ local Dict: { [LangCode]: { [string]: string } } = {
 		spectate_stop = "Exit Spectate",
 		spectate_watching = "Spectating",
 		global_streak_banner = "GLOBAL SERVER MILESTONE · WIN STREAK",
+		map_big_sky_court = "Big Sky Court",
+		map_big_neon_blocks = "Big Neon Blocks",
+		map_big_cross_plaza = "Big Cross Plaza",
+		map_big_mono_spire = "Big Mono Spire",
+		map_big_magma_onyx = "Big Magma Onyx",
+		map_big_aqua_splash = "Big Aqua Splash",
+		map_big_rail_station = "Big Rail Station",
+		map_spin_factory = "Spin Factory",
+		map_titan_gate = "Titan Gate",
+		map_holo_tower = "Holo-Tower Co-Op",
+		tower_title = "HOLO-TOWER CO-OP (10 WAVES)",
+		tower_wave = "Wave",
+		tower_enemies = "Bots Left",
+		tower_intermission = "Recharging HP & Ammo...",
+		tower_downed = "Downed · Stand within 8 studs for 2.5s to Revive",
+		tower_reviving = "Reviving teammate",
+		tower_victory = "HOLO-TOWER CLEARED! (+12 Bonus Keys)",
+		tower_defeat = "SQUAD DOWN · RETURNING TO LOBBY",
+		tower_leave = "Leave Tower",
+		tower_best_wave = "Tower Best",
+		tower_boss_telegraph = "WARNING: NEXUS LASER SWEEP!",
+		tower_enemy_holo_scout = "Holo-Scout",
+		tower_enemy_holo_marksman = "Holo-Marksman",
+		tower_enemy_holo_aegis = "Holo-Aegis",
+		tower_enemy_mini_boss_warden = "Holo-Warden",
+		tower_enemy_boss_nexus_overlord = "Nexus Overlord",
 		wrap_arctic_hex = "Arctic Camo",
 		wrap_aurora_prism = "Aurora Prism",
 		wrap_aurum_plate = "Aurum Plate",
@@ -1753,12 +1805,14 @@ return table.freeze(Localization)
           <string name="Name">MapRegistry</string>
           <string name="Source"><![CDATA[--!strict
 
-export type MapStyle = "Balanced" | "CQB" | "LongRange" | "Vertical" | "Mobility" | "Hardcore" | "LTM"
+export type MapStyle = "Balanced" | "CQB" | "LongRange" | "Vertical" | "Mobility" | "Hardcore" | "LTM" | "PvE"
 export type MapDifficulty = "Easy" | "Medium" | "Hard" | "Special"
+export type MapCategory = "Regular" | "Big" | "Experimental" | "LTM" | "PvE"
 
 export type MapDef = {
 	id: string,
 	nameKey: string,
+	category: MapCategory,
 	style: MapStyle,
 	difficulty: MapDifficulty,
 	builderGroup: string,
@@ -1773,11 +1827,12 @@ export type MapDef = {
 	features: { string },
 }
 
--- All 18 non-overlapping competitive symmetrical maps (>= 340 studs spacing)
+-- All 18 Regular symmetrical competitive maps (1v1-2v2 priority, >= 340 studs spacing)
 local Maps: { MapDef } = {
 	{
 		id = "sky_court",
 		nameKey = "map_sky_court",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsCore5",
@@ -1794,6 +1849,7 @@ local Maps: { MapDef } = {
 	{
 		id = "neon_blocks",
 		nameKey = "map_neon_blocks",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -1810,6 +1866,7 @@ local Maps: { MapDef } = {
 	{
 		id = "vista_bridge",
 		nameKey = "map_vista_bridge",
+		category = "Regular",
 		style = "LongRange",
 		difficulty = "Easy",
 		builderGroup = "MapsCore5",
@@ -1826,6 +1883,7 @@ local Maps: { MapDef } = {
 	{
 		id = "harbor_docks",
 		nameKey = "map_harbor_docks",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -1842,6 +1900,7 @@ local Maps: { MapDef } = {
 	{
 		id = "cross_plaza",
 		nameKey = "map_cross_plaza",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -1858,6 +1917,7 @@ local Maps: { MapDef } = {
 	{
 		id = "grand_chess",
 		nameKey = "map_grand_chess",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -1874,6 +1934,7 @@ local Maps: { MapDef } = {
 	{
 		id = "clash_ground",
 		nameKey = "map_clash_ground",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -1890,6 +1951,7 @@ local Maps: { MapDef } = {
 	{
 		id = "dune_box",
 		nameKey = "map_dune_box",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -1906,6 +1968,7 @@ local Maps: { MapDef } = {
 	{
 		id = "holo_studio",
 		nameKey = "map_holo_studio",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -1922,6 +1985,7 @@ local Maps: { MapDef } = {
 	{
 		id = "frost_village",
 		nameKey = "map_frost_village",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -1938,6 +2002,7 @@ local Maps: { MapDef } = {
 	{
 		id = "mono_spire",
 		nameKey = "map_mono_spire",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -1954,6 +2019,7 @@ local Maps: { MapDef } = {
 	{
 		id = "glacier_berg",
 		nameKey = "map_glacier_berg",
+		category = "Regular",
 		style = "LongRange",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -1970,6 +2036,7 @@ local Maps: { MapDef } = {
 	{
 		id = "apex_museum",
 		nameKey = "map_apex_museum",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -1986,6 +2053,7 @@ local Maps: { MapDef } = {
 	{
 		id = "aqua_splash",
 		nameKey = "map_aqua_splash",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -2002,6 +2070,7 @@ local Maps: { MapDef } = {
 	{
 		id = "rail_station",
 		nameKey = "map_rail_station",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -2018,6 +2087,7 @@ local Maps: { MapDef } = {
 	{
 		id = "sky_crane",
 		nameKey = "map_sky_crane",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -2034,6 +2104,7 @@ local Maps: { MapDef } = {
 	{
 		id = "rift_prism",
 		nameKey = "map_rift_prism",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -2050,6 +2121,7 @@ local Maps: { MapDef } = {
 	{
 		id = "magma_onyx",
 		nameKey = "map_magma_onyx",
+		category = "Regular",
 		style = "Hardcore",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -2065,40 +2137,256 @@ local Maps: { MapDef } = {
 	},
 }
 
-local SpleefArena: MapDef = {
-		id = "spleef_grid",
-		nameKey = "map_spleef_grid",
-		style = "LTM",
-		difficulty = "Special",
-		builderGroup = "MapsHard",
-		originOffset = { 720, 120, 1520 },
-		sizeX = 130,
-		sizeZ = 130,
+-- 7 Big Maps (3v3-5v5, TDM, FFA, Gun Game priority, Z = 2000..2450, 0 AABB overlaps)
+local BigMaps: { MapDef } = {
+	{
+		id = "big_sky_court",
+		nameKey = "map_big_sky_court",
+		category = "Big",
+		style = "Balanced",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -920, 120, 2000 },
+		sizeX = 240,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "expanded_mirrored_grid", "4_flank_slide_ramps", "elevated_side_catwalks", "dual_mid_cover_decks", "2_jump_pads" },
+	},
+	{
+		id = "big_neon_blocks",
+		nameKey = "map_big_neon_blocks",
+		category = "Big",
+		style = "CQB",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -460, 120, 2000 },
+		sizeX = 240,
+		sizeZ = 260,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "5_lane_mirrored_cqb_maze", "4_corner_ambush_rooms", "6_jump_pads", "elevated_partition_walkways" },
+	},
+	{
+		id = "big_cross_plaza",
+		nameKey = "map_big_cross_plaza",
+		category = "Big",
+		style = "Mobility",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 0, 120, 2000 },
+		sizeX = 280,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "4_mega_quadrants", "dual_sky_bridge_rings", "central_2_tier_citadel", "8_jump_pads", "4_diagonal_slide_ramps" },
+	},
+	{
+		id = "big_mono_spire",
+		nameKey = "map_big_mono_spire",
+		category = "Big",
+		style = "Vertical",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 460, 120, 2000 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "grand_2_story_holo_pavilion", "underpass_transit_tunnel", "twin_obelisk_courtyards", "flank_slide_ramps" },
+	},
+	{
+		id = "big_magma_onyx",
+		nameKey = "map_big_magma_onyx",
+		category = "Big",
+		style = "Hardcore",
+		difficulty = "Hard",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 920, 120, 2000 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "multi_pillar_obsidian_cluster", "high_tension_steel_catwalks", "4_jump_pads", "bouncing_holo_magma_10_70_dmg" },
+	},
+	{
+		id = "big_aqua_splash",
+		nameKey = "map_big_aqua_splash",
+		category = "Big",
+		style = "Mobility",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -460, 120, 2450 },
+		sizeX = 250,
+		sizeZ = 270,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "expanded_inflatable_deck", "3_trampoline_jump_pads", "6_flank_slide_ramps", "outer_bounce_water_ring" },
+	},
+	{
+		id = "big_rail_station",
+		nameKey = "map_big_rail_station",
+		category = "Big",
+		style = "Vertical",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 0, 120, 2450 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 4,
+		canisterHp = 50,
+		canisterDamage = 75,
+		ltmOnly = false,
+		features = { "triple_maglev_rail_lines", "twin_2_story_terminal_concourses", "sniper_windows", "4_explosive_canisters" },
+	},
+}
+
+-- 2 Experimental Maps (Factory with RotatingPart turbine + Titan Gate)
+local ExperimentalMaps: { MapDef } = {
+	{
+		id = "spin_factory",
+		nameKey = "map_spin_factory",
+		category = "Experimental",
+		style = "Balanced",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 460, 120, 2450 },
+		sizeX = 220,
+		sizeZ = 240,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "central_rotating_holo_turbine", "4_sweeping_turbine_vanes", "dual_flank_slide_ramps", "industrial_catwalks" },
+	},
+	{
+		id = "titan_gate",
+		nameKey = "map_titan_gate",
+		category = "Experimental",
+		style = "Vertical",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 920, 120, 2450 },
+		sizeX = 220,
+		sizeZ = 240,
 		hazardFloor = true,
 		explosiveCanisters = 0,
 		canisterHp = 0,
 		canisterDamage = 0,
-		ltmOnly = true,
-		features = { "3_story_breakable_holo_tiles", "hazard_water_floor", "crossbow_and_pulse_orb_mode" },
-	}
+		ltmOnly = false,
+		features = { "38_stud_armored_central_blast_gate", "high_mid_low_flank_ramps", "elevated_sniper_arches", "lower_water_channel" },
+	},
+}
 
+local SpleefArena: MapDef = {
+	id = "spleef_grid",
+	nameKey = "map_spleef_grid",
+	category = "LTM",
+	style = "LTM",
+	difficulty = "Special",
+	builderGroup = "MapsHard",
+	originOffset = { 720, 120, 1520 },
+	sizeX = 130,
+	sizeZ = 130,
+	hazardFloor = true,
+	explosiveCanisters = 0,
+	canisterHp = 0,
+	canisterDamage = 0,
+	ltmOnly = true,
+	features = { "3_story_breakable_holo_tiles", "hazard_water_floor", "crossbow_and_pulse_orb_mode" },
+}
+
+local HoloTowerArena: MapDef = {
+	id = "holo_tower",
+	nameKey = "map_holo_tower",
+	category = "PvE",
+	style = "PvE",
+	difficulty = "Special",
+	builderGroup = "MapHoloTower",
+	originOffset = { 0, 120, 2900 },
+	sizeX = 220,
+	sizeZ = 220,
+	hazardFloor = false,
+	explosiveCanisters = 0,
+	canisterHp = 0,
+	canisterDamage = 0,
+	ltmOnly = true,
+	features = { "multi_tier_circular_tower_deck", "4_coop_player_spawns", "6_bot_portal_gates", "2_luminous_cover_rings", "4_flanking_jump_pads", "raised_nexus_boss_pedestal" },
+}
+
+local CompetitiveMaps: { MapDef } = {}
+local LargeVotePool: { MapDef } = {}
 local AllArenas: { MapDef } = {}
 local ById: { [string]: MapDef } = {}
-for _, m in Maps do
+
+local function registerArena(m: MapDef, isCompetitive: boolean, isLargePool: boolean)
 	table.insert(AllArenas, m)
 	ById[m.id] = m
+	if isCompetitive then
+		table.insert(CompetitiveMaps, m)
+	end
+	if isLargePool then
+		table.insert(LargeVotePool, m)
+	end
 end
-table.insert(AllArenas, SpleefArena)
-ById[SpleefArena.id] = SpleefArena
+
+for _, m in Maps do
+	registerArena(m, true, false)
+end
+for _, m in BigMaps do
+	registerArena(m, true, true)
+end
+for _, m in ExperimentalMaps do
+	registerArena(m, true, true)
+end
+registerArena(SpleefArena, false, false)
+registerArena(HoloTowerArena, false, false)
 
 local MapRegistry = {}
 MapRegistry.Maps = Maps
+MapRegistry.BigMaps = BigMaps
+MapRegistry.ExperimentalMaps = ExperimentalMaps
+MapRegistry.CompetitiveMaps = CompetitiveMaps
 MapRegistry.SpleefArena = SpleefArena
+MapRegistry.HoloTowerArena = HoloTowerArena
 MapRegistry.AllArenas = AllArenas
 MapRegistry.ById = ById
 
 function MapRegistry.Get(mapId: string): MapDef
 	return ById[mapId] or Maps[1]
+end
+
+-- Smart Matchmaking Map Pool: 3v3-5v5, TDM, FFA, Gun Game prioritize Big & Experimental Maps!
+function MapRegistry.GetVotePool(teamSize: number, modeId: string): { MapDef }
+	if
+		teamSize >= 3
+		or modeId == "arcade_tdm"
+		or modeId == "arcade_ffa"
+		or modeId == "gun_game"
+	then
+		return LargeVotePool
+	end
+	return Maps
 end
 
 return table.freeze(MapRegistry)
@@ -2683,6 +2971,8 @@ local EVENT_NAMES: { string } = {
 	"SeasonalThemeUpdate",
 	"GlobalStreakBanner",
 	"BlastImpulse",
+	"TowerUpdate",
+	"TowerAction",
 }
 
 local Remotes = {}
@@ -3403,6 +3693,185 @@ return table.freeze(SkinsWrapsConfig)
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">TowerConfig</string>
+          <string name="Source"><![CDATA[--!strict
+
+export type EnemyDef = {
+	id: string,
+	nameKey: string,
+	hp: number,
+	walkSpeed: number,
+	damage: number,
+	attackRange: number,
+	fireInterval: number,
+	frontMitigation: number,
+	isBoss: boolean,
+	laserSweepDamage: number,
+	telegraphSec: number,
+	accentColor: { number },
+}
+
+export type WaveDef = {
+	wave: number,
+	scouts: number,
+	marksmen: number,
+	aegis: number,
+	boss: string?,
+	rewardKeys: number,
+	rewardCoins: number,
+	rewardEventTokens: number,
+}
+
+local Enemies: { [string]: EnemyDef } = {
+	holo_scout = {
+		id = "holo_scout",
+		nameKey = "tower_enemy_holo_scout",
+		hp = 80,
+		walkSpeed = 20,
+		damage = 8,
+		attackRange = 16,
+		fireInterval = 0.45,
+		frontMitigation = 0,
+		isBoss = false,
+		laserSweepDamage = 0,
+		telegraphSec = 0,
+		accentColor = { 255, 84, 68 },
+	},
+	holo_marksman = {
+		id = "holo_marksman",
+		nameKey = "tower_enemy_holo_marksman",
+		hp = 110,
+		walkSpeed = 15,
+		damage = 10,
+		attackRange = 75,
+		fireInterval = 0.9,
+		frontMitigation = 0,
+		isBoss = false,
+		laserSweepDamage = 0,
+		telegraphSec = 0,
+		accentColor = { 255, 152, 32 },
+	},
+	holo_aegis = {
+		id = "holo_aegis",
+		nameKey = "tower_enemy_holo_aegis",
+		hp = 240,
+		walkSpeed = 12,
+		damage = 14,
+		attackRange = 22,
+		fireInterval = 0.85,
+		frontMitigation = 0.4,
+		isBoss = false,
+		laserSweepDamage = 0,
+		telegraphSec = 0,
+		accentColor = { 56, 189, 248 },
+	},
+	mini_boss_warden = {
+		id = "mini_boss_warden",
+		nameKey = "tower_enemy_mini_boss_warden",
+		hp = 650,
+		walkSpeed = 15,
+		damage = 22,
+		attackRange = 65,
+		fireInterval = 1.1,
+		frontMitigation = 0.15,
+		isBoss = true,
+		laserSweepDamage = 0,
+		telegraphSec = 0.9,
+		accentColor = { 167, 139, 250 },
+	},
+	boss_nexus_overlord = {
+		id = "boss_nexus_overlord",
+		nameKey = "tower_enemy_boss_nexus_overlord",
+		hp = 1500,
+		walkSpeed = 14,
+		damage = 28,
+		attackRange = 90,
+		fireInterval = 1.35,
+		frontMitigation = 0.15,
+		isBoss = true,
+		laserSweepDamage = 18,
+		telegraphSec = 1.1,
+		accentColor = { 0, 229, 255 },
+	},
+}
+
+-- 10 Escalating Co-Op PvE Holo-Tower Waves (100% synced with wiki_data_full.json)
+local Waves: { WaveDef } = {
+	{ wave = 1, scouts = 4, marksmen = 0, aegis = 0, boss = nil, rewardKeys = 1, rewardCoins = 25, rewardEventTokens = 30 },
+	{ wave = 2, scouts = 4, marksmen = 2, aegis = 0, boss = nil, rewardKeys = 1, rewardCoins = 30, rewardEventTokens = 35 },
+	{ wave = 3, scouts = 4, marksmen = 3, aegis = 1, boss = nil, rewardKeys = 2, rewardCoins = 35, rewardEventTokens = 40 },
+	{ wave = 4, scouts = 5, marksmen = 4, aegis = 2, boss = nil, rewardKeys = 2, rewardCoins = 40, rewardEventTokens = 45 },
+	{ wave = 5, scouts = 3, marksmen = 2, aegis = 0, boss = "mini_boss_warden", rewardKeys = 3, rewardCoins = 50, rewardEventTokens = 60 },
+	{ wave = 6, scouts = 6, marksmen = 4, aegis = 3, boss = nil, rewardKeys = 2, rewardCoins = 40, rewardEventTokens = 50 },
+	{ wave = 7, scouts = 6, marksmen = 5, aegis = 3, boss = nil, rewardKeys = 2, rewardCoins = 45, rewardEventTokens = 55 },
+	{ wave = 8, scouts = 7, marksmen = 5, aegis = 4, boss = nil, rewardKeys = 2, rewardCoins = 45, rewardEventTokens = 60 },
+	{ wave = 9, scouts = 8, marksmen = 6, aegis = 4, boss = nil, rewardKeys = 2, rewardCoins = 50, rewardEventTokens = 65 },
+	{ wave = 10, scouts = 4, marksmen = 0, aegis = 2, boss = "boss_nexus_overlord", rewardKeys = 2, rewardCoins = 60, rewardEventTokens = 80 },
+}
+
+local TowerConfig = {
+	arenaId = "holo_tower",
+	lobbyPadMode = "pve_tower",
+	minPlayers = 1,
+	maxPlayers = 4,
+	lobbyCountdownSec = 5,
+	intermissionSec = 4,
+	reviveDurationSec = 2.5,
+	reviveRadiusStuds = 8.0,
+	reviveRestoreHp = 75,
+	downedTimeoutSec = 25.0,
+	wave10ClearBonusKeys = 12,
+	Enemies = Enemies,
+	Waves = Waves,
+}
+
+function TowerConfig.GetWave(waveNum: number): WaveDef?
+	if waveNum ~= waveNum then
+		return nil
+	end
+	local idx = math.floor(waveNum)
+	if idx < 1 or idx > #Waves then
+		return nil
+	end
+	return Waves[idx]
+end
+
+function TowerConfig.GetEnemy(enemyId: string): EnemyDef?
+	return Enemies[enemyId]
+end
+
+function TowerConfig.ComputeWaveTotalEnemies(waveDef: WaveDef): number
+	return waveDef.scouts + waveDef.marksmen + waveDef.aegis + (if waveDef.boss ~= nil then 1 else 0)
+end
+
+function TowerConfig.ComputeTotalClearRewards(): (number, number, number)
+	local keys = TowerConfig.wave10ClearBonusKeys
+	local coins = 0
+	local tokens = 0
+	for _, w in Waves do
+		keys += w.rewardKeys
+		coins += w.rewardCoins
+		tokens += w.rewardEventTokens
+	end
+	return keys, coins, tokens
+end
+
+function TowerConfig.ComputeReviveProgress(curSec: number, dt: number, withinRadius: boolean): number
+	if curSec ~= curSec or dt ~= dt or dt < 0 then
+		return 0
+	end
+	if not withinRadius then
+		return math.max(0, curSec - dt * 1.5)
+	end
+	return math.min(TowerConfig.reviveDurationSec, curSec + dt)
+end
+
+return table.freeze(TowerConfig)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">WeaponConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -7605,7 +8074,7 @@ return table.freeze(WeaponConfig)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">WeaponModelSpecs</string>
           <string name="Source"><![CDATA[--!strict
@@ -8480,7 +8949,7 @@ return table.freeze(WeaponModelSpecs)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">WeaponModels</string>
           <string name="Source"><![CDATA[--!strict
@@ -9640,11 +10109,11 @@ return table.freeze(WeaponModels)
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="19">
+  <Item class="ServerScriptService" referent="20">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="20">
+    <Item class="Script" referent="21">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -9670,10 +10139,11 @@ local RankedService = require(script.RankedService)
 local ReplicationService = require(script.ReplicationService)
 local RollbackService = require(script.RollbackService)
 local ShopService = require(script.ShopService)
+local TowerService = require(script.TowerService)
 local TrainingService = require(script.TrainingService)
 local WorldBuilder = require(script.WorldBuilder)
 
--- Phase 1: Remote creation & Service Init (14 modular Services)
+-- Phase 1: Remote creation & Service Init (15 modular Services)
 Remotes.EnsureServer()
 DataService.Init()
 MonetizationService.Init()
@@ -9687,10 +10157,11 @@ RankedService.Init()
 ArcadeService.Init()
 CombatService.Init()
 TrainingService.Init()
+TowerService.Init()
 MatchService.Init()
 ShopService.Init()
 
--- Phase 2: Build 18+1 Symmetrical Worlds & Start all 14 Services
+-- Phase 2: Build 29 Playable Arenas & Start all 15 Services
 local worldData = WorldBuilder.BuildAll()
 DataService.Start()
 MonetizationService.Start()
@@ -9704,7 +10175,10 @@ RankedService.Start()
 ArcadeService.Start()
 CombatService.Start()
 MatchService.Start(worldData)
-TrainingService.SetCallbacks(MatchService.IsPlayerInMatch, CombatService.SetTrainingTrialLoadout)
+TowerService.Start(worldData, MatchService.IsPlayerInMatch)
+TrainingService.SetCallbacks(function(player: Player): boolean
+	return MatchService.IsPlayerInMatch(player) or TowerService.IsPlayerInTower(player)
+end, CombatService.SetTrainingTrialLoadout)
 TrainingService.Start(worldData.trainingZone, worldData.aimTrainerBounds, worldData.aimTrainerScoreLabel)
 ShopService.Start()
 
@@ -9756,7 +10230,7 @@ for _, existing in Players:GetPlayers() do
 end
 ]]></string>
       </Properties>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">ArcadeService</string>
           <string name="Source"><![CDATA[--!strict
@@ -9893,7 +10367,7 @@ return ArcadeService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">CombatService</string>
           <string name="Source"><![CDATA[--!strict
@@ -9975,6 +10449,7 @@ local ActiveSolarZones: { SolarZoneRecord } = {}
 local ActiveTripmines: { TripmineRecord } = {}
 local OnEliminationCallback: ((attacker: Player, victim: Player?, victimName: string, weaponId: string, isHeadshot: boolean) -> ())? = nil
 local CanDamagePlayersCallback: ((attacker: Player, victim: Player) -> boolean)? = nil
+local OnTowerBotElimCallback: ((attacker: Player, botModel: Model, isHeadshot: boolean) -> ())? = nil
 local Started = false
 
 local function getEffectiveCooldownMult(st: PlayerCombatState): number
@@ -10024,6 +10499,12 @@ function CombatService.SetCallbacks(
 )
 	OnEliminationCallback = onElim
 	CanDamagePlayersCallback = canDamage
+end
+
+function CombatService.SetTowerBotElimCallback(
+	onTowerElim: (attacker: Player, botModel: Model, isHeadshot: boolean) -> ()
+)
+	OnTowerBotElimCallback = onTowerElim
 end
 
 function CombatService.SetMatchModifiers(
@@ -10340,6 +10821,23 @@ local function applyDamageToModel(
 				amount = weapon.maxSlowPct,
 			})
 		end
+	elseif targetModel:GetAttribute("IsTowerBot") == true then
+		-- Holo-Aegis / Boss frontal mitigation (flanking or shield-piercing weapons bypass!)
+		local mitAttr = targetModel:GetAttribute("FrontMitigation")
+		if typeof(mitAttr) == "number" and mitAttr > 0 and not weapon.bypassShield and incomingDir ~= nil and targetModel.PrimaryPart ~= nil then
+			local mitigated, blocked = CombatMath.ComputeShieldMitigation(
+				finalDamage,
+				toVec3(incomingDir),
+				toVec3(targetModel.PrimaryPart.CFrame.LookVector),
+				true,
+				math.clamp(mitAttr, 0, 0.8),
+				GameConfig.shieldFrontDotThreshold
+			)
+			if blocked then
+				finalDamage = math.max(1, mitigated)
+				Remotes.Get("HitFeedback"):FireClient(attacker, { blocked = true, damage = finalDamage, headshot = false, pos = hitPos })
+			end
+		end
 	elseif targetModel:GetAttribute("IsPracticeBot") ~= true then
 		return
 	end
@@ -10434,7 +10932,11 @@ local function applyDamageToModel(
 			pos = hitPos,
 		})
 
-		if targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
+		if targetModel:GetAttribute("IsTowerBot") == true then
+			if OnTowerBotElimCallback ~= nil then
+				OnTowerBotElimCallback(attacker, targetModel, isHeadshot)
+			end
+		elseif targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
 			DataService.AddTaskProgress(attacker, "RangeBots", 1)
 			DataService.AddTaskProgress(attacker, "RangeVisit", 1)
 			task.delay(2.0, function()
@@ -10527,6 +11029,18 @@ local function applyAoEExplosion(
 			end
 		end
 	end
+
+	for _, tBot in CollectionService:GetTagged("TowerBot") do
+		if tBot:IsA("Model") and tBot.PrimaryPart ~= nil then
+			local d = (tBot.PrimaryPart.Position - detPos).Magnitude
+			if d <= radius then
+				local dmg = CombatMath.ComputeAoEDamage(stats, d)
+				if dmg > 0 then
+					applyDamageToModel(attacker, tBot, dmg, false, false, weapon, tBot.PrimaryPart.Position, nil)
+				end
+			end
+		end
+	end
 end
 
 local function damageCanisterOrConstruct(attacker: Player, hitPart: BasePart, dmg: number, weapon: WeaponConfig.WeaponDef): boolean
@@ -10609,6 +11123,14 @@ local function spawnSolarZoneAt(owner: Player, detPos: Vector3, weapon: WeaponCo
 			local hrp = if tc ~= nil then tc:FindFirstChild("HumanoidRootPart") else nil
 			if tc ~= nil and hrp ~= nil and hrp:IsA("BasePart") and (hrp.Position - detPos).Magnitude <= radius then
 				applyDamageToModel(owner, tc, weapon.splashDamage, false, false, weapon, hrp.Position, nil)
+			end
+		end
+		for _, botInst in CollectionService:GetTagged("TowerBot") do
+			if botInst:IsA("Model") then
+				local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+				if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
+					applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+				end
 			end
 		end
 	end
@@ -11583,6 +12105,14 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 					end
 				end
 			end
+			for _, botInst in CollectionService:GetTagged("TowerBot") do
+				if botInst:IsA("Model") then
+					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
+						applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+					end
+				end
+			end
 			return
 		end
 
@@ -11643,6 +12173,17 @@ function CombatService.Start()
 							end
 						end
 					end
+					for _, botInst in CollectionService:GetTagged("TowerBot") do
+						if botInst:IsA("Model") then
+							local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+							if bRoot ~= nil and bRoot:IsA("BasePart") then
+								local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
+								if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
+									applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+								end
+							end
+						end
+					end
 				end
 			end
 
@@ -11655,6 +12196,7 @@ function CombatService.Start()
 					end
 					table.remove(ActiveTripmines, i)
 				else
+					local detonated = false
 					for _, tp in Players:GetPlayers() do
 						if tp ~= m.owner and tp.Character ~= nil then
 							local hrp = tp.Character:FindFirstChild("HumanoidRootPart")
@@ -11662,7 +12204,21 @@ function CombatService.Start()
 								m.part:Destroy()
 								table.remove(ActiveTripmines, i)
 								applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, 0, m.weapon, true)
+								detonated = true
 								break
+							end
+						end
+					end
+					if not detonated then
+						for _, botInst in CollectionService:GetTagged("TowerBot") do
+							if botInst:IsA("Model") then
+								local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+								if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 8.5 then
+									m.part:Destroy()
+									table.remove(ActiveTripmines, i)
+									applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, 0, m.weapon, true)
+									break
+								end
 							end
 						end
 					end
@@ -11734,7 +12290,7 @@ return CombatService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -11823,6 +12379,7 @@ export type PlayerProfile = {
 	processedReceipts: { string },
 	presets: { WeaponConfig.Loadout },
 	aimTrainerPB: AimTrainerPB,
+	towerBestWave: number,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -12001,6 +12558,7 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			Tracking = 0,
 			Headshot = 0,
 		},
+		towerBestWave = 0,
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -12080,6 +12638,7 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.hasVip = src.hasVip == true
 	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
 	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
+	def.towerBestWave = math.clamp(readNonNegInt(src.towerBestWave, 0, 0), 0, 10)
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
@@ -12643,6 +13202,18 @@ function DataService.GrantRewards(
 	DataService.Sync(player)
 end
 
+function DataService.RecordTowerBestWave(player: Player, waveNum: number)
+	local profile = Profiles[player]
+	if profile == nil or not isFiniteNumber(waveNum) then
+		return
+	end
+	local w = math.clamp(math.floor(waveNum), 0, 10)
+	if w > profile.towerBestWave then
+		profile.towerBestWave = w
+		DataService.Sync(player)
+	end
+end
+
 function DataService.ReleaseAsync(player: Player)
 	DataService.SaveAsync(player, true)
 	Profiles[player] = nil
@@ -12695,7 +13266,7 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">EventDirectorService</string>
           <string name="Source"><![CDATA[--!strict
@@ -12831,7 +13402,7 @@ return EventDirectorService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">GlobalLeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -13054,11 +13625,11 @@ return GlobalLeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="26">
+      <Item class="Folder" referent="27">
         <Properties>
           <string name="Name">Maps</string>
         </Properties>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">ArchKit</string>
             <string name="Source"><![CDATA[--!strict
@@ -13076,6 +13647,7 @@ export type PadRef = {
 	isLtm: boolean,
 	isRanked: boolean,
 	isArcade: boolean,
+	isPveTower: boolean,
 	part: BasePart,
 	label: TextLabel,
 }
@@ -13096,6 +13668,9 @@ export type ArenaRef = {
 	upPortals: { BasePart },
 	bounceLavas: { BasePart },
 	breakableTiles: { BasePart },
+	rotatingParts: { BasePart }?,
+	botSpawnPoints: { BasePart }?,
+	bossPedestal: BasePart?,
 }
 
 export type LeaderboardGuis = {
@@ -13209,6 +13784,9 @@ function ArchKit.MakePart(
 	p.CanCollide = if canCollide ~= nil then canCollide else true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if math.min(size.X, size.Y, size.Z) < 0.35 or p.Material == Enum.Material.Neon or not p.CanCollide then
+		p.CastShadow = false
+	end
 	if transparency ~= nil then
 		p.Transparency = transparency
 	end
@@ -13611,11 +14189,976 @@ function ArchKit.AddStandardPerimeter(
 	end
 end
 
+function ArchKit.AddRotatingPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	pivotCf: CFrame,
+	angularSpeed: number,
+	outRotating: { BasePart },
+	canCollide: boolean?
+): BasePart
+	local part = ArchKit.MakePart(parent, name, size, cf, color, material, nil, canCollide)
+	part:SetAttribute("PivotCFrame", pivotCf)
+	part:SetAttribute("LocalOffset", pivotCf:ToObjectSpace(cf))
+	part:SetAttribute("AngularSpeed", angularSpeed)
+	CollectionService:AddTag(part, "RotatingPart")
+	CollectionService:AddTag(part, "RotatingHazard")
+	table.insert(outRotating, part)
+	return part
+end
+
+function ArchKit.AddBotSpawnGate(
+	L: ArchLayers,
+	name: string,
+	basePos: Vector3,
+	lookAtPos: Vector3,
+	accent: Color3,
+	outBotSpawns: { BasePart }
+): BasePart
+	local facing = CFrame.lookAt(basePos, Vector3.new(lookAtPos.X, basePos.Y, lookAtPos.Z))
+
+	-- 4-Layer Enemy Holo-Bot Portal Gate
+	local spawnPad = ArchKit.MakePart(L.sub, name, Vector3.new(10, 0.7, 7), facing * CFrame.new(0, 0.35, 0), ArchKit.COL.SLATE_MID, Enum.Material.Metal)
+	spawnPad:SetAttribute("SpawnCFrame", facing * CFrame.new(0, 4.0, -3.5))
+	CollectionService:AddTag(spawnPad, "BotSpawnPoint")
+
+	for _, side in { -1, 1 } do
+		ArchKit.MakePart(L.primary, `{name}_Pier_{side}`, Vector3.new(2.2, 13.5, 2.6), facing * CFrame.new(side * 5.2, 6.75, 0), ArchKit.COL.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.joinery, `{name}_Clamp_{side}`, Vector3.new(2.6, 1.0, 3.0), facing * CFrame.new(side * 5.2, 1.2, 0), ArchKit.COL.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `{name}_Strip_{side}`, Vector3.new(0.28, 10.5, 0.28), facing * CFrame.new(side * 4.0, 6.8, -1.2), accent, Enum.Material.Neon, nil, false)
+	end
+	ArchKit.MakePart(L.primary, `{name}_Lintel`, Vector3.new(13.2, 2.2, 3.2), facing * CFrame.new(0, 14.2, 0), ArchKit.COL.CONCRETE, Enum.Material.SmoothPlastic)
+	local portalField = ArchKit.MakePart(L.micro, `{name}_Field`, Vector3.new(8.2, 12.2, 0.25), facing * CFrame.new(0, 6.8, 0), accent, Enum.Material.ForceField, 0.35, false)
+	ArchKit.AttachPointLight(portalField, accent, 1.25, 24)
+
+	table.insert(outBotSpawns, spawnPad)
+	return spawnPad
+end
+
 return table.freeze(ArchKit)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
+          <Properties>
+            <string name="Name">MapHoloTower</string>
+            <string name="Source"><![CDATA[--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+
+local ArchKit = require(script.Parent.ArchKit)
+
+type ArenaRef = ArchKit.ArenaRef
+local C = ArchKit.COL
+
+local MapHoloTower = {}
+
+-- ============================================================================
+-- ARENA #29: HOLO-TOWER (220x220 — 10-WAVE CO-OP PvE VERTICAL GAUNTLET)
+-- ============================================================================
+
+local function buildHoloTower(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local jumpPads: { BasePart } = {}
+	local botSpawnPoints: { BasePart } = {}
+
+	-- L1: Multi-Tier Circular Holo-Tower Deck (220x220 footprint, 104-stud radius)
+	local baseDisc = ArchKit.MakePart(L.primary, "TowerMainDeck", Vector3.new(4.2, 208, 208), CFrame.new(ox, oy - 2.1, oz) * CFrame.Angles(0, 0, math.rad(90)), C.SLATE_DARK, Enum.Material.Concrete)
+	baseDisc.Shape = Enum.PartType.Cylinder
+
+	local midRing = ArchKit.MakePart(L.sub, "TowerMidDeck", Vector3.new(0.45, 148, 148), CFrame.new(ox, oy + 0.12, oz) * CFrame.Angles(0, 0, math.rad(90)), C.SLATE_MID, Enum.Material.SmoothPlastic, nil, false)
+	midRing.Shape = Enum.PartType.Cylinder
+
+	local rimGlow = ArchKit.MakePart(L.micro, "TowerOuterGlow", Vector3.new(0.30, 206, 206), CFrame.new(ox, oy + 0.16, oz) * CFrame.Angles(0, 0, math.rad(90)), C.VIOLET, Enum.Material.Neon, nil, false)
+	rimGlow.Shape = Enum.PartType.Cylinder
+
+	-- Soaring 12-Rib Octagonal/Circular Holo-Tower Perimeter Wall + Crown Halo Ring
+	local wallSegs = 12
+	local wallRadius = 102
+	for i = 0, wallSegs - 1 do
+		local ang = math.rad(i * (360 / wallSegs))
+		local nextAng = math.rad((i + 1) * (360 / wallSegs))
+		local midAng = (ang + nextAng) * 0.5
+		local wx = ox + math.sin(midAng) * wallRadius
+		local wz = oz - math.cos(midAng) * wallRadius
+		local segCf = CFrame.lookAt(Vector3.new(wx, oy + 12, wz), Vector3.new(ox, oy + 12, oz))
+		ArchKit.MakePart(L.primary, `TowerWallSeg_{i}`, Vector3.new(55, 24, 3.6), segCf, C.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.micro, `TowerWallStrip_{i}`, Vector3.new(48, 0.30, 0.30), segCf * CFrame.new(0, 8.5, -2.0), if i % 2 == 0 then C.VIOLET else C.CYAN, Enum.Material.Neon, nil, false)
+
+		-- Monumental vertical Holo-Tower spire rib rising to Y = +46
+		local rx = ox + math.sin(ang) * (wallRadius - 2)
+		local rz = oz - math.cos(ang) * (wallRadius - 2)
+		ArchKit.AddArchPillar(L, `TowerSpireRib_{i}`, Vector3.new(rx, oy, rz), 46, 4.8, if i % 2 == 0 then C.VIOLET else C.GOLD)
+	end
+
+	-- Overhead Holo-Tower Crown Halo Ring + Floodlights
+	for i = 0, 5 do
+		local ang = math.rad(i * 60)
+		local hx = ox + math.sin(ang) * 76
+		local hz = oz - math.cos(ang) * 76
+		local hcf = CFrame.lookAt(Vector3.new(hx, oy + 44, hz), Vector3.new(ox, oy + 44, oz))
+		local lamp = ArchKit.MakePart(L.micro, `CrownHaloBeam_{i}`, Vector3.new(64, 1.2, 2.2), hcf, C.VIOLET, Enum.Material.Neon, nil, false)
+		ArchKit.AttachSurfaceLight(lamp, Enum.NormalId.Bottom, Color3.fromRGB(220, 210, 255), 1.4, 68)
+	end
+
+	-- Raised Central Nexus Overlord Boss Pedestal (3-Tier Stepped Dais + Corner Pylons)
+	local daisBase = ArchKit.MakePart(L.primary, "NexusDaisBase", Vector3.new(2.0, 38, 38), CFrame.new(ox, oy + 1.0, oz) * CFrame.Angles(0, 0, math.rad(90)), C.OBSIDIAN, Enum.Material.Metal)
+	daisBase.Shape = Enum.PartType.Cylinder
+
+	local bossPedestal = ArchKit.MakePart(L.primary, "BossPedestal", Vector3.new(1.6, 26, 26), CFrame.new(ox, oy + 2.8, oz) * CFrame.Angles(0, 0, math.rad(90)), C.SLATE, Enum.Material.Granite)
+	bossPedestal.Shape = Enum.PartType.Cylinder
+	bossPedestal:SetAttribute("BossSpawnCFrame", CFrame.new(ox, oy + 7.6, oz))
+	CollectionService:AddTag(bossPedestal, "BossPedestal")
+
+	local bossHalo = ArchKit.MakePart(L.micro, "BossPedestalGlow", Vector3.new(0.28, 27.6, 27.6), CFrame.new(ox, oy + 3.65, oz) * CFrame.Angles(0, 0, math.rad(90)), C.GOLD, Enum.Material.Neon, nil, false)
+	bossHalo.Shape = Enum.PartType.Cylinder
+	ArchKit.AttachPointLight(bossHalo, C.GOLD, 1.6, 44)
+
+	for i = 0, 3 do
+		local ang = math.rad(i * 90 + 45)
+		local px = ox + math.cos(ang) * 14.5
+		local pz = oz + math.sin(ang) * 14.5
+		ArchKit.MakePart(L.joinery, `BossPylon_{i}`, Vector3.new(2.0, 7.5, 2.0), CFrame.new(px, oy + 5.2, pz), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `BossPylonCap_{i}`, Vector3.new(2.3, 0.30, 2.3), CFrame.new(px, oy + 9.1, pz), C.VIOLET, Enum.Material.Neon, nil, false)
+	end
+
+	-- 2 Concentric Luminous Cover Rings (Inner Ring R=38 [4 Barricades], Outer Ring R=64 [6 Monoliths])
+	for i = 0, 3 do
+		local ang = math.rad(i * 90)
+		local ix = ox + math.sin(ang) * 38
+		local iz = oz - math.cos(ang) * 38
+		local cf = CFrame.lookAt(Vector3.new(ix, oy + 3.8, iz), Vector3.new(ox, oy + 3.8, oz))
+		ArchKit.AddCoverBarricade(L, `InnerCoverRing_{i}`, cf, Vector3.new(18, 7.6, 3.6), C.CYAN)
+	end
+	for i = 0, 5 do
+		local ang = math.rad(i * 60 + 30)
+		local rx = ox + math.sin(ang) * 64
+		local rz = oz - math.cos(ang) * 64
+		local cf = CFrame.lookAt(Vector3.new(rx, oy + 4.4, rz), Vector3.new(ox, oy + 4.4, oz))
+		ArchKit.AddCoverBarricade(L, `OuterCoverRing_{i}`, cf, Vector3.new(20, 8.8, 4.0), if i % 2 == 0 then C.MINT else C.GOLD)
+	end
+
+	-- 4 Flanking JumpPads launching onto 4 Elevated Perimeter Turret Balconies (+12 studs)
+	for i = 0, 3 do
+		local ang = math.rad(i * 90 + 45)
+		local jx = ox + math.sin(ang) * 52
+		local jz = oz - math.cos(ang) * 52
+		ArchKit.AddJumpPad(L, `TowerJumpPad_{i}`, Vector3.new(jx, oy, jz), C.MINT, 88, jumpPads)
+
+		local bx = ox + math.sin(ang) * 82
+		local bz = oz - math.cos(ang) * 82
+		local bcf = CFrame.lookAt(Vector3.new(bx, oy + 12, bz), Vector3.new(ox, oy + 12, oz))
+		ArchKit.MakePart(L.sub, `TowerBalcony_{i}`, Vector3.new(26, 2.2, 18), bcf, C.SLATE_MID, Enum.Material.DiamondPlate)
+		ArchKit.MakePart(L.micro, `TowerBalconyTrim_{i}`, Vector3.new(26.5, 0.26, 18.5), bcf * CFrame.new(0, 1.2, 0), C.CYAN, Enum.Material.Neon, nil, false)
+		ArchKit.AddArchPillar(L, `TowerBalconyPost_{i}`, Vector3.new(bx, oy, bz), 12, 3.0, C.CYAN)
+	end
+
+	-- 6 Symmetrical Enemy Bot Portal Gates (BotSpawnPoint tags) around North/East/West Perimeter
+	local gateAnglesDeg = { -105, -65, -25, 25, 65, 105 }
+	local teamBSpawns: { CFrame } = {}
+	for idx, deg in gateAnglesDeg do
+		local rad = math.rad(deg)
+		local gx = ox + math.sin(rad) * 86
+		local gz = oz - math.cos(rad) * 86
+		local accent = if idx == 3 or idx == 4 then C.CORAL else C.VIOLET
+		local gatePad = ArchKit.AddBotSpawnGate(L, `BotPortalGate_{idx}`, Vector3.new(gx, oy, gz), Vector3.new(ox, oy, oz), accent, botSpawnPoints)
+		local spawnCfAttr = gatePad:GetAttribute("SpawnCFrame")
+		if typeof(spawnCfAttr) == "CFrame" then
+			table.insert(teamBSpawns, spawnCfAttr)
+		else
+			table.insert(teamBSpawns, CFrame.new(gx, oy + 4, gz))
+		end
+	end
+
+	-- 4 Co-Op Player Spawns on the South Rally Apron (facing North toward Boss Pedestal!)
+	ArchKit.MakePart(L.sub, "CoopRallyDeck", Vector3.new(64, 0.35, 22), CFrame.new(ox, oy + 0.18, oz + 76), C.SLATE, Enum.Material.Metal, nil, false)
+	ArchKit.MakePart(L.micro, "CoopRallyTrim", Vector3.new(64.6, 0.24, 22.6), CFrame.new(ox, oy + 0.24, oz + 76), C.MINT, Enum.Material.Neon, nil, false)
+	local coopSpawns: { CFrame } = {
+		CFrame.lookAt(Vector3.new(ox - 24, oy + 4, oz + 74), Vector3.new(ox, oy + 4, oz)),
+		CFrame.lookAt(Vector3.new(ox - 8, oy + 4, oz + 78), Vector3.new(ox, oy + 4, oz)),
+		CFrame.lookAt(Vector3.new(ox + 8, oy + 4, oz + 78), Vector3.new(ox, oy + 4, oz)),
+		CFrame.lookAt(Vector3.new(ox + 24, oy + 4, oz + 74), Vector3.new(ox, oy + 4, oz)),
+	}
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(68, 22, 1.5), CFrame.new(ox, oy + 11, oz + 62), C.MINT)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = coopSpawns,
+		teamBSpawns = teamBSpawns,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 72, 72),
+		barriers = { barA },
+		jumpPads = jumpPads,
+		slideRamps = {},
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+		botSpawnPoints = botSpawnPoints,
+		bossPedestal = bossPedestal,
+	}
+end
+
+function MapHoloTower.Build(world: Folder, def: MapRegistry.MapDef): ArenaRef?
+	if def.id == "holo_tower" then
+		return buildHoloTower(world, def)
+	end
+	return nil
+end
+
+return table.freeze(MapHoloTower)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="30">
+          <Properties>
+            <string name="Name">MapsBigAndExp</string>
+            <string name="Source"><![CDATA[--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+
+local ArchKit = require(script.Parent.ArchKit)
+
+type ArenaRef = ArchKit.ArenaRef
+local C = ArchKit.COL
+
+local MapsBigAndExp = {}
+
+-- ============================================================================
+-- BIG MAP 1 (ARENA #20): BIG SKY COURT (240x280 — EXPANDED HOLO-COURT 5v5)
+-- ============================================================================
+
+local function buildBigSkyCourt(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+	local slideRamps: { BasePart } = {}
+
+	ArchKit.MakePart(L.primary, "CourtDeck", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.CONCRETE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.sub, "CenterPanel", Vector3.new(112, 0.28, 120), CFrame.new(ox, oy + 0.14, oz), C.CONCRETE_MID, Enum.Material.SmoothPlastic, nil, false)
+	ArchKit.MakePart(L.micro, "CenterLine", Vector3.new(sx - 24, 0.10, 1.2), CFrame.new(ox, oy + 0.30, oz), C.SKY, Enum.Material.Neon, nil, false)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 28, C.CYAN, C.AMBER)
+
+	-- Elevated West/East Spectator Catwalks (+12 studs) with 4 Flank Slide Ramps & 2 Jump Pads
+	for _, side in { -1, 1 } do
+		local cx = ox + side * 96
+		ArchKit.MakePart(L.primary, `SideCatwalk_{side}`, Vector3.new(28, 2.4, 150), CFrame.new(cx, oy + 12, oz), C.SLATE_MID, Enum.Material.Concrete)
+		ArchKit.MakePart(L.micro, `CatwalkRail_{side}`, Vector3.new(0.28, 0.28, 146), CFrame.new(cx - side * 13.5, oy + 13.4, oz), C.CYAN, Enum.Material.Neon, nil, false)
+		for _, pz in { -60, 0, 60 } do
+			ArchKit.AddArchPillar(L, `CatwalkCol_{side}_{pz}`, Vector3.new(cx, oy, oz + pz), 12, 3.6, C.SKY)
+		end
+		ArchKit.AddSlideRamp(L, `CatwalkRampN_{side}`, Vector3.new(18, 12.2, 26), CFrame.new(cx, oy + 6.1, oz - 88), C.CYAN, slideRamps)
+		ArchKit.AddSlideRamp(L, `CatwalkRampS_{side}`, Vector3.new(18, 12.2, 26), CFrame.new(cx, oy + 6.1, oz + 88) * CFrame.Angles(0, math.pi, 0), C.AMBER, slideRamps)
+		ArchKit.AddJumpPad(L, `CourtJump_{side}`, Vector3.new(ox + side * 66, oy, oz), C.MINT, 84, jumpPads)
+	end
+
+	-- Dual Mid-Court Raised Cover Monolith Decks + Mirrored Flank Barricades
+	for _, side in { -1, 1 } do
+		ArchKit.MakePart(L.sub, `MidDeck_{side}`, Vector3.new(34, 4.0, 44), CFrame.new(ox + side * 34, oy + 2.0, oz), C.SLATE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.micro, `MidDeckTrim_{side}`, Vector3.new(34.6, 0.26, 44.6), CFrame.new(ox + side * 34, oy + 4.15, oz), C.SKY, Enum.Material.Neon, nil, false)
+		ArchKit.AddCoverBarricade(L, `MidShield_{side}`, CFrame.new(ox + side * 34, oy + 7.5, oz), Vector3.new(16, 7.0, 4.0), C.CYAN)
+	end
+	for _, tz in { -1, 1 } do
+		local acc = if tz < 0 then C.CYAN else C.AMBER
+		ArchKit.AddCoverBarricade(L, `LaneCoverCenter_{tz}`, CFrame.new(ox, oy + 4.2, oz + tz * 58), Vector3.new(26, 8.4, 4.2), acc)
+		for _, lx in { -54, 54 } do
+			ArchKit.AddCoverBarricade(L, `LaneCoverFlank_{tz}_{lx}`, CFrame.new(ox + lx, oy + 4.0, oz + tz * 76), Vector3.new(18, 8.0, 4.0), acc)
+			ArchKit.AddSupplyCrate(L, `CourtCrate_{tz}_{lx}`, CFrame.new(ox + lx * 0.65, oy + 3.2, oz + tz * 34), Vector3.new(7.5, 6.4, 7.5), acc)
+		end
+	end
+
+	-- Overhead Architectural Arena Trusses
+	for _, tz in { -72, 0, 72 } do
+		ArchKit.AddOverheadTruss(L, `BigCourtTruss_{tz}`, Vector3.new(ox, oy + 30, oz + tz), sx - 16, if tz < 0 then C.CYAN else C.AMBER)
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 30, 1.5), CFrame.new(ox, oy + 15, oz - 96), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 30, 1.5), CFrame.new(ox, oy + 15, oz + 96), C.AMBER)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 118, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 84, 108),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 2 (ARENA #21): BIG NEON BLOCKS (240x260 — 5-LANE CQB HOLO-MAZE)
+-- ============================================================================
+
+local function buildBigNeonBlocks(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+
+	ArchKit.MakePart(L.primary, "MazeDeck", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.SLATE_DARK, Enum.Material.Concrete)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 26, C.MINT, C.CORAL)
+
+	-- 5-Lane Mirrored Partition Walls + Luminous Floor Wayfinding Strips
+	for _, lx in { -80, -40, 0, 40, 80 } do
+		ArchKit.MakePart(L.micro, `LaneGlow_{lx}`, Vector3.new(0.28, 0.12, sz - 44), CFrame.new(ox + lx, oy + 0.06, oz), if lx == 0 then C.GOLD else C.CYAN, Enum.Material.Neon, nil, false)
+	end
+	for _, mx in { -60, 60 } do
+		for _, mz in { -54, 54 } do
+			ArchKit.AddCoverBarricade(L, `MazeWall_{mx}_{mz}`, CFrame.new(ox + mx, oy + 6.0, oz + mz), Vector3.new(26, 12, 4.5), if mz < 0 then C.MINT else C.CORAL)
+		end
+		ArchKit.AddCoverBarricade(L, `MidDivider_{mx}`, CFrame.new(ox + mx, oy + 6.0, oz), Vector3.new(5.0, 12, 34), C.SKY)
+	end
+
+	-- 4 Corner 2-Story Ambush Box Rooms + Elevated Cross-Partition Walkways (+12 studs)
+	for _, cx in { -86, 86 } do
+		for _, cz in { -78, 78 } do
+			local acc = if cz < 0 then C.MINT else C.CORAL
+			ArchKit.MakePart(L.primary, `AmbushRoof_{cx}_{cz}`, Vector3.new(36, 2.2, 36), CFrame.new(ox + cx, oy + 12, oz + cz), C.SLATE_MID, Enum.Material.Metal)
+			ArchKit.MakePart(L.micro, `AmbushTrim_{cx}_{cz}`, Vector3.new(36.6, 0.28, 36.6), CFrame.new(ox + cx, oy + 13.2, oz + cz), acc, Enum.Material.Neon, nil, false)
+			ArchKit.AddArchPillar(L, `AmbushPost_{cx}_{cz}`, Vector3.new(ox + cx - (if cx > 0 then 16 else -16), oy, oz + cz - (if cz > 0 then 16 else -16)), 12, 3.0, acc)
+			ArchKit.AddJumpPad(L, `CornerJump_{cx}_{cz}`, Vector3.new(ox + cx * 0.65, oy, oz + cz), acc, 84, jumpPads)
+		end
+	end
+	ArchKit.MakePart(L.sub, "CrossWalkX", Vector3.new(172, 2.0, 14), CFrame.new(ox, oy + 12, oz), C.SLATE_MID, Enum.Material.DiamondPlate)
+	ArchKit.MakePart(L.sub, "CrossWalkZ", Vector3.new(14, 2.0, 156), CFrame.new(ox, oy + 12, oz), C.SLATE_MID, Enum.Material.DiamondPlate)
+	ArchKit.MakePart(L.micro, "CrossHubGlow", Vector3.new(18, 0.24, 18), CFrame.new(ox, oy + 13.15, oz), C.GOLD, Enum.Material.Neon, nil, false)
+
+	-- 2 Central Flank JumpPads + Modular Crate Clusters
+	for _, side in { -1, 1 } do
+		ArchKit.AddJumpPad(L, `MidJump_{side}`, Vector3.new(ox + side * 24, oy, oz), C.GOLD, 84, jumpPads)
+		ArchKit.AddSupplyCrate(L, `MidCrate_{side}`, CFrame.new(ox + side * 26, oy + 3.5, oz + side * 34), Vector3.new(9, 7, 9), C.CYAN)
+		ArchKit.AddSupplyCrate(L, `MidCrateOpp_{side}`, CFrame.new(ox + side * 26, oy + 3.5, oz - side * 34), Vector3.new(9, 7, 9), C.CORAL)
+	end
+
+	ArchKit.AddOverheadTruss(L, "MazeTrussN", Vector3.new(ox, oy + 28, oz - 56), sx - 20, C.MINT)
+	ArchKit.AddOverheadTruss(L, "MazeTrussS", Vector3.new(ox, oy + 28, oz + 56), sx - 20, C.CORAL)
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 28, 1.5), CFrame.new(ox, oy + 14, oz - 92), C.MINT)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 28, 1.5), CFrame.new(ox, oy + 14, oz + 92), C.CORAL)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 112, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 84, 98),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = {},
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 3 (ARENA #22): BIG CROSS PLAZA (280x280 — 4 QUADRANTS & 2-TIER CITADEL)
+-- ============================================================================
+
+local function buildBigCrossPlaza(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+	local slideRamps: { BasePart } = {}
+
+	ArchKit.MakePart(L.primary, "PlazaBase", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.WARM_CONCRETE, Enum.Material.Concrete)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 32, C.CYAN, C.GOLD)
+
+	-- Central 2-Tier Nexus Citadel (+12 Mid Deck, +24 Crown Overlook)
+	ArchKit.MakePart(L.primary, "CitadelTier1", Vector3.new(46, 12, 46), CFrame.new(ox, oy + 6, oz), C.SLATE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.micro, "CitadelTrim1", Vector3.new(46.8, 0.28, 46.8), CFrame.new(ox, oy + 12.15, oz), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.sub, "CitadelTier2", Vector3.new(26, 2.4, 26), CFrame.new(ox, oy + 24, oz), C.CONCRETE, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.micro, "CitadelTrim2", Vector3.new(26.8, 0.28, 26.8), CFrame.new(ox, oy + 25.3, oz), C.CYAN, Enum.Material.Neon, nil, false)
+	for _, px in { -11, 11 } do
+		for _, pz in { -11, 11 } do
+			ArchKit.AddArchPillar(L, `CitadelCol_{px}_{pz}`, Vector3.new(ox + px, oy + 12, oz + pz), 12, 2.6, C.GOLD)
+		end
+	end
+
+	-- 4 Mega Elevated Quadrants (+12 studs) + 8 JumpPads + 4 Diagonal SlideRamps + Dual Sky-Bridges
+	for _, qx in { -1, 1 } do
+		for _, qz in { -1, 1 } do
+			local acc = if qz < 0 then C.CYAN else C.GOLD
+			local cx = ox + qx * 86
+			local cz = oz + qz * 86
+			ArchKit.MakePart(L.primary, `MegaQuad_{qx}_{qz}`, Vector3.new(72, 12, 72), CFrame.new(cx, oy + 6, cz), C.SLATE_MID, Enum.Material.Concrete)
+			ArchKit.MakePart(L.micro, `QuadTrim_{qx}_{qz}`, Vector3.new(72.6, 0.28, 72.6), CFrame.new(cx, oy + 12.15, cz), acc, Enum.Material.Neon, nil, false)
+			ArchKit.AddCoverBarricade(L, `QuadCover_{qx}_{qz}`, CFrame.new(cx - qx * 16, oy + 15.6, cz - qz * 16), Vector3.new(18, 7.2, 3.8), acc)
+
+			-- Outer corner JumpPad + Inner Citadel-launch JumpPad (= 8 JumpPads total)
+			ArchKit.AddJumpPad(L, `OuterJump_{qx}_{qz}`, Vector3.new(ox + qx * 124, oy, oz + qz * 124), acc, 88, jumpPads)
+			ArchKit.AddJumpPad(L, `InnerJump_{qx}_{qz}`, Vector3.new(ox + qx * 36, oy, oz + qz * 36), C.MINT, 94, jumpPads)
+
+			-- 4 Diagonal SlideRamps sweeping up to the 4 Mega Quadrants
+			local rampCf = CFrame.new(ox + qx * 46, oy + 6.1, oz + qz * 68)
+				* CFrame.Angles(0, if qz < 0 then 0 else math.pi, 0)
+			ArchKit.AddSlideRamp(L, `QuadRamp_{qx}_{qz}`, Vector3.new(16, 12.2, 26), rampCf, acc, slideRamps)
+		end
+	end
+
+	-- Sky-Bridge Ring linking all 4 Quadrants around the Citadel at Y = +12
+	for _, side in { -1, 1 } do
+		ArchKit.MakePart(L.sub, `SkyBridgeZ_{side}`, Vector3.new(18, 2.2, 104), CFrame.new(ox + side * 86, oy + 11, oz), C.CONCRETE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `SkyBridgeX_{side}`, Vector3.new(104, 2.2, 18), CFrame.new(ox, oy + 11, oz + side * 86), C.CONCRETE, Enum.Material.SmoothPlastic)
+	end
+
+	ArchKit.AddOverheadTruss(L, "CrossTrussN", Vector3.new(ox, oy + 34, oz - 68), sx - 24, C.CYAN)
+	ArchKit.AddOverheadTruss(L, "CrossTrussS", Vector3.new(ox, oy + 34, oz + 68), sx - 24, C.GOLD)
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 34, 1.5), CFrame.new(ox, oy + 17, oz - 104), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 34, 1.5), CFrame.new(ox, oy + 17, oz + 104), C.GOLD)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 122, 24)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 100, 100),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 4 (ARENA #23): BIG MONO SPIRE (260x280 — VNG-SAFE HOLO MONOLITH)
+-- ============================================================================
+
+local function buildBigMonoSpire(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local slideRamps: { BasePart } = {}
+
+	ArchKit.MakePart(L.primary, "MonoDeck", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.SLATE_DARK, Enum.Material.Granite)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 30, C.VIOLET, C.SKY)
+
+	-- Grand 2-Story Central Holo-Pavilion (+14 studs) with Playable Underpass Transit Tunnel Underneath!
+	ArchKit.MakePart(L.primary, "PavilionDeck", Vector3.new(76, 2.6, 56), CFrame.new(ox, oy + 14, oz), C.SLATE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.micro, "PavilionTrim", Vector3.new(76.8, 0.28, 56.8), CFrame.new(ox, oy + 15.4, oz), C.VIOLET, Enum.Material.Neon, nil, false)
+	for _, px in { -34, 34 } do
+		for _, pz in { -24, 24 } do
+			ArchKit.AddArchPillar(L, `PavCol_{px}_{pz}`, Vector3.new(ox + px, oy, oz + pz), 14, 4.2, C.VIOLET)
+		end
+	end
+	-- Central Beacon Spire Crown rising through Pavilion
+	ArchKit.AddArchPillar(L, "GrandBeaconSpire", Vector3.new(ox, oy + 15, oz), 28, 6.4, C.CYAN)
+	local spireCrown = ArchKit.MakePart(L.micro, "SpireCrystal", Vector3.new(5.5, 8.5, 5.5), CFrame.new(ox, oy + 46, oz) * CFrame.Angles(0, math.rad(45), 0), C.VIOLET, Enum.Material.Neon, 0.15, false)
+	ArchKit.AttachPointLight(spireCrown, C.VIOLET, 1.8, 56)
+
+	-- 4 Flank Slide Ramps sweeping up onto the 2-Story Pavilion + Underpass Cover Walls
+	for _, side in { -1, 1 } do
+		ArchKit.AddSlideRamp(L, `PavRampN_{side}`, Vector3.new(18, 14.2, 28), CFrame.new(ox + side * 26, oy + 7.1, oz - 42), C.VIOLET, slideRamps)
+		ArchKit.AddSlideRamp(L, `PavRampS_{side}`, Vector3.new(18, 14.2, 28), CFrame.new(ox + side * 26, oy + 7.1, oz + 42) * CFrame.Angles(0, math.pi, 0), C.SKY, slideRamps)
+		ArchKit.AddCoverBarricade(L, `UnderpassCover_{side}`, CFrame.new(ox + side * 14, oy + 3.8, oz), Vector3.new(4.2, 7.6, 20), C.CYAN)
+	end
+
+	-- Twin Mirrored Obelisk Courtyards (100% VNG-safe geometric Holo-Monoliths!)
+	for _, sideZ in { -1, 1 } do
+		local acc = if sideZ < 0 then C.VIOLET else C.SKY
+		for _, oxOff in { -86, -42, 42, 86 } do
+			ArchKit.AddArchPillar(L, `CourtyardObelisk_{sideZ}_{oxOff}`, Vector3.new(ox + oxOff, oy, oz + sideZ * 78), 16, 4.4, acc)
+		end
+		ArchKit.AddCoverBarricade(L, `CourtMonolith_{sideZ}`, CFrame.new(ox, oy + 4.4, oz + sideZ * 88), Vector3.new(28, 8.8, 4.4), acc)
+		ArchKit.AddCoverBarricade(L, `FlankMonolithW_{sideZ}`, CFrame.new(ox - 84, oy + 4.2, oz + sideZ * 40), Vector3.new(20, 8.4, 4.0), acc)
+		ArchKit.AddCoverBarricade(L, `FlankMonolithE_{sideZ}`, CFrame.new(ox + 84, oy + 4.2, oz + sideZ * 40), Vector3.new(20, 8.4, 4.0), acc)
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz - 102), C.VIOLET)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz + 102), C.SKY)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 120, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 92, 104),
+		barriers = { barA, barB },
+		jumpPads = {},
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 5 (ARENA #24): BIG MAGMA ONYX (260x280 — CALDERA & BOUNCE LAVA)
+-- ============================================================================
+
+local function buildBigMagmaOnyx(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+	local bounceLavas: { BasePart } = {}
+
+	-- Sunken Bouncing Holo-Magma Caldera Floor (10-70 dmg + 68 bounce launch!)
+	ArchKit.AddBounceLava(L, "BigMagmaCaldera", Vector3.new(sx - 8, 2.0, sz - 8), CFrame.new(ox, oy - 6.0, oz), bounceLavas)
+	ArchKit.AddStandardPerimeter(L, ox, oy - 6, oz, sx, sz, 36, C.AMBER, C.CORAL)
+
+	-- North & South Obsidian Spawn Plateaus + Central Obsidian Citadel Platform
+	ArchKit.MakePart(L.primary, "OnyxSpawnN", Vector3.new(176, 6.4, 56), CFrame.new(ox, oy - 3.2, oz - 104), C.OBSIDIAN, Enum.Material.Granite)
+	ArchKit.MakePart(L.primary, "OnyxSpawnS", Vector3.new(176, 6.4, 56), CFrame.new(ox, oy - 3.2, oz + 104), C.OBSIDIAN, Enum.Material.Granite)
+	ArchKit.MakePart(L.primary, "OnyxCenterDeck", Vector3.new(64, 8.4, 64), CFrame.new(ox, oy - 2.2, oz), C.OBSIDIAN, Enum.Material.Granite)
+	ArchKit.MakePart(L.micro, "OnyxCenterVein", Vector3.new(64.8, 0.28, 64.8), CFrame.new(ox, oy + 2.15, oz), C.AMBER, Enum.Material.Neon, nil, false)
+	ArchKit.AddArchPillar(L, "OnyxSpireCore", Vector3.new(ox, oy + 2.0, oz), 26, 7.2, C.AMBER)
+
+	-- Multi-Pillar Obsidian Stepping Islands + High-Tension Steel Catwalks + 4 JumpPads
+	for _, side in { -1, 1 } do
+		ArchKit.MakePart(L.primary, `OnyxFlankIsland_{side}`, Vector3.new(44, 9.0, 56), CFrame.new(ox + side * 88, oy - 1.5, oz), C.OBSIDIAN, Enum.Material.Granite)
+		ArchKit.MakePart(L.micro, `OnyxIslandVein_{side}`, Vector3.new(44.6, 0.28, 56.6), CFrame.new(ox + side * 88, oy + 3.15, oz), C.CORAL, Enum.Material.Neon, nil, false)
+		ArchKit.AddCoverBarricade(L, `OnyxFlankCover_{side}`, CFrame.new(ox + side * 88, oy + 7.0, oz), Vector3.new(16, 8.0, 4.2), C.AMBER)
+
+		-- High-tension titanium catwalks linking Spawns -> Flanks -> Center
+		ArchKit.MakePart(L.joinery, `CatwalkMain_{side}`, Vector3.new(16, 1.8, 152), CFrame.new(ox + side * 44, oy - 0.9, oz), C.TITANIUM, Enum.Material.DiamondPlate)
+		ArchKit.MakePart(L.joinery, `CatwalkCross_{side}`, Vector3.new(54, 1.8, 14), CFrame.new(ox + side * 56, oy + 1.2, oz), C.TITANIUM, Enum.Material.DiamondPlate)
+		ArchKit.MakePart(L.micro, `CatwalkGlow_{side}`, Vector3.new(0.26, 0.26, 148), CFrame.new(ox + side * 52, oy + 0.2, oz), C.AMBER, Enum.Material.Neon, nil, false)
+
+		for _, tz in { -1, 1 } do
+			ArchKit.AddJumpPad(L, `OnyxJump_{side}_{tz}`, Vector3.new(ox + side * 78, oy, oz + tz * 68), if tz < 0 then C.AMBER else C.CORAL, 92, jumpPads)
+			ArchKit.AddCoverBarricade(L, `OnyxSpawnCover_{side}_{tz}`, CFrame.new(ox + side * 40, oy + 4.0, oz + tz * 86), Vector3.new(20, 8.0, 4.0), C.AMBER)
+		end
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz - 74), C.AMBER)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz + 74), C.CORAL)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 114, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 84, 102),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = {},
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = bounceLavas,
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 6 (ARENA #25): BIG AQUA SPLASH (250x270 — AQUATIC TRAMPOLINE ARENA)
+-- ============================================================================
+
+local function buildBigAquaSplash(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+	local slideRamps: { BasePart } = {}
+
+	-- Outer Bright Pool Water Ring + Expanded Floating Modular Inflatable Deck
+	ArchKit.MakePart(L.primary, "PoolBasin", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 3.6, oz), C.POOL_WATER, Enum.Material.Glass, 0.20)
+	ArchKit.MakePart(L.primary, "AquaMainDeck", Vector3.new(sx - 34, 3.6, sz - 34), CFrame.new(ox, oy - 1.8, oz), C.CONCRETE, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.micro, "AquaDeckRim", Vector3.new(sx - 33.2, 0.28, sz - 33.2), CFrame.new(ox, oy + 0.14, oz), C.CYAN, Enum.Material.Neon, nil, false)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 24, C.CYAN, C.GOLD)
+
+	-- 3 Central Trampoline JumpPads (Center + West/East Mid)
+	ArchKit.AddJumpPad(L, "AquaTrampCenter", Vector3.new(ox, oy, oz), C.GOLD, 98, jumpPads)
+	ArchKit.AddJumpPad(L, "AquaTrampW", Vector3.new(ox - 54, oy, oz), C.CYAN, 90, jumpPads)
+	ArchKit.AddJumpPad(L, "AquaTrampE", Vector3.new(ox + 54, oy, oz), C.MINT, 90, jumpPads)
+
+	-- 6 Colorful Flank SlideRamps & Raised Splash Cabana Platforms (+10 studs)
+	for _, side in { -1, 1 } do
+		local cx = ox + side * 78
+		ArchKit.MakePart(L.sub, `CabanaDeck_{side}`, Vector3.new(32, 2.2, 68), CFrame.new(cx, oy + 10, oz), C.MARBLE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.micro, `CabanaTrim_{side}`, Vector3.new(32.6, 0.28, 68.6), CFrame.new(cx, oy + 11.2, oz), C.SKY, Enum.Material.Neon, nil, false)
+		for _, pz in { -28, 28 } do
+			ArchKit.AddArchPillar(L, `CabanaPost_{side}_{pz}`, Vector3.new(cx, oy, oz + pz), 10, 2.8, C.CYAN)
+		end
+		ArchKit.AddSlideRamp(L, `AquaRampN_{side}`, Vector3.new(16, 10.2, 24), CFrame.new(cx, oy + 5.1, oz - 46), C.CYAN, slideRamps)
+		ArchKit.AddSlideRamp(L, `AquaRampS_{side}`, Vector3.new(16, 10.2, 24), CFrame.new(cx, oy + 5.1, oz + 46) * CFrame.Angles(0, math.pi, 0), C.GOLD, slideRamps)
+	end
+	-- Center-lane Splash SlideRamps leading toward the Trampoline Hub
+	ArchKit.AddSlideRamp(L, "AquaMidRampN", Vector3.new(18, 7.5, 22), CFrame.new(ox, oy + 3.75, oz - 46), C.MINT, slideRamps)
+	ArchKit.AddSlideRamp(L, "AquaMidRampS", Vector3.new(18, 7.5, 22), CFrame.new(ox, oy + 3.75, oz + 46) * CFrame.Angles(0, math.pi, 0), C.AMBER, slideRamps)
+
+	for _, tz in { -1, 1 } do
+		local acc = if tz < 0 then C.CYAN else C.GOLD
+		for _, lx in { -36, 36 } do
+			ArchKit.AddCoverBarricade(L, `SplashFloat_{tz}_{lx}`, CFrame.new(ox + lx, oy + 3.8, oz + tz * 76), Vector3.new(20, 7.6, 4.0), acc)
+		end
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 28, 1.5), CFrame.new(ox, oy + 14, oz - 94), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 28, 1.5), CFrame.new(ox, oy + 14, oz + 94), C.GOLD)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 112, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 84, 100),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- BIG MAP 7 (ARENA #26): BIG RAIL STATION (260x280 — TRIPLE MAGLEV & 4 CANISTERS)
+-- ============================================================================
+
+local function buildBigRailStation(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local slideRamps: { BasePart } = {}
+	local canisterParts: { BasePart } = {}
+	local canisterModels: { Model } = {}
+
+	ArchKit.MakePart(L.primary, "StationTrackBed", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.ASPHALT, Enum.Material.Concrete)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 30, C.CYAN, C.AMBER)
+
+	-- Triple Parallel Maglev Rail Tracks running North-South
+	for _, rx in { -44, 0, 44 } do
+		ArchKit.MakePart(L.joinery, `MaglevRail_{rx}`, Vector3.new(8.5, 0.65, sz - 24), CFrame.new(ox + rx, oy + 0.32, oz), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `MaglevBeam_{rx}`, Vector3.new(0.32, 0.24, sz - 28), CFrame.new(ox + rx, oy + 0.72, oz), C.CYAN, Enum.Material.Neon, nil, false)
+	end
+
+	-- 2 Futuristic Holo-Maglev Train Cars (Climbable Roofs + Symmetrical Side Cover)
+	for _, side in { -1, 1 } do
+		local tx = ox + side * 44
+		local tz = oz + side * 14
+		ArchKit.MakePart(L.primary, `MaglevCarA_{side}`, Vector3.new(14, 11.5, 42), CFrame.new(tx, oy + 6.4, tz - 34), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.primary, `MaglevCarB_{side}`, Vector3.new(14, 11.5, 42), CFrame.new(tx, oy + 6.4, tz + 34), C.SLATE, Enum.Material.Metal)
+		ArchKit.MakePart(L.sub, `MaglevRoofA_{side}`, Vector3.new(13.2, 1.2, 40), CFrame.new(tx, oy + 12.6, tz - 34), C.CONCRETE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.sub, `MaglevRoofB_{side}`, Vector3.new(13.2, 1.2, 40), CFrame.new(tx, oy + 12.6, tz + 34), C.CONCRETE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.micro, `MaglevStripeA_{side}`, Vector3.new(14.4, 0.30, 38), CFrame.new(tx, oy + 9.2, tz - 34), if side < 0 then C.CYAN else C.AMBER, Enum.Material.Neon, nil, false)
+		ArchKit.MakePart(L.micro, `MaglevStripeB_{side}`, Vector3.new(14.4, 0.30, 38), CFrame.new(tx, oy + 9.2, tz + 34), if side < 0 then C.CYAN else C.AMBER, Enum.Material.Neon, nil, false)
+	end
+
+	-- Twin 2-Story Terminal Concourses on West/East Flanks + 4 Slide Ramps + Sniper Windows
+	for _, side in { -1, 1 } do
+		local cx = ox + side * 102
+		ArchKit.MakePart(L.primary, `ConcourseFloor_{side}`, Vector3.new(44, 2.6, 172), CFrame.new(cx, oy + 13, oz), C.SLATE_MID, Enum.Material.Concrete)
+		ArchKit.MakePart(L.sub, `ConcourseParapet_{side}`, Vector3.new(2.0, 4.0, 168), CFrame.new(cx - side * 21, oy + 16, oz), C.CONCRETE, Enum.Material.SmoothPlastic)
+		ArchKit.MakePart(L.micro, `ConcourseGlow_{side}`, Vector3.new(0.28, 0.28, 164), CFrame.new(cx - side * 22.1, oy + 18.0, oz), C.SKY, Enum.Material.Neon, nil, false)
+		for _, pz in { -72, 0, 72 } do
+			ArchKit.AddArchPillar(L, `StationCol_{side}_{pz}`, Vector3.new(cx - side * 18, oy, oz + pz), 13, 3.8, C.SKY)
+		end
+		ArchKit.AddSlideRamp(L, `StationRampN_{side}`, Vector3.new(18, 13.2, 28), CFrame.new(cx - side * 6, oy + 6.6, oz - 100), C.CYAN, slideRamps)
+		ArchKit.AddSlideRamp(L, `StationRampS_{side}`, Vector3.new(18, 13.2, 28), CFrame.new(cx - side * 6, oy + 6.6, oz + 100) * CFrame.Angles(0, math.pi, 0), C.AMBER, slideRamps)
+	end
+
+	-- 4 Explosive Canisters placed symmetrically along central rail choke points!
+	local canHp = if def.canisterHp > 0 then def.canisterHp else 50
+	local canDmg = if def.canisterDamage > 0 then def.canisterDamage else 75
+	for idx, off in {
+		Vector3.new(-22, 0, -48),
+		Vector3.new(22, 0, -48),
+		Vector3.new(-22, 0, 48),
+		Vector3.new(22, 0, 48),
+	} do
+		ArchKit.AddExplosiveCanister(L, `StationCanister_{idx}`, Vector3.new(ox + off.X, oy, oz + off.Z), canHp, canDmg, canisterParts, canisterModels)
+	end
+
+	ArchKit.AddCoverBarricade(L, "CenterTrackBlock", CFrame.new(ox, oy + 4.2, oz), Vector3.new(18, 8.4, 8.0), C.GOLD)
+	for _, tz in { -68, 0, 68 } do
+		ArchKit.AddOverheadTruss(L, `StationTruss_{tz}`, Vector3.new(ox, oy + 32, oz + tz), sx - 20, C.SKY)
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz - 104), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 32, 1.5), CFrame.new(ox, oy + 16, oz + 104), C.AMBER)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 120, 22)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 92, 104),
+		barriers = { barA, barB },
+		jumpPads = {},
+		slideRamps = slideRamps,
+		canisters = canisterParts,
+		explosiveCanisters = canisterModels,
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+-- ============================================================================
+-- EXPERIMENTAL MAP 1 (ARENA #27): SPIN FACTORY (220x240 — ROTATING HOLO-TURBINE)
+-- ============================================================================
+
+local function buildSpinFactory(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local slideRamps: { BasePart } = {}
+	local rotatingParts: { BasePart } = {}
+
+	ArchKit.MakePart(L.primary, "FactoryFloor", Vector3.new(sx, 4, sz), CFrame.new(ox, oy - 2, oz), C.SLATE_MID, Enum.Material.Concrete)
+	ArchKit.MakePart(L.sub, "TurbinePitRing", Vector3.new(108, 0.30, 108), CFrame.new(ox, oy + 0.15, oz), C.SLATE_DARK, Enum.Material.DiamondPlate, nil, false)
+	ArchKit.MakePart(L.micro, "TurbineWarningRing", Vector3.new(112, 0.14, 112), CFrame.new(ox, oy + 0.08, oz), C.AMBER, Enum.Material.Neon, nil, false)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 30, C.AMBER, C.CYAN)
+
+	-- Central Armored Stationary Turbine Core Pedestal + Overhead Drive Shaft
+	ArchKit.MakePart(L.primary, "TurbineHubBase", Vector3.new(16, 12, 16), CFrame.new(ox, oy + 6, oz), C.SLATE, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "TurbineHubCap", Vector3.new(18, 2.0, 18), CFrame.new(ox, oy + 12.6, oz), C.TITANIUM, Enum.Material.Metal)
+	ArchKit.MakePart(L.micro, "TurbineHubGlow", Vector3.new(17, 0.30, 17), CFrame.new(ox, oy + 13.8, oz), C.AMBER, Enum.Material.Neon, nil, false)
+
+	-- Central ROTATING Holo-Turbine Assembly (4 Sweeping 4-Layer Vanes tagged RotatingPart!)
+	local pivotCf = CFrame.new(ox, oy + 4.5, oz)
+	local angSpeed = 0.65
+	for i = 0, 3 do
+		local rot = CFrame.Angles(0, math.rad(i * 90), 0)
+		local vaneCf = pivotCf * rot * CFrame.new(0, 0, -30)
+		ArchKit.AddRotatingPart(L.primary, `TurbineVane_{i}`, Vector3.new(4.8, 7.6, 44), vaneCf, C.SLATE_DARK, Enum.Material.Metal, pivotCf, angSpeed, rotatingParts, true)
+		ArchKit.AddRotatingPart(L.sub, `TurbineCap_{i}`, Vector3.new(5.4, 0.9, 44.4), vaneCf * CFrame.new(0, 4.2, 0), C.CONCRETE, Enum.Material.SmoothPlastic, pivotCf, angSpeed, rotatingParts, true)
+		ArchKit.AddRotatingPart(L.micro, `TurbineEdge_{i}`, Vector3.new(5.6, 0.28, 42), vaneCf * CFrame.new(0, 2.8, 0), C.AMBER, Enum.Material.Neon, pivotCf, angSpeed, rotatingParts, false)
+		ArchKit.AddRotatingPart(L.joinery, `TurbineFin_{i}`, Vector3.new(9.5, 3.2, 4.0), pivotCf * rot * CFrame.new(0, 1.0, -51), C.TITANIUM, Enum.Material.Metal, pivotCf, angSpeed, rotatingParts, true)
+	end
+
+	-- Dual Elevated Industrial Side Catwalks (+12 studs) + 4 Flank Slide Ramps
+	for _, side in { -1, 1 } do
+		local cx = ox + side * 84
+		ArchKit.MakePart(L.primary, `FactoryCatwalk_{side}`, Vector3.new(28, 2.4, 132), CFrame.new(cx, oy + 12, oz), C.SLATE, Enum.Material.DiamondPlate)
+		ArchKit.MakePart(L.micro, `FactoryCatTrim_{side}`, Vector3.new(0.28, 0.28, 128), CFrame.new(cx - side * 13.5, oy + 13.4, oz), C.AMBER, Enum.Material.Neon, nil, false)
+		for _, pz in { -54, 0, 54 } do
+			ArchKit.AddArchPillar(L, `FactCol_{side}_{pz}`, Vector3.new(cx, oy, oz + pz), 12, 3.4, C.AMBER)
+		end
+		ArchKit.AddSlideRamp(L, `FactRampN_{side}`, Vector3.new(16, 12.2, 24), CFrame.new(cx, oy + 6.1, oz - 78), C.CYAN, slideRamps)
+		ArchKit.AddSlideRamp(L, `FactRampS_{side}`, Vector3.new(16, 12.2, 24), CFrame.new(cx, oy + 6.1, oz + 78) * CFrame.Angles(0, math.pi, 0), C.AMBER, slideRamps)
+	end
+
+	for _, tz in { -1, 1 } do
+		local acc = if tz < 0 then C.CYAN else C.AMBER
+		ArchKit.AddCoverBarricade(L, `FactCoverMid_{tz}`, CFrame.new(ox, oy + 4.0, oz + tz * 70), Vector3.new(24, 8.0, 4.2), acc)
+		ArchKit.AddOverheadTruss(L, `FactTruss_{tz}`, Vector3.new(ox, oy + 32, oz + tz * 56), sx - 16, acc)
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 30, 1.5), CFrame.new(ox, oy + 15, oz - 84), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 30, 1.5), CFrame.new(ox, oy + 15, oz + 84), C.AMBER)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 102, 20)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 78, 92),
+		barriers = { barA, barB },
+		jumpPads = {},
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = nil,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+		rotatingParts = rotatingParts,
+	}
+end
+
+-- ============================================================================
+-- EXPERIMENTAL MAP 2 (ARENA #28): TITAN GATE (220x240 — 38-STUD ARMORED BLAST GATE)
+-- ============================================================================
+
+local function buildTitanGate(world: Folder, def: MapRegistry.MapDef): ArenaRef
+	local f = Instance.new("Folder")
+	f.Name = `Arena_{def.id}`
+	f.Parent = world
+	local L = ArchKit.CreateLayers(f)
+
+	local ox, oy, oz = def.originOffset[1], def.originOffset[2], def.originOffset[3]
+	local sx, sz = def.sizeX, def.sizeZ
+	local jumpPads: { BasePart } = {}
+	local slideRamps: { BasePart } = {}
+
+	-- Recessed Lower HazardWater Channel running under the Blast Gate flanks
+	local water = ArchKit.AddHazardWater(L, "GateChannelWater", Vector3.new(sx - 8, 2.0, 54), CFrame.new(ox, oy - 7.5, oz))
+
+	-- North & South Armored Approaches + Central Lower Causeway through the Gate
+	ArchKit.MakePart(L.primary, "GateApronN", Vector3.new(sx, 4, 96), CFrame.new(ox, oy - 2, oz - 72), C.CONCRETE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.primary, "GateApronS", Vector3.new(sx, 4, 96), CFrame.new(ox, oy - 2, oz + 72), C.CONCRETE, Enum.Material.Concrete)
+	ArchKit.MakePart(L.primary, "GateCenterBridge", Vector3.new(44, 4, 56), CFrame.new(ox, oy - 2, oz), C.SLATE_MID, Enum.Material.Concrete)
+	ArchKit.AddStandardPerimeter(L, ox, oy, oz, sx, sz, 34, C.CYAN, C.CORAL)
+
+	-- Iconic Towering Central Armored Blast Gate (height = 38 studs!)
+	for _, side in { -1, 1 } do
+		local gx = ox + side * 34
+		ArchKit.MakePart(L.primary, `GatePylon_{side}`, Vector3.new(22, 38, 18), CFrame.new(gx, oy + 19, oz), C.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.sub, `GateButtress_{side}`, Vector3.new(25, 6, 22), CFrame.new(gx, oy + 3, oz), C.SLATE_DARK, Enum.Material.Metal)
+		ArchKit.MakePart(L.joinery, `GateArmorBand_{side}`, Vector3.new(23.5, 2.4, 19.5), CFrame.new(gx, oy + 20, oz), C.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `GatePylonGlow_{side}`, Vector3.new(0.30, 32, 18.8), CFrame.new(gx - side * 11.2, oy + 19, oz), C.CYAN, Enum.Material.Neon, nil, false)
+	end
+	-- Massive Armored Blast Gate Lintel Crown (Y = 32..38 studs) + Playable Mid-Level Sniper Arch Bridge (Y = +22)
+	ArchKit.MakePart(L.primary, "GateCrownLintel", Vector3.new(124, 6.0, 18), CFrame.new(ox, oy + 35, oz), C.SLATE_DARK, Enum.Material.Metal)
+	ArchKit.MakePart(L.sub, "GateCrownCap", Vector3.new(128, 1.4, 20), CFrame.new(ox, oy + 38.4, oz), C.CONCRETE, Enum.Material.SmoothPlastic)
+	ArchKit.MakePart(L.micro, "GateCrownBeam", Vector3.new(118, 0.32, 18.8), CFrame.new(ox, oy + 35, oz), C.GOLD, Enum.Material.Neon, nil, false)
+
+	ArchKit.MakePart(L.primary, "GateSniperBridge", Vector3.new(152, 2.6, 16), CFrame.new(ox, oy + 22, oz), C.SLATE_MID, Enum.Material.DiamondPlate)
+	ArchKit.MakePart(L.micro, "GateSniperTrim", Vector3.new(152.6, 0.28, 16.6), CFrame.new(ox, oy + 23.4, oz), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.AddCoverBarricade(L, "GateSniperCover", CFrame.new(ox, oy + 26.2, oz), Vector3.new(20, 6.4, 3.6), C.GOLD)
+
+	-- High / Mid / Low Flanking Ramps + Side Bridges + 4 JumpPads vaulting onto Upper Sniper Arches
+	for _, side in { -1, 1 } do
+		local fx = ox + side * 82
+		-- Mid-height flanking side bridge across water (+10 studs)
+		ArchKit.MakePart(L.sub, `FlankBridge_{side}`, Vector3.new(26, 2.2, 62), CFrame.new(fx, oy + 10, oz), C.CONCRETE_MID, Enum.Material.Concrete)
+		ArchKit.AddSlideRamp(L, `GateRampN_{side}`, Vector3.new(18, 10.2, 24), CFrame.new(fx, oy + 5.1, oz - 42), C.CYAN, slideRamps)
+		ArchKit.AddSlideRamp(L, `GateRampS_{side}`, Vector3.new(18, 10.2, 24), CFrame.new(fx, oy + 5.1, oz + 42) * CFrame.Angles(0, math.pi, 0), C.CORAL, slideRamps)
+		for _, tz in { -1, 1 } do
+			ArchKit.AddJumpPad(L, `GateVaultJump_{side}_{tz}`, Vector3.new(ox + side * 66, oy, oz + tz * 58), if tz < 0 then C.CYAN else C.CORAL, 96, jumpPads)
+			ArchKit.AddCoverBarricade(L, `GateApronCover_{side}_{tz}`, CFrame.new(ox + side * 32, oy + 4.0, oz + tz * 66), Vector3.new(18, 8.0, 4.0), if tz < 0 then C.CYAN else C.CORAL)
+		end
+	end
+
+	local barA = ArchKit.MakeArenaBarrier(L, "BarrierA", Vector3.new(sx - 8, 36, 1.5), CFrame.new(ox, oy + 18, oz - 84), C.CYAN)
+	local barB = ArchKit.MakeArenaBarrier(L, "BarrierB", Vector3.new(sx - 8, 36, 1.5), CFrame.new(ox, oy + 18, oz + 84), C.CORAL)
+	local teamA, teamB = ArchKit.MakeTeamSpawns(ox, oy, oz, 102, 20)
+
+	return {
+		id = def.id,
+		folder = f,
+		teamASpawns = teamA,
+		teamBSpawns = teamB,
+		ffaSpawns = ArchKit.MakeFfaSpawns(ox, oy, oz, 78, 92),
+		barriers = { barA, barB },
+		jumpPads = jumpPads,
+		slideRamps = slideRamps,
+		canisters = {},
+		explosiveCanisters = {},
+		hazardFloor = water,
+		iceSurfaces = {},
+		upPortals = {},
+		bounceLavas = {},
+		breakableTiles = {},
+	}
+end
+
+function MapsBigAndExp.Build(world: Folder, def: MapRegistry.MapDef): ArenaRef?
+	if def.id == "big_sky_court" then
+		return buildBigSkyCourt(world, def)
+	elseif def.id == "big_neon_blocks" then
+		return buildBigNeonBlocks(world, def)
+	elseif def.id == "big_cross_plaza" then
+		return buildBigCrossPlaza(world, def)
+	elseif def.id == "big_mono_spire" then
+		return buildBigMonoSpire(world, def)
+	elseif def.id == "big_magma_onyx" then
+		return buildBigMagmaOnyx(world, def)
+	elseif def.id == "big_aqua_splash" then
+		return buildBigAquaSplash(world, def)
+	elseif def.id == "big_rail_station" then
+		return buildBigRailStation(world, def)
+	elseif def.id == "spin_factory" then
+		return buildSpinFactory(world, def)
+	elseif def.id == "titan_gate" then
+		return buildTitanGate(world, def)
+	end
+	return nil
+end
+
+return table.freeze(MapsBigAndExp)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">MapsCore5</string>
             <string name="Source"><![CDATA[--!strict
@@ -14074,7 +15617,7 @@ return table.freeze(MapsCore5)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">MapsEasy</string>
             <string name="Source"><![CDATA[--!strict
@@ -14476,7 +16019,7 @@ return table.freeze(MapsEasy)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">MapsHard</string>
             <string name="Source"><![CDATA[--!strict
@@ -14778,7 +16321,7 @@ return table.freeze(MapsHard)
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">MapsMedium</string>
             <string name="Source"><![CDATA[--!strict
@@ -15140,7 +16683,7 @@ return table.freeze(MapsMedium)
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">MatchService</string>
           <string name="Source"><![CDATA[--!strict
@@ -15148,6 +16691,7 @@ return table.freeze(MapsMedium)
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15166,21 +16710,11 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local PartyService = require(script.Parent.PartyService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TowerService = require(script.Parent.TowerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
-export type WorldData = {
-	lobbySpawn: CFrame,
-	pads: { WorldBuilder.PadRef },
-	arenas: { [string]: WorldBuilder.ArenaRef },
-	rangeBots: { Model },
-	leaderboardGui: SurfaceGui?,
-	leaderboardGuis: { wins: SurfaceGui?, streak: SurfaceGui?, ranked: SurfaceGui? }?,
-	lightingEffects: { atmosphere: string, colorCorrection: string, bloom: string, sunRays: string }?,
-	trainingZone: BasePart?,
-	aimTrainerBounds: BasePart?,
-	aimTrainerScoreLabel: TextLabel?,
-}
+export type WorldData = WorldBuilder.WorldData
 
 type MatchStatsRow = {
 	name: string,
@@ -15499,7 +17033,8 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 
 	task.spawn(function()
 		local psRules = PrivateServerService.GetRules()
-		local mapPool = MapRegistry.Maps
+		local teamSizeForPool = math.max(#teamA, #teamB)
+		local mapPool = MapRegistry.GetVotePool(teamSizeForPool, eventId)
 
 		-- Phase 0 (Ranked Only): Map Ban (1/team) + Weapon Ban (2/team)
 		if isRanked then
@@ -16221,7 +17756,38 @@ function MatchService.Start(worldData: WorldData)
 		end
 	end)
 
-	-- Poll all 9 physical Lobby Duel Pads every 0.35s
+	-- Analytical Heartbeat spin for spin_factory RotatingPart hazards (zero physics drift/glitch)
+	local rotatingCache: { { part: BasePart, pivot: CFrame, offset: CFrame, speed: number } } = {}
+	for _, inst in CollectionService:GetTagged("RotatingPart") do
+		if inst:IsA("BasePart") then
+			local pivotAttr = inst:GetAttribute("PivotCFrame")
+			local speedAttr = inst:GetAttribute("AngularSpeed")
+			local offsetAttr = inst:GetAttribute("LocalOffset")
+			if typeof(pivotAttr) == "CFrame" then
+				local localOff = if typeof(offsetAttr) == "CFrame" then offsetAttr else pivotAttr:ToObjectSpace(inst.CFrame)
+				local spd = if typeof(speedAttr) == "number" then speedAttr else 0.65
+				table.insert(rotatingCache, {
+					part = inst,
+					pivot = pivotAttr,
+					offset = localOff,
+					speed = spd,
+				})
+			end
+		end
+	end
+	if #rotatingCache > 0 then
+		local rotElapsed = 0
+		RunService.Heartbeat:Connect(function(dt: number)
+			rotElapsed += dt
+			for _, rec in rotatingCache do
+				if rec.part.Parent ~= nil then
+					rec.part.CFrame = rec.pivot * CFrame.Angles(0, rotElapsed * rec.speed, 0) * rec.offset
+				end
+			end
+		end)
+	end
+
+	-- Poll physical Lobby PvP Duel Pads every 0.35s (skip pve_tower pad owned by TowerService)
 	task.spawn(function()
 		while true do
 			local nowUnix = os.time()
@@ -16229,10 +17795,13 @@ function MatchService.Start(worldData: WorldData)
 			local activeArcade = EventsTasksConfig.GetActiveArcade(nowUnix)
 
 			for _, pad in worldData.pads do
+				if pad.mode == "pve_tower" or pad.isPveTower then
+					continue
+				end
 				local onPad: { Player } = {}
 				local pPos = pad.part.Position
 				for _, player in Players:GetPlayers() do
-					if PlayerMatch[player] == nil then
+					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) then
 						local char = player.Character
 						local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
 						if hrp ~= nil and hrp:IsA("BasePart") then
@@ -16298,7 +17867,10 @@ function MatchService.Start(worldData: WorldData)
 					local anchor = onPad[1]
 					-- Online Party Squad Queueing: Party Leader automatically brings online lobby squad onto Team A!
 					local tA = PartyService.FormSquadFromPool(anchor, pad.teamSize, onPad, function(cand: Player): boolean
-						return cand.Parent ~= nil and PlayerMatch[cand] == nil and (cand == anchor or isCompatibleQueue(anchor, cand))
+						return cand.Parent ~= nil
+							and PlayerMatch[cand] == nil
+							and not TowerService.IsPlayerInTower(cand)
+							and (cand == anchor or isCompatibleQueue(anchor, cand))
 					end)
 					local inA: { [Player]: boolean } = {}
 					for _, p in tA do
@@ -16313,7 +17885,11 @@ function MatchService.Start(worldData: WorldData)
 					if #tA >= pad.teamSize and #remainingPool >= 1 then
 						local anchorB = remainingPool[1]
 						local tB = PartyService.FormSquadFromPool(anchorB, pad.teamSize, remainingPool, function(cand: Player): boolean
-							return cand.Parent ~= nil and PlayerMatch[cand] == nil and not inA[cand] and isCompatibleQueue(anchor, cand)
+							return cand.Parent ~= nil
+								and PlayerMatch[cand] == nil
+								and not TowerService.IsPlayerInTower(cand)
+								and not inA[cand]
+								and isCompatibleQueue(anchor, cand)
 						end)
 						if #tB >= pad.teamSize then
 							local forcedM = PrivateServerService.GetRules().forcedMode
@@ -16341,7 +17917,7 @@ return MatchService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -16766,7 +18342,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">PartyService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17046,7 +18622,7 @@ return PartyService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">PrivateServerService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17213,7 +18789,7 @@ return PrivateServerService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">RankedService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17457,7 +19033,7 @@ return RankedService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">ReplicationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17597,7 +19173,7 @@ return ReplicationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">RollbackService</string>
           <string name="Source"><![CDATA[--!strict
@@ -17772,7 +19348,7 @@ return RollbackService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">ShopService</string>
           <string name="Source"><![CDATA[--!strict
@@ -18296,7 +19872,1009 @@ return ShopService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="43">
+        <Properties>
+          <string name="Name">TowerService</string>
+          <string name="Source"><![CDATA[--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared:WaitForChild("GameConfig"))
+local MapRegistry = require(Shared:WaitForChild("MapRegistry"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local TowerConfig = require(Shared:WaitForChild("TowerConfig"))
+
+local CombatService = require(script.Parent.CombatService)
+local DataService = require(script.Parent.DataService)
+local PrivateServerService = require(script.Parent.PrivateServerService)
+local TrainingService = require(script.Parent.TrainingService)
+local WorldBuilder = require(script.Parent.WorldBuilder)
+
+type DownedInfo = {
+	downedAt: number,
+	reviveSec: number,
+	beacon: BasePart?,
+	deadForWave: boolean,
+}
+
+type ActiveBot = {
+	model: Model,
+	def: TowerConfig.EnemyDef,
+	alive: boolean,
+	nextFireAt: number,
+	nextSpecialAt: number,
+	strafeDir: number,
+	strafeSwitchAt: number,
+	telegraphUntil: number,
+	telegraphPart: BasePart?,
+	sweepingUntil: number,
+	nextSweepTickAt: number,
+	sweepAngle: number,
+}
+
+type TowerRun = {
+	players: { Player },
+	wave: number,
+	phase: string,
+	bots: { ActiveBot },
+	downed: { [Player]: DownedInfo },
+	activeBoss: ActiveBot?,
+	bossTelegraph: boolean,
+	aborted: boolean,
+	botFolder: Folder,
+}
+
+local TowerService = {}
+
+local WorldDataRef: WorldBuilder.WorldData? = nil
+local IsInPvpMatchFn: ((player: Player) -> boolean)? = nil
+local ActiveRun: TowerRun? = nil
+local PlayerInTower: { [Player]: boolean } = {}
+local LastActionAt: { [Player]: number } = {}
+local ForceStartRequested = false
+local Started = false
+
+local COL_SLATE = Color3.fromRGB(22, 27, 38)
+local COL_SLATE_DARK = Color3.fromRGB(14, 18, 26)
+local COL_CONCRETE = Color3.fromRGB(224, 232, 244)
+local COL_TITANIUM = Color3.fromRGB(109, 120, 140)
+local COL_WARNING = Color3.fromRGB(255, 64, 52)
+local COL_REVIVE = Color3.fromRGB(255, 200, 32)
+
+local function rgbFromList(arr: { number }): Color3
+	return Color3.fromRGB(arr[1] or 0, arr[2] or 229, arr[3] or 255)
+end
+
+local function makeBotPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	col: Color3,
+	mat: Enum.Material,
+	transparency: number?,
+	canQuery: boolean
+): BasePart
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = canQuery
+	p.CanTouch = false
+	p.Color = col
+	p.Material = mat
+	p.Transparency = transparency or 0
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local function buildTowerBot(def: TowerConfig.EnemyDef, spawnCf: CFrame, parentFolder: Folder, serial: number): Model
+	local s = if def.id == "boss_nexus_overlord"
+		then 2.05
+		elseif def.id == "mini_boss_warden" then 1.50
+		elseif def.id == "holo_aegis" then 1.15
+		elseif def.id == "holo_scout" then 0.92
+		else 1.0
+	local accent = rgbFromList(def.accentColor)
+
+	local bot = Instance.new("Model")
+	bot.Name = `TowerBot_{def.id}_{serial}`
+
+	-- 4-Layer Bloodless Holo-Bot Chassis (HRP & Head queryable for crisp hitboxes & headshots)
+	local hrp = makeBotPart(bot, "HumanoidRootPart", Vector3.new(2.2, 2.6, 1.3) * s, spawnCf, COL_SLATE, Enum.Material.SmoothPlastic, nil, true)
+	makeBotPart(bot, "TorsoArmor", Vector3.new(2.45, 2.25, 1.45) * s, spawnCf * CFrame.new(0, 0.15 * s, 0), COL_CONCRETE, Enum.Material.SmoothPlastic, nil, false)
+	makeBotPart(bot, "ChestPlate", Vector3.new(1.85, 1.35, 1.55) * s, spawnCf * CFrame.new(0, 0.35 * s, 0), COL_SLATE_DARK, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "HoloCore", Vector3.new(0.85, 0.85, 1.62) * s, spawnCf * CFrame.new(0, 0.35 * s, 0), accent, Enum.Material.Neon, nil, false)
+	makeBotPart(bot, "ShoulderL", Vector3.new(0.9, 0.9, 1.35) * s, spawnCf * CFrame.new(-1.55 * s, 0.85 * s, 0), COL_TITANIUM, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "ShoulderR", Vector3.new(0.9, 0.9, 1.35) * s, spawnCf * CFrame.new(1.55 * s, 0.85 * s, 0), COL_TITANIUM, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "LegL", Vector3.new(0.84, 2.1, 0.94) * s, spawnCf * CFrame.new(-0.56 * s, -2.25 * s, 0), COL_SLATE_DARK, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "LegR", Vector3.new(0.84, 2.1, 0.94) * s, spawnCf * CFrame.new(0.56 * s, -2.25 * s, 0), COL_SLATE_DARK, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "Head", Vector3.new(1.46, 1.46, 1.46) * s, spawnCf * CFrame.new(0, 2.20 * s, 0), COL_CONCRETE, Enum.Material.SmoothPlastic, nil, true)
+	makeBotPart(bot, "HelmetCrown", Vector3.new(1.56, 0.44, 1.56) * s, spawnCf * CFrame.new(0, 2.76 * s, 0), COL_SLATE, Enum.Material.Metal, nil, false)
+	makeBotPart(bot, "Visor", Vector3.new(1.30, 0.38, 0.18) * s, spawnCf * CFrame.new(0, 2.24 * s, -0.72 * s), accent, Enum.Material.Neon, nil, false)
+
+	-- Archetype-distinct silhouettes (Aegis front holo-shield, Boss twin pylons & crown fin)
+	if def.id == "holo_aegis" then
+		makeBotPart(bot, "FrontHoloShield", Vector3.new(3.4, 4.4, 0.28) * s, spawnCf * CFrame.new(0, 0.25 * s, -1.65 * s), accent, Enum.Material.Neon, 0.42, false)
+		makeBotPart(bot, "ShieldFrameTop", Vector3.new(3.6, 0.24, 0.36) * s, spawnCf * CFrame.new(0, 2.45 * s, -1.65 * s), COL_TITANIUM, Enum.Material.Metal, nil, false)
+	elseif def.isBoss then
+		makeBotPart(bot, "BossCrestL", Vector3.new(0.45, 2.2, 0.7) * s, spawnCf * CFrame.new(-1.8 * s, 2.1 * s, 0.25 * s), accent, Enum.Material.Neon, nil, false)
+		makeBotPart(bot, "BossCrestR", Vector3.new(0.45, 2.2, 0.7) * s, spawnCf * CFrame.new(1.8 * s, 2.1 * s, 0.25 * s), accent, Enum.Material.Neon, nil, false)
+		makeBotPart(bot, "BossHaloRing", Vector3.new(3.2, 0.26, 3.2) * s, spawnCf * CFrame.new(0, 3.45 * s, 0), accent, Enum.Material.Neon, 0.25, false)
+	end
+
+	local hum = Instance.new("Humanoid")
+	hum.MaxHealth = def.hp
+	hum.Health = def.hp
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	hum.Parent = bot
+
+	bot.PrimaryPart = hrp
+	bot:SetAttribute("IsTowerBot", true)
+	bot:SetAttribute("TowerEnemyId", def.id)
+	bot:SetAttribute("FrontMitigation", def.frontMitigation)
+	bot:SetAttribute("IsBoss", def.isBoss)
+	CollectionService:AddTag(bot, "TowerBot")
+	bot.Parent = parentFolder
+	return bot
+end
+
+local function spawnLaserVisual(fromPos: Vector3, toPos: Vector3, col: Color3, thickness: number, lifetime: number)
+	local delta = toPos - fromPos
+	local len = delta.Magnitude
+	if len < 0.2 then
+		return
+	end
+	local beam = Instance.new("Part")
+	beam.Name = "TowerLaserBeam"
+	beam.Size = Vector3.new(thickness, thickness, len)
+	beam.CFrame = CFrame.lookAt(fromPos + delta * 0.5, toPos)
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.Color = col
+	beam.Material = Enum.Material.Neon
+	beam.Transparency = 0.2
+	beam.Parent = Workspace
+	Debris:AddItem(beam, lifetime)
+end
+
+local function spawnTelegraphRing(pos: Vector3, radius: number, col: Color3, duration: number): BasePart
+	local ring = Instance.new("Part")
+	ring.Name = "TowerTelegraphRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.4, radius * 2, radius * 2)
+	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Color = col
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.42
+	ring.Parent = Workspace
+	Debris:AddItem(ring, duration)
+	return ring
+end
+
+local function teleportPlayerAsync(player: Player, cf: CFrame, maxHp: number)
+	local char = player.Character
+	if char == nil then
+		player:LoadCharacterAsync()
+		char = player.Character
+	end
+	if char == nil then
+		return
+	end
+	PrivateServerService.ApplyToCharacter(char)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum ~= nil then
+		hum.MaxHealth = maxHp
+		hum.Health = maxHp
+		hum.WalkSpeed = GameConfig.baseWalkSpeed
+		hum.JumpPower = GameConfig.jumpPower
+	end
+	char:PivotTo(cf)
+	CombatService.ResetLoadoutAmmo(player)
+end
+
+local function clearDownedState(run: TowerRun, player: Player)
+	local info = run.downed[player]
+	if info ~= nil then
+		if info.beacon ~= nil and info.beacon.Parent ~= nil then
+			info.beacon:Destroy()
+		end
+		run.downed[player] = nil
+	end
+end
+
+local function isPlayerStandingAlive(run: TowerRun, player: Player): boolean
+	if player.Parent == nil or run.downed[player] ~= nil then
+		return false
+	end
+	local char = player.Character
+	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	return hum ~= nil and hum.Health > 0
+end
+
+local function countAliveBots(run: TowerRun): number
+	local n = 0
+	for _, b in run.bots do
+		if b.alive and b.model.Parent ~= nil then
+			local hum = b.model:FindFirstChildOfClass("Humanoid")
+			if hum ~= nil and hum.Health > 0 then
+				n += 1
+			else
+				b.alive = false
+			end
+		end
+	end
+	return n
+end
+
+local function broadcastTowerState(run: TowerRun, intermissionLeft: number?)
+	local bossHp = 0
+	local bossMaxHp = 0
+	local bossNameKey: string? = nil
+	local boss = run.activeBoss
+	if boss ~= nil and boss.alive and boss.model.Parent ~= nil then
+		local bHum = boss.model:FindFirstChildOfClass("Humanoid")
+		if bHum ~= nil and bHum.Health > 0 then
+			bossHp = math.floor(bHum.Health + 0.5)
+			bossMaxHp = math.floor(bHum.MaxHealth + 0.5)
+			bossNameKey = boss.def.nameKey
+		end
+	end
+
+	local downedName: string? = nil
+	local reviveRatio = 0
+	local downedLeftSec = 0
+	local now = os.clock()
+	for p, info in run.downed do
+		if not info.deadForWave and p.Parent ~= nil then
+			downedName = p.Name
+			reviveRatio = math.clamp(info.reviveSec / TowerConfig.reviveDurationSec, 0, 1)
+			downedLeftSec = math.max(0, math.ceil(TowerConfig.downedTimeoutSec - (now - info.downedAt)))
+			break
+		end
+	end
+
+	local payload: { [string]: unknown } = {
+		active = true,
+		phase = run.phase,
+		wave = run.wave,
+		maxWaves = #TowerConfig.Waves,
+		enemiesLeft = countAliveBots(run),
+		bossHp = bossHp,
+		bossMaxHp = bossMaxHp,
+		bossNameKey = bossNameKey,
+		bossTelegraph = run.bossTelegraph,
+		downedName = downedName,
+		reviveRatio = reviveRatio,
+		downedLeftSec = downedLeftSec,
+	}
+	if intermissionLeft ~= nil then
+		payload.intermissionLeft = intermissionLeft
+	end
+
+	local re = Remotes.Get("TowerUpdate")
+	for _, p in run.players do
+		if p.Parent ~= nil then
+			local perPlayer = table.clone(payload)
+			perPlayer.isSelfDowned = run.downed[p] ~= nil
+			re:FireClient(p, perPlayer)
+		end
+	end
+end
+
+local function applyBotDamageToPlayer(run: TowerRun, player: Player, dmg: number)
+	if not isPlayerStandingAlive(run, player) or dmg <= 0 then
+		return
+	end
+	local char = player.Character
+	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+	if char == nil or hum == nil or hrp == nil or not hrp:IsA("BasePart") then
+		return
+	end
+
+	local remaining = hum.Health - dmg
+	if remaining > 1 then
+		hum.Health = remaining
+		return
+	end
+
+	-- Enter Server-Authoritative Co-Op Downed State (2.5s revive within 8 studs -> 75 HP!)
+	hum.Health = 1
+	hum.WalkSpeed = 4
+	hum.JumpPower = 0
+
+	local beacon = Instance.new("Part")
+	beacon.Name = `ReviveBeacon_{player.UserId}`
+	beacon.Shape = Enum.PartType.Cylinder
+	beacon.Size = Vector3.new(18, 2.6, 2.6)
+	beacon.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	beacon.Anchored = true
+	beacon.CanCollide = false
+	beacon.CanQuery = false
+	beacon.CanTouch = false
+	beacon.Color = COL_REVIVE
+	beacon.Material = Enum.Material.Neon
+	beacon.Transparency = 0.55
+	beacon.Parent = run.botFolder
+
+	run.downed[player] = {
+		downedAt = os.clock(),
+		reviveSec = 0,
+		beacon = beacon,
+		deadForWave = false,
+	}
+end
+
+local function updateDownedAndRevives(run: TowerRun, dt: number, perchCf: CFrame)
+	local now = os.clock()
+	for p, info in run.downed do
+		if p.Parent == nil then
+			clearDownedState(run, p)
+			continue
+		end
+		if info.deadForWave then
+			continue
+		end
+		local dChar = p.Character
+		local dHrp = if dChar ~= nil then dChar:FindFirstChild("HumanoidRootPart") else nil
+		local dHum = if dChar ~= nil then dChar:FindFirstChildOfClass("Humanoid") else nil
+		if dChar == nil or dHrp == nil or not dHrp:IsA("BasePart") or dHum == nil then
+			info.deadForWave = true
+			continue
+		end
+		-- Keep downed player alive at 1 HP until revived or timeout expires
+		if dHum.Health <= 0 then
+			dHum.Health = 1
+		end
+		if info.beacon ~= nil and info.beacon.Parent ~= nil then
+			info.beacon.CFrame = CFrame.new(dHrp.Position + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		end
+
+		local hasRescuer = false
+		for _, mate in run.players do
+			if mate ~= p and isPlayerStandingAlive(run, mate) then
+				local mChar = mate.Character
+				local mHrp = if mChar ~= nil then mChar:FindFirstChild("HumanoidRootPart") else nil
+				if mHrp ~= nil and mHrp:IsA("BasePart") then
+					if (mHrp.Position - dHrp.Position).Magnitude <= TowerConfig.reviveRadiusStuds then
+						hasRescuer = true
+						break
+					end
+				end
+			end
+		end
+
+		info.reviveSec = TowerConfig.ComputeReviveProgress(info.reviveSec, dt, hasRescuer)
+		if info.reviveSec >= TowerConfig.reviveDurationSec then
+			clearDownedState(run, p)
+			dHum.Health = math.min(dHum.MaxHealth, TowerConfig.reviveRestoreHp)
+			dHum.WalkSpeed = GameConfig.baseWalkSpeed
+			dHum.JumpPower = GameConfig.jumpPower
+			Remotes.Get("StatusEffect"):FireClient(p, { kind = "Healed", duration = 1.4, amount = TowerConfig.reviveRestoreHp })
+		elseif (now - info.downedAt) >= TowerConfig.downedTimeoutSec then
+			info.deadForWave = true
+			if info.beacon ~= nil and info.beacon.Parent ~= nil then
+				info.beacon:Destroy()
+				info.beacon = nil
+			end
+			dChar:PivotTo(perchCf)
+		end
+	end
+end
+
+local function cleanupRun(run: TowerRun, returnToLobby: boolean)
+	local wd = WorldDataRef
+	for _, b in run.bots do
+		if b.telegraphPart ~= nil and b.telegraphPart.Parent ~= nil then
+			b.telegraphPart:Destroy()
+			b.telegraphPart = nil
+		end
+		if b.model.Parent ~= nil then
+			b.model:Destroy()
+		end
+	end
+	table.clear(run.bots)
+	for p in run.downed do
+		clearDownedState(run, p)
+	end
+	if run.botFolder.Parent ~= nil then
+		run.botFolder:Destroy()
+	end
+	for _, p in run.players do
+		PlayerInTower[p] = nil
+		CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
+		if p.Parent ~= nil then
+			Remotes.Get("TowerUpdate"):FireClient(p, { active = false })
+			if returnToLobby and wd ~= nil then
+				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+			end
+		end
+	end
+	if ActiveRun == run then
+		ActiveRun = nil
+	end
+end
+
+local function removePlayerFromRun(player: Player)
+	local run = ActiveRun
+	if run == nil or not PlayerInTower[player] then
+		return
+	end
+	PlayerInTower[player] = nil
+	clearDownedState(run, player)
+	for i = #run.players, 1, -1 do
+		if run.players[i] == player then
+			table.remove(run.players, i)
+		end
+	end
+	CombatService.SetMatchModifiers(player, nil, 1.0, nil, {}, 1.0)
+	if player.Parent ~= nil then
+		Remotes.Get("TowerUpdate"):FireClient(player, { active = false })
+		local wd = WorldDataRef
+		if wd ~= nil then
+			teleportPlayerAsync(player, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+		end
+	end
+	if #run.players == 0 then
+		run.aborted = true
+	end
+end
+
+local function collectBotSpawns(arena: WorldBuilder.ArenaRef): { CFrame }
+	local out: { CFrame } = {}
+	if arena.botSpawnPoints ~= nil then
+		for _, part in arena.botSpawnPoints do
+			local cfAttr = part:GetAttribute("SpawnCFrame")
+			if typeof(cfAttr) == "CFrame" then
+				table.insert(out, cfAttr)
+			else
+				table.insert(out, CFrame.new(part.Position + Vector3.new(0, 3.6, 0)))
+			end
+		end
+	end
+	if #out == 0 then
+		for _, inst in CollectionService:GetTagged("BotSpawnPoint") do
+			if inst:IsA("BasePart") and inst:IsDescendantOf(arena.folder) then
+				local cfAttr = inst:GetAttribute("SpawnCFrame")
+				if typeof(cfAttr) == "CFrame" then
+					table.insert(out, cfAttr)
+				else
+					table.insert(out, CFrame.new(inst.Position + Vector3.new(0, 3.6, 0)))
+				end
+			end
+		end
+	end
+	if #out == 0 then
+		for _, cf in arena.teamBSpawns do
+			table.insert(out, cf)
+		end
+	end
+	if #out == 0 then
+		local origin = MapRegistry.HoloTowerArena.originOffset
+		local base = Vector3.new(origin[1], origin[2] + 4, origin[3])
+		for idx = 1, 6 do
+			local ang = (idx / 6) * math.pi * 2
+			table.insert(out, CFrame.new(base + Vector3.new(math.cos(ang) * 76, 0, math.sin(ang) * 76)))
+		end
+	end
+	return out
+end
+
+local function startTowerRun(participants: { Player })
+	local wd = WorldDataRef
+	if wd == nil or ActiveRun ~= nil or #participants == 0 then
+		return
+	end
+	local arena = wd.arenas[TowerConfig.arenaId]
+	if arena == nil then
+		return
+	end
+
+	local botFolder = Instance.new("Folder")
+	botFolder.Name = "HoloTowerActiveBots"
+	botFolder.Parent = arena.folder
+
+	local run: TowerRun = {
+		players = table.clone(participants),
+		wave = 0,
+		phase = "Starting",
+		bots = {},
+		downed = {},
+		activeBoss = nil,
+		bossTelegraph = false,
+		aborted = false,
+		botFolder = botFolder,
+	}
+	ActiveRun = run
+
+	for idx, p in run.players do
+		PlayerInTower[p] = true
+		TrainingService.ForceExitTraining(p)
+		CombatService.ResetDamageLog(p)
+		CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
+		local sp = arena.teamASpawns[((idx - 1) % math.max(1, #arena.teamASpawns)) + 1]
+			or CFrame.new(
+				MapRegistry.HoloTowerArena.originOffset[1],
+				MapRegistry.HoloTowerArena.originOffset[2] + 5,
+				MapRegistry.HoloTowerArena.originOffset[3] + 50
+			)
+		teleportPlayerAsync(p, sp, GameConfig.maxHp)
+	end
+
+	local botSpawns = collectBotSpawns(arena)
+	local origin = MapRegistry.HoloTowerArena.originOffset
+	local arenaCenter = Vector3.new(origin[1], origin[2], origin[3])
+	local halfBound = math.min(MapRegistry.HoloTowerArena.sizeX, MapRegistry.HoloTowerArena.sizeZ) * 0.5 - 14
+	local bossAttr = if arena.bossPedestal ~= nil then arena.bossPedestal:GetAttribute("BossSpawnCFrame") else nil
+	local bossSpawnCf = if typeof(bossAttr) == "CFrame"
+		then bossAttr
+		elseif arena.bossPedestal ~= nil then CFrame.new(arena.bossPedestal.Position + Vector3.new(0, 6.2, 0))
+		else CFrame.new(arenaCenter + Vector3.new(0, 6.2, 0))
+	local perchCf = CFrame.new(arenaCenter + Vector3.new(0, 34, 88))
+
+	task.spawn(function()
+		local serial = 0
+		for waveIndex = 1, #TowerConfig.Waves do
+			if run.aborted or #run.players == 0 then
+				break
+			end
+			local waveDef = TowerConfig.Waves[waveIndex]
+			run.wave = waveDef.wave
+			run.phase = "Wave"
+			run.activeBoss = nil
+			run.bossTelegraph = false
+			table.clear(run.bots)
+
+			local spawnQueue: { string } = {}
+			for _ = 1, waveDef.scouts do
+				table.insert(spawnQueue, "holo_scout")
+			end
+			for _ = 1, waveDef.marksmen do
+				table.insert(spawnQueue, "holo_marksman")
+			end
+			for _ = 1, waveDef.aegis do
+				table.insert(spawnQueue, "holo_aegis")
+			end
+			if waveDef.boss ~= nil then
+				table.insert(spawnQueue, waveDef.boss)
+			end
+
+			local nowInit = os.clock()
+			for idx, enemyId in spawnQueue do
+				local def = TowerConfig.GetEnemy(enemyId)
+				if def ~= nil then
+					serial += 1
+					local spCf = if def.isBoss
+						then bossSpawnCf
+						else botSpawns[((idx - 1) % #botSpawns) + 1]
+					local model = buildTowerBot(def, spCf, run.botFolder, serial)
+					local rec: ActiveBot = {
+						model = model,
+						def = def,
+						alive = true,
+						nextFireAt = nowInit + 0.9 + math.random() * 0.6,
+						nextSpecialAt = nowInit + 4.5,
+						strafeDir = if idx % 2 == 0 then 1 else -1,
+						strafeSwitchAt = nowInit + 1.8,
+						telegraphUntil = 0,
+						telegraphPart = nil,
+						sweepingUntil = 0,
+						nextSweepTickAt = 0,
+						sweepAngle = 0,
+					}
+					table.insert(run.bots, rec)
+					if def.isBoss then
+						run.activeBoss = rec
+					end
+				end
+			end
+
+			broadcastTowerState(run)
+
+			local dt = 0.12
+			local lastBroadcast = 0
+			local squadWiped = false
+			while not run.aborted and #run.players > 0 do
+				local now = os.clock()
+				updateDownedAndRevives(run, dt, perchCf)
+
+				local standingPlayers: { Player } = {}
+				for _, p in run.players do
+					if isPlayerStandingAlive(run, p) then
+						table.insert(standingPlayers, p)
+					end
+				end
+				if #standingPlayers == 0 then
+					squadWiped = true
+					break
+				end
+
+				local aliveBotCount = 0
+				local anyTelegraph = false
+
+				for _, b in run.bots do
+					if not b.alive or b.model.Parent == nil then
+						continue
+					end
+					local bHum = b.model:FindFirstChildOfClass("Humanoid")
+					local bRoot = b.model.PrimaryPart
+					if bHum == nil or bHum.Health <= 0 or bRoot == nil then
+						b.alive = false
+						if b.telegraphPart ~= nil and b.telegraphPart.Parent ~= nil then
+							b.telegraphPart:Destroy()
+							b.telegraphPart = nil
+						end
+						continue
+					end
+					aliveBotCount += 1
+
+					-- Pick nearest standing player
+					local nearest: Player? = nil
+					local nearestPos = Vector3.zero
+					local nearestDist = math.huge
+					for _, tp in standingPlayers do
+						local tc = tp.Character
+						local tHrp = if tc ~= nil then tc:FindFirstChild("HumanoidRootPart") else nil
+						if tHrp ~= nil and tHrp:IsA("BasePart") then
+							local d = (tHrp.Position - bRoot.Position).Magnitude
+							if d < nearestDist then
+								nearestDist = d
+								nearest = tp
+								nearestPos = tHrp.Position
+							end
+						end
+					end
+
+					if nearest ~= nil then
+						local curPos = bRoot.Position
+						local lookTarget = Vector3.new(nearestPos.X, curPos.Y, nearestPos.Z)
+						local lookCf = if (lookTarget - curPos).Magnitude > 0.25
+							then CFrame.lookAt(curPos, lookTarget)
+							else bRoot.CFrame
+
+						if now >= b.strafeSwitchAt then
+							b.strafeDir = -b.strafeDir
+							b.strafeSwitchAt = now + 1.5 + math.random() * 1.1
+						end
+
+						-- Analytical movement (approach up to preferred range, then strafe cleanly within arena bounds)
+						local desiredRange = b.def.attackRange * 0.7
+						local stepVec = Vector3.zero
+						if nearestDist > desiredRange then
+							stepVec += lookCf.LookVector * (b.def.walkSpeed * dt)
+						else
+							stepVec += lookCf.RightVector * (b.strafeDir * b.def.walkSpeed * 0.62 * dt)
+						end
+						local nextPos = curPos + Vector3.new(stepVec.X, 0, stepVec.Z)
+						local clampedX = math.clamp(nextPos.X, arenaCenter.X - halfBound, arenaCenter.X + halfBound)
+						local clampedZ = math.clamp(nextPos.Z, arenaCenter.Z - halfBound, arenaCenter.Z + halfBound)
+						local finalPos = Vector3.new(clampedX, curPos.Y, clampedZ)
+						b.model:PivotTo(CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)))
+
+						-- Boss Telegraphed Special Attack (1.1s Nexus Laser Sweep + AoE Orbs / Warden Shockwave)
+						if b.def.isBoss and b.def.telegraphSec > 0 then
+							if b.telegraphUntil > 0 then
+								anyTelegraph = true
+								if now >= b.telegraphUntil then
+									b.telegraphUntil = 0
+									if b.telegraphPart ~= nil and b.telegraphPart.Parent ~= nil then
+										b.telegraphPart:Destroy()
+										b.telegraphPart = nil
+									end
+									if b.def.laserSweepDamage > 0 then
+										-- Nexus Overlord: 1.8s sweeping laser + telegraphed 28-dmg AoE orbs
+										b.sweepingUntil = now + 1.8
+										b.nextSweepTickAt = now
+										b.sweepAngle = -0.65
+										for _, spPlayer in standingPlayers do
+											local sc = spPlayer.Character
+											local sHrp = if sc ~= nil then sc:FindFirstChild("HumanoidRootPart") else nil
+											if sHrp ~= nil and sHrp:IsA("BasePart") then
+												local orbPos = Vector3.new(sHrp.Position.X, arenaCenter.Y + 0.5, sHrp.Position.Z)
+												spawnTelegraphRing(orbPos, 8.5, COL_WARNING, 0.85)
+												task.delay(0.85, function()
+													if run.aborted or ActiveRun ~= run then
+														return
+													end
+													for _, pCheck in run.players do
+														if isPlayerStandingAlive(run, pCheck) and pCheck.Character ~= nil then
+															local cHrp = pCheck.Character:FindFirstChild("HumanoidRootPart")
+															if cHrp ~= nil and cHrp:IsA("BasePart") then
+																if (cHrp.Position - orbPos).Magnitude <= 8.5 then
+																	applyBotDamageToPlayer(run, pCheck, b.def.damage)
+																end
+															end
+														end
+													end
+												end)
+											end
+										end
+									else
+										-- Mini-Boss Holo-Warden: 24-stud shockwave pulse
+										spawnTelegraphRing(Vector3.new(finalPos.X, arenaCenter.Y + 0.5, finalPos.Z), 24, rgbFromList(b.def.accentColor), 0.35)
+										for _, spPlayer in standingPlayers do
+											local sc = spPlayer.Character
+											local sHrp = if sc ~= nil then sc:FindFirstChild("HumanoidRootPart") else nil
+											if sHrp ~= nil and sHrp:IsA("BasePart") and (sHrp.Position - finalPos).Magnitude <= 24 then
+												applyBotDamageToPlayer(run, spPlayer, b.def.damage)
+											end
+										end
+									end
+									b.nextSpecialAt = now + 6.0
+								end
+							elseif b.sweepingUntil > now then
+								anyTelegraph = true
+								b.sweepAngle += dt * 0.85
+								local sweepDir = (CFrame.lookAt(finalPos, Vector3.new(nearestPos.X, finalPos.Y, nearestPos.Z)) * CFrame.Angles(0, b.sweepAngle, 0)).LookVector
+								local beamStart = finalPos + Vector3.new(0, 2.2, 0)
+								local beamEnd = beamStart + sweepDir * 95
+								spawnLaserVisual(beamStart, beamEnd, COL_WARNING, 0.75, 0.14)
+								if now >= b.nextSweepTickAt then
+									b.nextSweepTickAt = now + 0.32
+									for _, spPlayer in standingPlayers do
+										local sc = spPlayer.Character
+										local sHrp = if sc ~= nil then sc:FindFirstChild("HumanoidRootPart") else nil
+										if sHrp ~= nil and sHrp:IsA("BasePart") then
+											local rel = sHrp.Position - beamStart
+											local proj = rel:Dot(sweepDir)
+											if proj > 0 and proj < 95 then
+												local perp = (rel - sweepDir * proj).Magnitude
+												if perp <= 4.5 then
+													applyBotDamageToPlayer(run, spPlayer, b.def.laserSweepDamage)
+												end
+											end
+										end
+									end
+								end
+							elseif now >= b.nextSpecialAt then
+								b.telegraphUntil = now + b.def.telegraphSec
+								anyTelegraph = true
+								b.telegraphPart = spawnTelegraphRing(
+									Vector3.new(finalPos.X, arenaCenter.Y + 0.6, finalPos.Z),
+									if b.def.laserSweepDamage > 0 then 28 else 24,
+									COL_WARNING,
+									b.def.telegraphSec + 0.1
+								)
+							end
+						end
+
+						-- Standard Primary Bot Attack
+						if b.telegraphUntil == 0 and b.sweepingUntil <= now and now >= b.nextFireAt and nearestDist <= b.def.attackRange then
+							b.nextFireAt = now + b.def.fireInterval
+							local muzzle = finalPos + Vector3.new(0, 1.5, 0)
+							local rp = RaycastParams.new()
+							rp.FilterType = Enum.RaycastFilterType.Exclude
+							rp.FilterDescendantsInstances = { run.botFolder }
+							local hit = Workspace:Raycast(muzzle, (nearestPos - muzzle).Unit * (b.def.attackRange + 4), rp)
+							local tChar = nearest.Character
+							spawnLaserVisual(muzzle, if hit ~= nil then hit.Position else nearestPos, rgbFromList(b.def.accentColor), 0.24, 0.12)
+							if hit ~= nil and tChar ~= nil and hit.Instance:IsDescendantOf(tChar) then
+								applyBotDamageToPlayer(run, nearest, b.def.damage)
+							end
+						end
+					end
+				end
+
+				run.bossTelegraph = anyTelegraph
+				if aliveBotCount == 0 then
+					break
+				end
+				if (now - lastBroadcast) >= 0.25 then
+					lastBroadcast = now
+					broadcastTowerState(run)
+				end
+				task.wait(dt)
+			end
+
+			if run.aborted or #run.players == 0 then
+				break
+			end
+
+			if squadWiped then
+				run.phase = "Defeat"
+				run.bossTelegraph = false
+				broadcastTowerState(run)
+				task.wait(4)
+				break
+			end
+
+			-- Wave Cleared: Grant rewards, persist towerBestWave, revive squad & full recharge!
+			for _, p in run.players do
+				if p.Parent ~= nil then
+					DataService.GrantRewards(p, waveDef.rewardKeys, waveDef.rewardCoins, 35, waveDef.rewardEventTokens, 40)
+					DataService.RecordTowerBestWave(p, waveDef.wave)
+					clearDownedState(run, p)
+					local c = p.Character
+					local h = if c ~= nil then c:FindFirstChildOfClass("Humanoid") else nil
+					if c ~= nil and h ~= nil then
+						h.MaxHealth = GameConfig.maxHp
+						h.Health = GameConfig.maxHp
+						h.WalkSpeed = GameConfig.baseWalkSpeed
+						h.JumpPower = GameConfig.jumpPower
+					elseif #arena.teamASpawns > 0 then
+						local sp = arena.teamASpawns[math.random(1, #arena.teamASpawns)]
+						teleportPlayerAsync(p, sp, GameConfig.maxHp)
+					end
+					CombatService.ResetLoadoutAmmo(p)
+				end
+			end
+
+			if waveDef.wave >= #TowerConfig.Waves then
+				for _, p in run.players do
+					if p.Parent ~= nil then
+						DataService.GrantRewards(p, TowerConfig.wave10ClearBonusKeys, 0, 120, 0, 120)
+					end
+				end
+				run.phase = "Victory"
+				run.bossTelegraph = false
+				broadcastTowerState(run)
+				task.wait(5)
+				break
+			else
+				run.phase = "Intermission"
+				run.bossTelegraph = false
+				for sec = TowerConfig.intermissionSec, 1, -1 do
+					if run.aborted or #run.players == 0 then
+						break
+					end
+					broadcastTowerState(run, sec)
+					task.wait(1)
+				end
+			end
+		end
+
+		cleanupRun(run, true)
+	end)
+end
+
+function TowerService.IsPlayerInTower(player: Player): boolean
+	return PlayerInTower[player] == true
+end
+
+function TowerService.Init()
+	-- Lifecycle hook for Service Registry
+end
+
+function TowerService.Start(worldData: WorldBuilder.WorldData, isInPvpMatch: (player: Player) -> boolean)
+	if Started then
+		return
+	end
+	Started = true
+	WorldDataRef = worldData
+	IsInPvpMatchFn = isInPvpMatch
+
+	CombatService.SetTowerBotElimCallback(function(attacker: Player, botModel: Model, isHeadshot: boolean)
+		DataService.GrantRewards(attacker, 0, 5, if isHeadshot then 15 else 10, 0, 10)
+		local run = ActiveRun
+		if run == nil then
+			return
+		end
+		for _, b in run.bots do
+			if b.model == botModel then
+				b.alive = false
+				if b.telegraphPart ~= nil and b.telegraphPart.Parent ~= nil then
+					b.telegraphPart:Destroy()
+					b.telegraphPart = nil
+				end
+				break
+			end
+		end
+		Debris:AddItem(botModel, 0.25)
+	end)
+
+	Remotes.Get("TowerAction").OnServerEvent:Connect(function(player: Player, raw: unknown)
+		local now = os.clock()
+		if (now - (LastActionAt[player] or 0)) < 0.25 then
+			return
+		end
+		LastActionAt[player] = now
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local req = raw :: { [string]: unknown }
+		local action = req.action
+		if action == "Leave" then
+			removePlayerFromRun(player)
+		elseif action == "StartNow" then
+			if ActiveRun == nil and PlayerInTower[player] ~= true then
+				ForceStartRequested = true
+			end
+		end
+	end)
+
+	-- Poll Lobby pve_tower Pad every 0.35s (1-4 Players Co-Op, 5s countdown or instant at 4 / StartNow)
+	task.spawn(function()
+		local countdownEndAt: number? = nil
+		while true do
+			local wd = WorldDataRef
+			if wd ~= nil then
+				local towerPad: WorldBuilder.PadRef? = nil
+				for _, pad in wd.pads do
+					if pad.mode == TowerConfig.lobbyPadMode or pad.isPveTower then
+						towerPad = pad
+						break
+					end
+				end
+
+				if towerPad ~= nil then
+					if ActiveRun ~= nil then
+						countdownEndAt = nil
+						ForceStartRequested = false
+						towerPad.label.Text = `HOLO-TOWER CO-OP\nWave {ActiveRun.wave}/{#TowerConfig.Waves} Active`
+					else
+						local onPad: { Player } = {}
+						local pPos = towerPad.part.Position
+						for _, player in Players:GetPlayers() do
+							local inPvp = IsInPvpMatchFn ~= nil and IsInPvpMatchFn(player)
+							if not inPvp and PlayerInTower[player] ~= true then
+								local char = player.Character
+								local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
+								if hrp ~= nil and hrp:IsA("BasePart") then
+									if
+										math.abs(hrp.Position.X - pPos.X) <= 8.5
+										and math.abs(hrp.Position.Z - pPos.Z) <= 8.5
+										and math.abs(hrp.Position.Y - pPos.Y) <= 8
+									then
+										table.insert(onPad, player)
+										if #onPad >= TowerConfig.maxPlayers then
+											break
+										end
+									end
+								end
+							end
+						end
+
+						if #onPad == 0 then
+							countdownEndAt = nil
+							ForceStartRequested = false
+							towerPad.label.Text = `HOLO-TOWER CO-OP\n0 / {TowerConfig.maxPlayers} · 10 Waves + Boss`
+						else
+							local now = os.clock()
+							if countdownEndAt == nil then
+								countdownEndAt = now + TowerConfig.lobbyCountdownSec
+							end
+							local left = math.max(0, math.ceil((countdownEndAt :: number) - now))
+							towerPad.label.Text = `HOLO-TOWER CO-OP\n{#onPad} / {TowerConfig.maxPlayers} · Starting in {left}s`
+							if #onPad >= TowerConfig.maxPlayers or ForceStartRequested or now >= (countdownEndAt :: number) then
+								countdownEndAt = nil
+								ForceStartRequested = false
+								startTowerRun(onPad)
+							end
+						end
+					end
+				end
+			end
+			task.wait(0.35)
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player: Player)
+		LastActionAt[player] = nil
+		removePlayerFromRun(player)
+	end)
+end
+
+return TowerService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">TrainingService</string>
           <string name="Source"><![CDATA[--!strict
@@ -18712,7 +21290,7 @@ return TrainingService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -18732,6 +21310,8 @@ local MapsCore5 = require(MapsFolder:WaitForChild("MapsCore5"))
 local MapsEasy = require(MapsFolder:WaitForChild("MapsEasy"))
 local MapsMedium = require(MapsFolder:WaitForChild("MapsMedium"))
 local MapsHard = require(MapsFolder:WaitForChild("MapsHard"))
+local MapsBigAndExp = require(MapsFolder:WaitForChild("MapsBigAndExp"))
+local MapHoloTower = require(MapsFolder:WaitForChild("MapHoloTower"))
 
 export type PadRef = ArchKit.PadRef
 export type ArenaRef = ArchKit.ArenaRef
@@ -18907,7 +21487,7 @@ local function buildLeaderboardMonolith(
 	entries.Position = UDim2.fromOffset(24, 128)
 	entries.BackgroundTransparency = 1
 	entries.Font = Enum.Font.GothamBold
-	entries.Text = "1. Ready to Compete\n2. Step onto a Duel Pad!\n3. 52 Weapons · 18 Maps"
+	entries.Text = "1. Ready to Compete\n2. Step onto a Duel Pad!\n3. 55 Weapons · 29 Arenas"
 	entries.TextColor3 = Color3.fromRGB(232, 240, 252)
 	entries.TextSize = 28
 	entries.TextXAlignment = Enum.TextXAlignment.Left
@@ -19193,7 +21773,7 @@ local function buildAimTrainerArena(
 	scoreLabel.Position = UDim2.fromOffset(24, 18)
 	scoreLabel.BackgroundTransparency = 1
 	scoreLabel.Font = Enum.Font.GothamBlack
-	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 52-WEAPON TRIAL ACTIVE INSIDE RANGE"
+	scoreLabel.Text = "AIM TRAINER READY · STEP ON GRIDSHOT / TRACKING / HEADSHOT\nFREE 55-WEAPON TRIAL ACTIVE INSIDE RANGE"
 	scoreLabel.TextColor3 = Color3.fromRGB(236, 244, 255)
 	scoreLabel.TextScaled = true
 	scoreLabel.Parent = scoreBg
@@ -19217,7 +21797,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 	ArchKit.MakePart(L.micro, "CenterEmblemRing", Vector3.new(36, 0.18, 36), CFrame.new(0, 0.09, 22), C.CYAN, Enum.Material.Neon, nil, false)
 	ArchKit.MakePart(L.micro, "WalkwayMain", Vector3.new(1.5, 0.10, 56), CFrame.new(0, 0.05, -6), C.CYAN, Enum.Material.Neon, nil, false)
 	ArchKit.MakePart(L.micro, "WalkwayRow1", Vector3.new(136, 0.10, 1.4), CFrame.new(0, 0.05, -14), C.SKY, Enum.Material.Neon, nil, false)
-	ArchKit.MakePart(L.micro, "WalkwayRow2", Vector3.new(104, 0.10, 1.4), CFrame.new(0, 0.05, -36), C.GOLD, Enum.Material.Neon, nil, false)
+	ArchKit.MakePart(L.micro, "WalkwayRow2", Vector3.new(124, 0.10, 1.4), CFrame.new(0, 0.05, -36), C.GOLD, Enum.Material.Neon, nil, false)
 
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "LobbySpawn"
@@ -19261,20 +21841,21 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		ranked = rankedGui,
 	}
 
-	-- 9 Physical Holo-Sport Duel & Mode Pads (2 Clean Promenade Rows, ALL tagged DuelPad!)
+	-- 10 Physical Holo-Sport Duel & Mode Pads (2 Clean Promenade Rows, ALL tagged DuelPad!)
 	local pads: { PadRef } = {}
 	local padSpecs = {
 		-- Front Row (Standard Competitive Duels: 1v1 Bot, 1v1, 2v2, 3v3, 4v4, 5v5)
-		{ mode = "1v1_bot", teamSize = 1, isBotDuel = true, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-60, 0.45, -14), color = C.MINT, title = "1v1 BOT PRACTICE\nStep to Start" },
-		{ mode = "1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-36, 0.45, -14), color = C.CYAN, title = "1v1 DUEL\n0 / 2" },
-		{ mode = "2v2", teamSize = 2, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(-12, 0.45, -14), color = C.SKY, title = "2v2 DUEL\n0 / 4" },
-		{ mode = "3v3", teamSize = 3, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(12, 0.45, -14), color = C.GOLD, title = "3v3 DUEL\n0 / 6" },
-		{ mode = "4v4", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(36, 0.45, -14), color = C.AMBER, title = "4v4 SQUAD\n0 / 8" },
-		{ mode = "5v5", teamSize = 5, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, pos = Vector3.new(60, 0.45, -14), color = C.CORAL, title = "5v5 PRO\n0 / 10" },
-		-- Back Showcase Row (Ranked Competitive, Arcade TDM/FFA, Rotating LTM Event)
-		{ mode = "ranked_1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = true, isArcade = false, pos = Vector3.new(-36, 0.45, -36), color = C.GOLD, title = "RANKED 1v1\nELO + Ban Phase" },
-		{ mode = "arcade_tdm", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = true, pos = Vector3.new(0, 0.45, -36), color = C.VIOLET, title = "ARCADE TDM / FFA\n100 HP Respawn" },
-		{ mode = "ltm_event", teamSize = 2, isBotDuel = false, isLtm = true, isRanked = false, isArcade = false, pos = Vector3.new(36, 0.45, -36), color = C.CORAL, title = "LTM EVENT\nGun Game · Spleef" },
+		{ mode = "1v1_bot", teamSize = 1, isBotDuel = true, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-60, 0.45, -14), color = C.MINT, title = "1v1 BOT PRACTICE\nStep to Start" },
+		{ mode = "1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-36, 0.45, -14), color = C.CYAN, title = "1v1 DUEL\n0 / 2" },
+		{ mode = "2v2", teamSize = 2, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(-12, 0.45, -14), color = C.SKY, title = "2v2 DUEL\n0 / 4" },
+		{ mode = "3v3", teamSize = 3, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(12, 0.45, -14), color = C.GOLD, title = "3v3 DUEL\n0 / 6" },
+		{ mode = "4v4", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(36, 0.45, -14), color = C.AMBER, title = "4v4 SQUAD\n0 / 8" },
+		{ mode = "5v5", teamSize = 5, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(60, 0.45, -14), color = C.CORAL, title = "5v5 PRO\n0 / 10" },
+		-- Back Showcase Row (Ranked Competitive, Arcade TDM/FFA, Rotating LTM Event, Co-Op PvE Holo-Tower)
+		{ mode = "ranked_1v1", teamSize = 1, isBotDuel = false, isLtm = false, isRanked = true, isArcade = false, isPveTower = false, pos = Vector3.new(-54, 0.45, -36), color = C.GOLD, title = "RANKED 1v1\nELO + Ban Phase" },
+		{ mode = "arcade_tdm", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = true, isPveTower = false, pos = Vector3.new(-18, 0.45, -36), color = C.SKY, title = "ARCADE TDM / FFA\n100 HP · Big Maps" },
+		{ mode = "ltm_event", teamSize = 2, isBotDuel = false, isLtm = true, isRanked = false, isArcade = false, isPveTower = false, pos = Vector3.new(18, 0.45, -36), color = C.CORAL, title = "LTM EVENT\nGun Game · Spleef" },
+		{ mode = "pve_tower", teamSize = 4, isBotDuel = false, isLtm = false, isRanked = false, isArcade = false, isPveTower = true, pos = Vector3.new(54, 0.45, -36), color = C.VIOLET, title = "PvE HOLO-TOWER CO-OP\n1–4 Players · 10 Waves" },
 	}
 	for _, ps in padSpecs do
 		local base = ArchKit.MakePart(L.sub, `PadBase_{ps.mode}`, Vector3.new(15.5, 0.9, 15.5), CFrame.new(ps.pos), C.SLATE, Enum.Material.Metal)
@@ -19284,6 +21865,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 		base:SetAttribute("IsLtm", ps.isLtm)
 		base:SetAttribute("IsRanked", ps.isRanked)
 		base:SetAttribute("IsArcade", ps.isArcade)
+		base:SetAttribute("IsPveTower", ps.isPveTower)
 		CollectionService:AddTag(base, "DuelPad")
 
 		for _, bx in { -7.0, 7.0 } do
@@ -19302,6 +21884,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 			isLtm = ps.isLtm,
 			isRanked = ps.isRanked,
 			isArcade = ps.isArcade,
+			isPveTower = ps.isPveTower,
 			part = base :: BasePart,
 			label = lbl,
 		})
@@ -19317,7 +21900,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 	rangeFolder.Parent = lobby
 	ArchKit.AddCoverBarricade(L, "RangeCounter", CFrame.new(0, 1.8, -58), Vector3.new(82, 3.6, 2.2), C.CYAN)
 	local rangeSignBar = ArchKit.MakePart(L.micro, "RangeSignBar", Vector3.new(34, 0.45, 0.45), CFrame.new(0, 4.4, -58), C.CYAN, Enum.Material.Neon, nil, false)
-	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 52-WEAPON TRIAL", C.CYAN, 2.8)
+	ArchKit.AddSign(rangeSignBar, "SHOOTING RANGE & AIM TRAINER · FREE 55-WEAPON TRIAL", C.CYAN, 2.8)
 
 	local trainingZone, aimTrainerBounds, aimTrainerScoreLabel = buildAimTrainerArena(L, rangeFolder)
 
@@ -19342,7 +21925,7 @@ local function buildLobby(world: Folder): (CFrame, { PadRef }, { Model }, Leader
 end
 
 -- ============================================================================
--- MASTER WORLD BUILD ENTRY POINT (LOBBY + ALL 18 COMPETITIVE MAPS + SPLEEF)
+-- MASTER WORLD BUILD ENTRY POINT (LOBBY + ALL 29 PLAYABLE ARENAS)
 -- ============================================================================
 
 function WorldBuilder.BuildAll(): WorldData
@@ -19365,6 +21948,8 @@ function WorldBuilder.BuildAll(): WorldData
 			or MapsEasy.Build(world, mapDef)
 			or MapsMedium.Build(world, mapDef)
 			or MapsHard.Build(world, mapDef)
+			or MapsBigAndExp.Build(world, mapDef)
+			or MapHoloTower.Build(world, mapDef)
 		if built ~= nil then
 			arenas[mapDef.id] = built
 		end
@@ -19390,13 +21975,13 @@ return table.freeze(WorldBuilder)
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="42">
+  <Item class="SoundService" referent="46">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="43">
+  <Item class="StarterPlayer" referent="47">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -19405,11 +21990,11 @@ return table.freeze(WorldBuilder)
       <float name="CharacterJumpPower">52</float>
       <float name="CharacterWalkSpeed">19</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="44">
+    <Item class="StarterPlayerScripts" referent="48">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="45">
+      <Item class="LocalScript" referent="49">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -19419,11 +22004,12 @@ local MovementController = require(script.MovementController)
 local PartySpectateUI = require(script.UI.PartySpectateUI)
 local ReplicationController = require(script.ReplicationController)
 local SpectateController = require(script.SpectateController)
+local TowerHUD = require(script.UI.TowerHUD)
 local VFXController = require(script.VFXController)
 local ViewmodelController = require(script.ViewmodelController)
 local WeaponController = require(script.WeaponController)
 
--- Phase 1: Init all 8 Client Controllers
+-- Phase 1: Init all 9 Client Controllers
 MovementController.Init()
 ViewmodelController.Init()
 VFXController.Init()
@@ -19432,8 +22018,9 @@ WeaponController.Init()
 SpectateController.Init()
 HUDController.Init()
 PartySpectateUI.Init()
+TowerHUD.Init()
 
--- Phase 2: Start all 8 Client Controllers
+-- Phase 2: Start all 9 Client Controllers
 MovementController.Start()
 ViewmodelController.Start()
 VFXController.Start()
@@ -19442,9 +22029,10 @@ WeaponController.Start()
 SpectateController.Start()
 HUDController.Start()
 PartySpectateUI.Start()
+TowerHUD.Start()
 ]]></string>
         </Properties>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">HUDController</string>
             <string name="Source"><![CDATA[--!strict
@@ -21932,7 +24520,7 @@ return HUDController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">MovementController</string>
             <string name="Source"><![CDATA[--!strict
@@ -22474,7 +25062,7 @@ return MovementController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">ReplicationController</string>
             <string name="Source"><![CDATA[--!strict
@@ -22891,7 +25479,7 @@ return ReplicationController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">SpectateController</string>
             <string name="Source"><![CDATA[--!strict
@@ -23032,11 +25620,11 @@ return SpectateController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="50">
+        <Item class="Folder" referent="54">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">PartySpectateUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -23564,8 +26152,392 @@ return PartySpectateUI
 ]]></string>
             </Properties>
           </Item>
+          <Item class="ModuleScript" referent="56">
+            <Properties>
+              <string name="Name">TowerHUD</string>
+              <string name="Source"><![CDATA[--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local Localization = require(Shared:WaitForChild("Localization"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local TowerHUD = {}
+
+local LocalPlayer = Players.LocalPlayer
+local Lang = "vi"
+local LastPhase = ""
+local Started = false
+
+local THEME = {
+	bg = Color3.fromRGB(14, 18, 26),
+	surface = Color3.fromRGB(22, 28, 40),
+	border = Color3.fromRGB(52, 64, 86),
+	fg = Color3.fromRGB(244, 247, 252),
+	muted = Color3.fromRGB(154, 166, 188),
+	accent = Color3.fromRGB(0, 229, 255),
+	violet = Color3.fromRGB(167, 139, 250),
+	gold = Color3.fromRGB(255, 196, 36),
+	ok = Color3.fromRGB(54, 242, 154),
+	danger = Color3.fromRGB(255, 64, 52),
+}
+
+local function styleBox(inst: GuiObject, radius: number, strokeCol: Color3?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+	if strokeCol ~= nil then
+		local s = Instance.new("UIStroke")
+		s.Color = strokeCol
+		s.Thickness = 1.5
+		s.Parent = inst
+	end
+end
+
+local function styleText(inst: TextLabel | TextButton, minSz: number, maxSz: number)
+	(inst :: TextLabel).TextScaled = true
+	local tc = Instance.new("UITextSizeConstraint")
+	tc.MinTextSize = minSz
+	tc.MaxTextSize = maxSz
+	tc.Parent = inst
+end
+
+function TowerHUD.Init()
+	-- Lifecycle hook for Controller Registry
+end
+
+function TowerHUD.Start()
+	if Started then
+		return
+	end
+	Started = true
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "RISEVALS_TOWER_HUD"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 12
+	gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Root container (hidden when player is outside Holo-Tower)
+	local root = Instance.new("Frame")
+	root.Name = "TowerRoot"
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundTransparency = 1
+	root.Visible = false
+	root.Parent = gui
+
+	-- 1. Top Co-Op Wave & Enemies Pill + Leave Button
+	local topBar = Instance.new("Frame")
+	topBar.Name = "TowerTopBar"
+	topBar.AnchorPoint = Vector2.new(0.5, 0)
+	topBar.Size = UDim2.fromScale(0.46, 0.068)
+	topBar.Position = UDim2.fromScale(0.5, 0.082)
+	topBar.BackgroundColor3 = THEME.bg
+	topBar.BackgroundTransparency = 0.08
+	topBar.BorderSizePixel = 0
+	local topAr = Instance.new("UIAspectRatioConstraint")
+	topAr.AspectRatio = 8.4
+	topAr.AspectType = Enum.AspectType.FitWithinMaxSize
+	topAr.Parent = topBar
+	local topSz = Instance.new("UISizeConstraint")
+	topSz.MinSize = Vector2.new(300, 38)
+	topSz.MaxSize = Vector2.new(580, 58)
+	topSz.Parent = topBar
+	styleBox(topBar, 10, THEME.violet)
+	topBar.Parent = root
+
+	local waveLabel = Instance.new("TextLabel")
+	waveLabel.Name = "WaveLabel"
+	waveLabel.Size = UDim2.fromScale(0.36, 0.82)
+	waveLabel.Position = UDim2.fromScale(0.03, 0.09)
+	waveLabel.BackgroundTransparency = 1
+	waveLabel.Font = Enum.Font.GothamBlack
+	waveLabel.Text = "HOLO-TOWER · 1/10"
+	waveLabel.TextColor3 = THEME.accent
+	waveLabel.TextXAlignment = Enum.TextXAlignment.Left
+	styleText(waveLabel, 10, 16)
+	waveLabel.Parent = topBar
+
+	local botsLabel = Instance.new("TextLabel")
+	botsLabel.Name = "BotsLabel"
+	botsLabel.Size = UDim2.fromScale(0.32, 0.82)
+	botsLabel.Position = UDim2.fromScale(0.40, 0.09)
+	botsLabel.BackgroundTransparency = 1
+	botsLabel.Font = Enum.Font.GothamBold
+	botsLabel.Text = "Bots Left: 0"
+	botsLabel.TextColor3 = THEME.fg
+	styleText(botsLabel, 10, 15)
+	botsLabel.Parent = topBar
+
+	local leaveBtn = Instance.new("TextButton")
+	leaveBtn.Name = "LeaveTowerBtn"
+	leaveBtn.Size = UDim2.fromScale(0.23, 0.72)
+	leaveBtn.Position = UDim2.fromScale(0.75, 0.14)
+	leaveBtn.BackgroundColor3 = THEME.surface
+	leaveBtn.Text = Localization.T(Lang, "tower_leave")
+	leaveBtn.TextColor3 = THEME.danger
+	leaveBtn.Font = Enum.Font.GothamBold
+	leaveBtn.BorderSizePixel = 0
+	styleText(leaveBtn, 9, 13)
+	styleBox(leaveBtn, 8, THEME.danger)
+	leaveBtn.Parent = topBar
+
+	leaveBtn.Activated:Connect(function()
+		AudioFX.Play("UiClick")
+		Remotes.Get("TowerAction"):FireServer({ action = "Leave" })
+	end)
+
+	-- 2. Dedicated Boss Health Bar (Wave 5 Holo-Warden & Wave 10 Nexus Overlord)
+	local bossFrame = Instance.new("Frame")
+	bossFrame.Name = "BossHealthFrame"
+	bossFrame.AnchorPoint = Vector2.new(0.5, 0)
+	bossFrame.Size = UDim2.fromScale(0.44, 0.072)
+	bossFrame.Position = UDim2.fromScale(0.5, 0.162)
+	bossFrame.BackgroundColor3 = THEME.bg
+	bossFrame.BackgroundTransparency = 0.08
+	bossFrame.BorderSizePixel = 0
+	bossFrame.Visible = false
+	local bossSz = Instance.new("UISizeConstraint")
+	bossSz.MinSize = Vector2.new(280, 44)
+	bossSz.MaxSize = Vector2.new(560, 66)
+	bossSz.Parent = bossFrame
+	styleBox(bossFrame, 10, THEME.accent)
+	bossFrame.Parent = root
+
+	local bossNameLabel = Instance.new("TextLabel")
+	bossNameLabel.Name = "BossName"
+	bossNameLabel.Size = UDim2.fromScale(0.62, 0.44)
+	bossNameLabel.Position = UDim2.fromScale(0.03, 0.06)
+	bossNameLabel.BackgroundTransparency = 1
+	bossNameLabel.Font = Enum.Font.GothamBlack
+	bossNameLabel.Text = "NEXUS OVERLORD"
+	bossNameLabel.TextColor3 = THEME.accent
+	bossNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	styleText(bossNameLabel, 10, 15)
+	bossNameLabel.Parent = bossFrame
+
+	local bossHpLabel = Instance.new("TextLabel")
+	bossHpLabel.Name = "BossHp"
+	bossHpLabel.Size = UDim2.fromScale(0.32, 0.44)
+	bossHpLabel.Position = UDim2.fromScale(0.65, 0.06)
+	bossHpLabel.BackgroundTransparency = 1
+	bossHpLabel.Font = Enum.Font.GothamBold
+	bossHpLabel.Text = "1500 / 1500"
+	bossHpLabel.TextColor3 = THEME.fg
+	bossHpLabel.TextXAlignment = Enum.TextXAlignment.Right
+	styleText(bossHpLabel, 10, 14)
+	bossHpLabel.Parent = bossFrame
+
+	local bossTrack = Instance.new("Frame")
+	bossTrack.Name = "BossBarTrack"
+	bossTrack.Size = UDim2.fromScale(0.94, 0.28)
+	bossTrack.Position = UDim2.fromScale(0.03, 0.60)
+	bossTrack.BackgroundColor3 = THEME.surface
+	bossTrack.BorderSizePixel = 0
+	styleBox(bossTrack, 6, THEME.border)
+	bossTrack.Parent = bossFrame
+
+	local bossFill = Instance.new("Frame")
+	bossFill.Name = "BossBarFill"
+	bossFill.Size = UDim2.fromScale(1, 1)
+	bossFill.BackgroundColor3 = THEME.accent
+	bossFill.BorderSizePixel = 0
+	styleBox(bossFill, 6, nil)
+	bossFill.Parent = bossTrack
+
+	-- 3. Boss Telegraph Warning Banner
+	local warningBanner = Instance.new("TextLabel")
+	warningBanner.Name = "BossTelegraphWarning"
+	warningBanner.AnchorPoint = Vector2.new(0.5, 0)
+	warningBanner.Size = UDim2.fromScale(0.40, 0.044)
+	warningBanner.Position = UDim2.fromScale(0.5, 0.246)
+	warningBanner.BackgroundColor3 = THEME.danger
+	warningBanner.BackgroundTransparency = 0.14
+	warningBanner.Font = Enum.Font.GothamBlack
+	warningBanner.Text = Localization.T(Lang, "tower_boss_telegraph")
+	warningBanner.TextColor3 = THEME.fg
+	warningBanner.Visible = false
+	local warnSz = Instance.new("UISizeConstraint")
+	warnSz.MinSize = Vector2.new(260, 28)
+	warnSz.MaxSize = Vector2.new(480, 40)
+	warnSz.Parent = warningBanner
+	styleText(warningBanner, 10, 15)
+	styleBox(warningBanner, 8, THEME.gold)
+	warningBanner.Parent = root
+
+	-- 4. Phase Status Banner (Intermission / Victory / Defeat)
+	local statusBanner = Instance.new("TextLabel")
+	statusBanner.Name = "TowerStatusBanner"
+	statusBanner.AnchorPoint = Vector2.new(0.5, 0)
+	statusBanner.Size = UDim2.fromScale(0.46, 0.058)
+	statusBanner.Position = UDim2.fromScale(0.5, 0.31)
+	statusBanner.BackgroundColor3 = THEME.bg
+	statusBanner.BackgroundTransparency = 0.08
+	statusBanner.Font = Enum.Font.GothamBlack
+	statusBanner.Text = ""
+	statusBanner.TextColor3 = THEME.ok
+	statusBanner.Visible = false
+	local stSz = Instance.new("UISizeConstraint")
+	stSz.MinSize = Vector2.new(280, 34)
+	stSz.MaxSize = Vector2.new(540, 52)
+	stSz.Parent = statusBanner
+	styleText(statusBanner, 11, 18)
+	styleBox(statusBanner, 10, THEME.ok)
+	statusBanner.Parent = root
+
+	-- 5. Co-Op Downed / Revive Progress Bar (bottom-center)
+	local reviveFrame = Instance.new("Frame")
+	reviveFrame.Name = "ReviveBarFrame"
+	reviveFrame.AnchorPoint = Vector2.new(0.5, 1)
+	reviveFrame.Size = UDim2.fromScale(0.38, 0.072)
+	reviveFrame.Position = UDim2.fromScale(0.5, 0.81)
+	reviveFrame.BackgroundColor3 = THEME.bg
+	reviveFrame.BackgroundTransparency = 0.1
+	reviveFrame.BorderSizePixel = 0
+	reviveFrame.Visible = false
+	local revSz = Instance.new("UISizeConstraint")
+	revSz.MinSize = Vector2.new(260, 44)
+	revSz.MaxSize = Vector2.new(460, 64)
+	revSz.Parent = reviveFrame
+	styleBox(reviveFrame, 10, THEME.gold)
+	reviveFrame.Parent = root
+
+	local reviveLabel = Instance.new("TextLabel")
+	reviveLabel.Name = "ReviveLabel"
+	reviveLabel.Size = UDim2.fromScale(0.94, 0.48)
+	reviveLabel.Position = UDim2.fromScale(0.03, 0.06)
+	reviveLabel.BackgroundTransparency = 1
+	reviveLabel.Font = Enum.Font.GothamBold
+	reviveLabel.Text = ""
+	reviveLabel.TextColor3 = THEME.gold
+	styleText(reviveLabel, 9, 13)
+	reviveLabel.Parent = reviveFrame
+
+	local reviveTrack = Instance.new("Frame")
+	reviveTrack.Name = "ReviveTrack"
+	reviveTrack.Size = UDim2.fromScale(0.94, 0.28)
+	reviveTrack.Position = UDim2.fromScale(0.03, 0.60)
+	reviveTrack.BackgroundColor3 = THEME.surface
+	reviveTrack.BorderSizePixel = 0
+	styleBox(reviveTrack, 6, THEME.border)
+	reviveTrack.Parent = reviveFrame
+
+	local reviveFill = Instance.new("Frame")
+	reviveFill.Name = "ReviveFill"
+	reviveFill.Size = UDim2.fromScale(0, 1)
+	reviveFill.BackgroundColor3 = THEME.gold
+	reviveFill.BorderSizePixel = 0
+	styleBox(reviveFill, 6, nil)
+	reviveFill.Parent = reviveTrack
+
+	-- Sync player language preference cleanly
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local data = raw :: { [string]: unknown }
+		local settingsTbl = data.settings
+		if typeof(settingsTbl) == "table" then
+			local langVal = (settingsTbl :: { [string]: unknown }).language
+			if langVal == "en" or langVal == "vi" then
+				Lang = langVal
+				leaveBtn.Text = Localization.T(Lang, "tower_leave")
+				warningBanner.Text = Localization.T(Lang, "tower_boss_telegraph")
+			end
+		end
+	end)
+
+	-- Live Holo-Tower Co-Op HUD updates
+	Remotes.Get("TowerUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local data = raw :: { [string]: unknown }
+		if data.active ~= true then
+			root.Visible = false
+			LastPhase = ""
+			return
+		end
+		root.Visible = true
+
+		local phase = if typeof(data.phase) == "string" then data.phase else "Wave"
+		local wave = if typeof(data.wave) == "number" then data.wave else 1
+		local maxWaves = if typeof(data.maxWaves) == "number" then data.maxWaves else 10
+		local enemiesLeft = if typeof(data.enemiesLeft) == "number" then data.enemiesLeft else 0
+		local bossHp = if typeof(data.bossHp) == "number" then data.bossHp else 0
+		local bossMaxHp = if typeof(data.bossMaxHp) == "number" then data.bossMaxHp else 0
+		local bossNameKey = if typeof(data.bossNameKey) == "string" then data.bossNameKey else nil
+		local bossTelegraph = data.bossTelegraph == true
+		local downedName = if typeof(data.downedName) == "string" then data.downedName else nil
+		local reviveRatio = if typeof(data.reviveRatio) == "number" then math.clamp(data.reviveRatio, 0, 1) else 0
+		local downedLeftSec = if typeof(data.downedLeftSec) == "number" then data.downedLeftSec else 0
+		local isSelfDowned = data.isSelfDowned == true
+		local intermissionLeft = if typeof(data.intermissionLeft) == "number" then data.intermissionLeft else 0
+
+		waveLabel.Text = `{Localization.T(Lang, "tower_wave")} {wave} / {maxWaves}`
+		botsLabel.Text = `{Localization.T(Lang, "tower_enemies")}: {enemiesLeft}`
+		leaveBtn.Text = Localization.T(Lang, "tower_leave")
+
+		if bossMaxHp > 0 and bossHp > 0 and bossNameKey ~= nil then
+			bossFrame.Visible = true
+			bossNameLabel.Text = string.upper(Localization.T(Lang, bossNameKey))
+			bossHpLabel.Text = `{bossHp} / {bossMaxHp}`
+			bossFill.Size = UDim2.fromScale(math.clamp(bossHp / bossMaxHp, 0, 1), 1)
+			bossFill.BackgroundColor3 = if bossTelegraph then THEME.danger else THEME.accent
+		else
+			bossFrame.Visible = false
+		end
+
+		warningBanner.Visible = bossTelegraph and bossFrame.Visible
+		warningBanner.Text = Localization.T(Lang, "tower_boss_telegraph")
+
+		if phase == "Intermission" then
+			statusBanner.Visible = true
+			statusBanner.TextColor3 = THEME.ok
+			statusBanner.Text = `{Localization.T(Lang, "tower_intermission")} ({intermissionLeft}s)`
+		elseif phase == "Victory" then
+			statusBanner.Visible = true
+			statusBanner.TextColor3 = THEME.gold
+			statusBanner.Text = Localization.T(Lang, "tower_victory")
+		elseif phase == "Defeat" then
+			statusBanner.Visible = true
+			statusBanner.TextColor3 = THEME.danger
+			statusBanner.Text = Localization.T(Lang, "tower_defeat")
+		else
+			statusBanner.Visible = false
+		end
+
+		if phase ~= LastPhase then
+			LastPhase = phase
+			if phase == "Victory" or phase == "Intermission" then
+				AudioFX.Play("RoundWin")
+			end
+		end
+
+		if downedName ~= nil or isSelfDowned then
+			reviveFrame.Visible = true
+			if isSelfDowned then
+				reviveLabel.Text = `{Localization.T(Lang, "tower_downed")} ({downedLeftSec}s)`
+			elseif downedName ~= nil then
+				reviveLabel.Text = `{Localization.T(Lang, "tower_reviving")}: {downedName} ({downedLeftSec}s)`
+			end
+			reviveFill.Size = UDim2.fromScale(reviveRatio, 1)
+		else
+			reviveFrame.Visible = false
+		end
+	end)
+end
+
+return TowerHUD
+]]></string>
+            </Properties>
+          </Item>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">VFXController</string>
             <string name="Source"><![CDATA[--!strict
@@ -23817,7 +26789,7 @@ return VFXController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">ViewmodelAnimator</string>
             <string name="Source"><![CDATA[--!strict
@@ -24246,7 +27218,7 @@ return ViewmodelAnimator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">ViewmodelController</string>
             <string name="Source"><![CDATA[--!strict
@@ -24629,7 +27601,7 @@ return ViewmodelController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">WeaponController</string>
             <string name="Source"><![CDATA[--!strict
@@ -25368,7 +28340,7 @@ return WeaponController
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="56">
+  <Item class="Workspace" referent="61">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>

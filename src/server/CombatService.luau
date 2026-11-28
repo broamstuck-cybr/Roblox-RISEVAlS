@@ -77,6 +77,7 @@ local ActiveSolarZones: { SolarZoneRecord } = {}
 local ActiveTripmines: { TripmineRecord } = {}
 local OnEliminationCallback: ((attacker: Player, victim: Player?, victimName: string, weaponId: string, isHeadshot: boolean) -> ())? = nil
 local CanDamagePlayersCallback: ((attacker: Player, victim: Player) -> boolean)? = nil
+local OnTowerBotElimCallback: ((attacker: Player, botModel: Model, isHeadshot: boolean) -> ())? = nil
 local Started = false
 
 local function getEffectiveCooldownMult(st: PlayerCombatState): number
@@ -126,6 +127,12 @@ function CombatService.SetCallbacks(
 )
 	OnEliminationCallback = onElim
 	CanDamagePlayersCallback = canDamage
+end
+
+function CombatService.SetTowerBotElimCallback(
+	onTowerElim: (attacker: Player, botModel: Model, isHeadshot: boolean) -> ()
+)
+	OnTowerBotElimCallback = onTowerElim
 end
 
 function CombatService.SetMatchModifiers(
@@ -442,6 +449,23 @@ local function applyDamageToModel(
 				amount = weapon.maxSlowPct,
 			})
 		end
+	elseif targetModel:GetAttribute("IsTowerBot") == true then
+		-- Holo-Aegis / Boss frontal mitigation (flanking or shield-piercing weapons bypass!)
+		local mitAttr = targetModel:GetAttribute("FrontMitigation")
+		if typeof(mitAttr) == "number" and mitAttr > 0 and not weapon.bypassShield and incomingDir ~= nil and targetModel.PrimaryPart ~= nil then
+			local mitigated, blocked = CombatMath.ComputeShieldMitigation(
+				finalDamage,
+				toVec3(incomingDir),
+				toVec3(targetModel.PrimaryPart.CFrame.LookVector),
+				true,
+				math.clamp(mitAttr, 0, 0.8),
+				GameConfig.shieldFrontDotThreshold
+			)
+			if blocked then
+				finalDamage = math.max(1, mitigated)
+				Remotes.Get("HitFeedback"):FireClient(attacker, { blocked = true, damage = finalDamage, headshot = false, pos = hitPos })
+			end
+		end
 	elseif targetModel:GetAttribute("IsPracticeBot") ~= true then
 		return
 	end
@@ -536,7 +560,11 @@ local function applyDamageToModel(
 			pos = hitPos,
 		})
 
-		if targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
+		if targetModel:GetAttribute("IsTowerBot") == true then
+			if OnTowerBotElimCallback ~= nil then
+				OnTowerBotElimCallback(attacker, targetModel, isHeadshot)
+			end
+		elseif targetModel:GetAttribute("IsPracticeBot") == true and targetModel:GetAttribute("IsDuelBot") ~= true then
 			DataService.AddTaskProgress(attacker, "RangeBots", 1)
 			DataService.AddTaskProgress(attacker, "RangeVisit", 1)
 			task.delay(2.0, function()
@@ -629,6 +657,18 @@ local function applyAoEExplosion(
 			end
 		end
 	end
+
+	for _, tBot in CollectionService:GetTagged("TowerBot") do
+		if tBot:IsA("Model") and tBot.PrimaryPart ~= nil then
+			local d = (tBot.PrimaryPart.Position - detPos).Magnitude
+			if d <= radius then
+				local dmg = CombatMath.ComputeAoEDamage(stats, d)
+				if dmg > 0 then
+					applyDamageToModel(attacker, tBot, dmg, false, false, weapon, tBot.PrimaryPart.Position, nil)
+				end
+			end
+		end
+	end
 end
 
 local function damageCanisterOrConstruct(attacker: Player, hitPart: BasePart, dmg: number, weapon: WeaponConfig.WeaponDef): boolean
@@ -711,6 +751,14 @@ local function spawnSolarZoneAt(owner: Player, detPos: Vector3, weapon: WeaponCo
 			local hrp = if tc ~= nil then tc:FindFirstChild("HumanoidRootPart") else nil
 			if tc ~= nil and hrp ~= nil and hrp:IsA("BasePart") and (hrp.Position - detPos).Magnitude <= radius then
 				applyDamageToModel(owner, tc, weapon.splashDamage, false, false, weapon, hrp.Position, nil)
+			end
+		end
+		for _, botInst in CollectionService:GetTagged("TowerBot") do
+			if botInst:IsA("Model") then
+				local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+				if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= radius then
+					applyDamageToModel(owner, botInst, weapon.splashDamage, false, false, weapon, bRoot.Position, nil)
+				end
 			end
 		end
 	end
@@ -1685,6 +1733,14 @@ local function handleThrowUtility(player: Player, rawPayload: unknown)
 					end
 				end
 			end
+			for _, botInst in CollectionService:GetTagged("TowerBot") do
+				if botInst:IsA("Model") then
+					local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+					if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - detPos).Magnitude <= rad then
+						applyDamageToModel(player, botInst, math.max(50, utilDef.damage), false, false, utilDef, bRoot.Position, nil)
+					end
+				end
+			end
 			return
 		end
 
@@ -1745,6 +1801,17 @@ function CombatService.Start()
 							end
 						end
 					end
+					for _, botInst in CollectionService:GetTagged("TowerBot") do
+						if botInst:IsA("Model") then
+							local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+							if bRoot ~= nil and bRoot:IsA("BasePart") then
+								local flatDist = Vector3.new(bRoot.Position.X - zone.pos.X, 0, bRoot.Position.Z - zone.pos.Z).Magnitude
+								if flatDist <= zone.radius and math.abs(bRoot.Position.Y - zone.pos.Y) <= 8 then
+									applyDamageToModel(zone.owner, botInst, tickDmg, false, false, zone.weapon, bRoot.Position, nil)
+								end
+							end
+						end
+					end
 				end
 			end
 
@@ -1757,6 +1824,7 @@ function CombatService.Start()
 					end
 					table.remove(ActiveTripmines, i)
 				else
+					local detonated = false
 					for _, tp in Players:GetPlayers() do
 						if tp ~= m.owner and tp.Character ~= nil then
 							local hrp = tp.Character:FindFirstChild("HumanoidRootPart")
@@ -1764,7 +1832,21 @@ function CombatService.Start()
 								m.part:Destroy()
 								table.remove(ActiveTripmines, i)
 								applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, 0, m.weapon, true)
+								detonated = true
 								break
+							end
+						end
+					end
+					if not detonated then
+						for _, botInst in CollectionService:GetTagged("TowerBot") do
+							if botInst:IsA("Model") then
+								local bRoot = botInst.PrimaryPart or botInst:FindFirstChild("HumanoidRootPart")
+								if bRoot ~= nil and bRoot:IsA("BasePart") and (bRoot.Position - m.pos).Magnitude <= 8.5 then
+									m.part:Destroy()
+									table.remove(ActiveTripmines, i)
+									applyAoEExplosion(m.owner, m.pos, math.max(70, m.weapon.damage), 25, 16, 0, m.weapon, true)
+									break
+								end
 							end
 						end
 					end

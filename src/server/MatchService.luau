@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -21,21 +22,11 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local PartyService = require(script.Parent.PartyService)
 local PrivateServerService = require(script.Parent.PrivateServerService)
 local RankedService = require(script.Parent.RankedService)
+local TowerService = require(script.Parent.TowerService)
 local TrainingService = require(script.Parent.TrainingService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
-export type WorldData = {
-	lobbySpawn: CFrame,
-	pads: { WorldBuilder.PadRef },
-	arenas: { [string]: WorldBuilder.ArenaRef },
-	rangeBots: { Model },
-	leaderboardGui: SurfaceGui?,
-	leaderboardGuis: { wins: SurfaceGui?, streak: SurfaceGui?, ranked: SurfaceGui? }?,
-	lightingEffects: { atmosphere: string, colorCorrection: string, bloom: string, sunRays: string }?,
-	trainingZone: BasePart?,
-	aimTrainerBounds: BasePart?,
-	aimTrainerScoreLabel: TextLabel?,
-}
+export type WorldData = WorldBuilder.WorldData
 
 type MatchStatsRow = {
 	name: string,
@@ -354,7 +345,8 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 
 	task.spawn(function()
 		local psRules = PrivateServerService.GetRules()
-		local mapPool = MapRegistry.Maps
+		local teamSizeForPool = math.max(#teamA, #teamB)
+		local mapPool = MapRegistry.GetVotePool(teamSizeForPool, eventId)
 
 		-- Phase 0 (Ranked Only): Map Ban (1/team) + Weapon Ban (2/team)
 		if isRanked then
@@ -1076,7 +1068,38 @@ function MatchService.Start(worldData: WorldData)
 		end
 	end)
 
-	-- Poll all 9 physical Lobby Duel Pads every 0.35s
+	-- Analytical Heartbeat spin for spin_factory RotatingPart hazards (zero physics drift/glitch)
+	local rotatingCache: { { part: BasePart, pivot: CFrame, offset: CFrame, speed: number } } = {}
+	for _, inst in CollectionService:GetTagged("RotatingPart") do
+		if inst:IsA("BasePart") then
+			local pivotAttr = inst:GetAttribute("PivotCFrame")
+			local speedAttr = inst:GetAttribute("AngularSpeed")
+			local offsetAttr = inst:GetAttribute("LocalOffset")
+			if typeof(pivotAttr) == "CFrame" then
+				local localOff = if typeof(offsetAttr) == "CFrame" then offsetAttr else pivotAttr:ToObjectSpace(inst.CFrame)
+				local spd = if typeof(speedAttr) == "number" then speedAttr else 0.65
+				table.insert(rotatingCache, {
+					part = inst,
+					pivot = pivotAttr,
+					offset = localOff,
+					speed = spd,
+				})
+			end
+		end
+	end
+	if #rotatingCache > 0 then
+		local rotElapsed = 0
+		RunService.Heartbeat:Connect(function(dt: number)
+			rotElapsed += dt
+			for _, rec in rotatingCache do
+				if rec.part.Parent ~= nil then
+					rec.part.CFrame = rec.pivot * CFrame.Angles(0, rotElapsed * rec.speed, 0) * rec.offset
+				end
+			end
+		end)
+	end
+
+	-- Poll physical Lobby PvP Duel Pads every 0.35s (skip pve_tower pad owned by TowerService)
 	task.spawn(function()
 		while true do
 			local nowUnix = os.time()
@@ -1084,10 +1107,13 @@ function MatchService.Start(worldData: WorldData)
 			local activeArcade = EventsTasksConfig.GetActiveArcade(nowUnix)
 
 			for _, pad in worldData.pads do
+				if pad.mode == "pve_tower" or pad.isPveTower then
+					continue
+				end
 				local onPad: { Player } = {}
 				local pPos = pad.part.Position
 				for _, player in Players:GetPlayers() do
-					if PlayerMatch[player] == nil then
+					if PlayerMatch[player] == nil and not TowerService.IsPlayerInTower(player) then
 						local char = player.Character
 						local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
 						if hrp ~= nil and hrp:IsA("BasePart") then
@@ -1153,7 +1179,10 @@ function MatchService.Start(worldData: WorldData)
 					local anchor = onPad[1]
 					-- Online Party Squad Queueing: Party Leader automatically brings online lobby squad onto Team A!
 					local tA = PartyService.FormSquadFromPool(anchor, pad.teamSize, onPad, function(cand: Player): boolean
-						return cand.Parent ~= nil and PlayerMatch[cand] == nil and (cand == anchor or isCompatibleQueue(anchor, cand))
+						return cand.Parent ~= nil
+							and PlayerMatch[cand] == nil
+							and not TowerService.IsPlayerInTower(cand)
+							and (cand == anchor or isCompatibleQueue(anchor, cand))
 					end)
 					local inA: { [Player]: boolean } = {}
 					for _, p in tA do
@@ -1168,7 +1197,11 @@ function MatchService.Start(worldData: WorldData)
 					if #tA >= pad.teamSize and #remainingPool >= 1 then
 						local anchorB = remainingPool[1]
 						local tB = PartyService.FormSquadFromPool(anchorB, pad.teamSize, remainingPool, function(cand: Player): boolean
-							return cand.Parent ~= nil and PlayerMatch[cand] == nil and not inA[cand] and isCompatibleQueue(anchor, cand)
+							return cand.Parent ~= nil
+								and PlayerMatch[cand] == nil
+								and not TowerService.IsPlayerInTower(cand)
+								and not inA[cand]
+								and isCompatibleQueue(anchor, cand)
 						end)
 						if #tB >= pad.teamSize then
 							local forcedM = PrivateServerService.GetRules().forcedMode

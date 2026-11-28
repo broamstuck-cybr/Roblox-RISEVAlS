@@ -1,11 +1,13 @@
 --!strict
 
-export type MapStyle = "Balanced" | "CQB" | "LongRange" | "Vertical" | "Mobility" | "Hardcore" | "LTM"
+export type MapStyle = "Balanced" | "CQB" | "LongRange" | "Vertical" | "Mobility" | "Hardcore" | "LTM" | "PvE"
 export type MapDifficulty = "Easy" | "Medium" | "Hard" | "Special"
+export type MapCategory = "Regular" | "Big" | "Experimental" | "LTM" | "PvE"
 
 export type MapDef = {
 	id: string,
 	nameKey: string,
+	category: MapCategory,
 	style: MapStyle,
 	difficulty: MapDifficulty,
 	builderGroup: string,
@@ -20,11 +22,12 @@ export type MapDef = {
 	features: { string },
 }
 
--- All 18 non-overlapping competitive symmetrical maps (>= 340 studs spacing)
+-- All 18 Regular symmetrical competitive maps (1v1-2v2 priority, >= 340 studs spacing)
 local Maps: { MapDef } = {
 	{
 		id = "sky_court",
 		nameKey = "map_sky_court",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsCore5",
@@ -41,6 +44,7 @@ local Maps: { MapDef } = {
 	{
 		id = "neon_blocks",
 		nameKey = "map_neon_blocks",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -57,6 +61,7 @@ local Maps: { MapDef } = {
 	{
 		id = "vista_bridge",
 		nameKey = "map_vista_bridge",
+		category = "Regular",
 		style = "LongRange",
 		difficulty = "Easy",
 		builderGroup = "MapsCore5",
@@ -73,6 +78,7 @@ local Maps: { MapDef } = {
 	{
 		id = "harbor_docks",
 		nameKey = "map_harbor_docks",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -89,6 +95,7 @@ local Maps: { MapDef } = {
 	{
 		id = "cross_plaza",
 		nameKey = "map_cross_plaza",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Medium",
 		builderGroup = "MapsCore5",
@@ -105,6 +112,7 @@ local Maps: { MapDef } = {
 	{
 		id = "grand_chess",
 		nameKey = "map_grand_chess",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -121,6 +129,7 @@ local Maps: { MapDef } = {
 	{
 		id = "clash_ground",
 		nameKey = "map_clash_ground",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -137,6 +146,7 @@ local Maps: { MapDef } = {
 	{
 		id = "dune_box",
 		nameKey = "map_dune_box",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -153,6 +163,7 @@ local Maps: { MapDef } = {
 	{
 		id = "holo_studio",
 		nameKey = "map_holo_studio",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -169,6 +180,7 @@ local Maps: { MapDef } = {
 	{
 		id = "frost_village",
 		nameKey = "map_frost_village",
+		category = "Regular",
 		style = "Balanced",
 		difficulty = "Easy",
 		builderGroup = "MapsEasy",
@@ -185,6 +197,7 @@ local Maps: { MapDef } = {
 	{
 		id = "mono_spire",
 		nameKey = "map_mono_spire",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -201,6 +214,7 @@ local Maps: { MapDef } = {
 	{
 		id = "glacier_berg",
 		nameKey = "map_glacier_berg",
+		category = "Regular",
 		style = "LongRange",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -217,6 +231,7 @@ local Maps: { MapDef } = {
 	{
 		id = "apex_museum",
 		nameKey = "map_apex_museum",
+		category = "Regular",
 		style = "CQB",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -233,6 +248,7 @@ local Maps: { MapDef } = {
 	{
 		id = "aqua_splash",
 		nameKey = "map_aqua_splash",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -249,6 +265,7 @@ local Maps: { MapDef } = {
 	{
 		id = "rail_station",
 		nameKey = "map_rail_station",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Medium",
 		builderGroup = "MapsMedium",
@@ -265,6 +282,7 @@ local Maps: { MapDef } = {
 	{
 		id = "sky_crane",
 		nameKey = "map_sky_crane",
+		category = "Regular",
 		style = "Vertical",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -281,6 +299,7 @@ local Maps: { MapDef } = {
 	{
 		id = "rift_prism",
 		nameKey = "map_rift_prism",
+		category = "Regular",
 		style = "Mobility",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -297,6 +316,7 @@ local Maps: { MapDef } = {
 	{
 		id = "magma_onyx",
 		nameKey = "map_magma_onyx",
+		category = "Regular",
 		style = "Hardcore",
 		difficulty = "Hard",
 		builderGroup = "MapsHard",
@@ -312,40 +332,256 @@ local Maps: { MapDef } = {
 	},
 }
 
-local SpleefArena: MapDef = {
-		id = "spleef_grid",
-		nameKey = "map_spleef_grid",
-		style = "LTM",
-		difficulty = "Special",
-		builderGroup = "MapsHard",
-		originOffset = { 720, 120, 1520 },
-		sizeX = 130,
-		sizeZ = 130,
+-- 7 Big Maps (3v3-5v5, TDM, FFA, Gun Game priority, Z = 2000..2450, 0 AABB overlaps)
+local BigMaps: { MapDef } = {
+	{
+		id = "big_sky_court",
+		nameKey = "map_big_sky_court",
+		category = "Big",
+		style = "Balanced",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -920, 120, 2000 },
+		sizeX = 240,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "expanded_mirrored_grid", "4_flank_slide_ramps", "elevated_side_catwalks", "dual_mid_cover_decks", "2_jump_pads" },
+	},
+	{
+		id = "big_neon_blocks",
+		nameKey = "map_big_neon_blocks",
+		category = "Big",
+		style = "CQB",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -460, 120, 2000 },
+		sizeX = 240,
+		sizeZ = 260,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "5_lane_mirrored_cqb_maze", "4_corner_ambush_rooms", "6_jump_pads", "elevated_partition_walkways" },
+	},
+	{
+		id = "big_cross_plaza",
+		nameKey = "map_big_cross_plaza",
+		category = "Big",
+		style = "Mobility",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 0, 120, 2000 },
+		sizeX = 280,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "4_mega_quadrants", "dual_sky_bridge_rings", "central_2_tier_citadel", "8_jump_pads", "4_diagonal_slide_ramps" },
+	},
+	{
+		id = "big_mono_spire",
+		nameKey = "map_big_mono_spire",
+		category = "Big",
+		style = "Vertical",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 460, 120, 2000 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "grand_2_story_holo_pavilion", "underpass_transit_tunnel", "twin_obelisk_courtyards", "flank_slide_ramps" },
+	},
+	{
+		id = "big_magma_onyx",
+		nameKey = "map_big_magma_onyx",
+		category = "Big",
+		style = "Hardcore",
+		difficulty = "Hard",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 920, 120, 2000 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "multi_pillar_obsidian_cluster", "high_tension_steel_catwalks", "4_jump_pads", "bouncing_holo_magma_10_70_dmg" },
+	},
+	{
+		id = "big_aqua_splash",
+		nameKey = "map_big_aqua_splash",
+		category = "Big",
+		style = "Mobility",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { -460, 120, 2450 },
+		sizeX = 250,
+		sizeZ = 270,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "expanded_inflatable_deck", "3_trampoline_jump_pads", "6_flank_slide_ramps", "outer_bounce_water_ring" },
+	},
+	{
+		id = "big_rail_station",
+		nameKey = "map_big_rail_station",
+		category = "Big",
+		style = "Vertical",
+		difficulty = "Medium",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 0, 120, 2450 },
+		sizeX = 260,
+		sizeZ = 280,
+		hazardFloor = false,
+		explosiveCanisters = 4,
+		canisterHp = 50,
+		canisterDamage = 75,
+		ltmOnly = false,
+		features = { "triple_maglev_rail_lines", "twin_2_story_terminal_concourses", "sniper_windows", "4_explosive_canisters" },
+	},
+}
+
+-- 2 Experimental Maps (Factory with RotatingPart turbine + Titan Gate)
+local ExperimentalMaps: { MapDef } = {
+	{
+		id = "spin_factory",
+		nameKey = "map_spin_factory",
+		category = "Experimental",
+		style = "Balanced",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 460, 120, 2450 },
+		sizeX = 220,
+		sizeZ = 240,
+		hazardFloor = false,
+		explosiveCanisters = 0,
+		canisterHp = 0,
+		canisterDamage = 0,
+		ltmOnly = false,
+		features = { "central_rotating_holo_turbine", "4_sweeping_turbine_vanes", "dual_flank_slide_ramps", "industrial_catwalks" },
+	},
+	{
+		id = "titan_gate",
+		nameKey = "map_titan_gate",
+		category = "Experimental",
+		style = "Vertical",
+		difficulty = "Easy",
+		builderGroup = "MapsBigAndExp",
+		originOffset = { 920, 120, 2450 },
+		sizeX = 220,
+		sizeZ = 240,
 		hazardFloor = true,
 		explosiveCanisters = 0,
 		canisterHp = 0,
 		canisterDamage = 0,
-		ltmOnly = true,
-		features = { "3_story_breakable_holo_tiles", "hazard_water_floor", "crossbow_and_pulse_orb_mode" },
-	}
+		ltmOnly = false,
+		features = { "38_stud_armored_central_blast_gate", "high_mid_low_flank_ramps", "elevated_sniper_arches", "lower_water_channel" },
+	},
+}
 
+local SpleefArena: MapDef = {
+	id = "spleef_grid",
+	nameKey = "map_spleef_grid",
+	category = "LTM",
+	style = "LTM",
+	difficulty = "Special",
+	builderGroup = "MapsHard",
+	originOffset = { 720, 120, 1520 },
+	sizeX = 130,
+	sizeZ = 130,
+	hazardFloor = true,
+	explosiveCanisters = 0,
+	canisterHp = 0,
+	canisterDamage = 0,
+	ltmOnly = true,
+	features = { "3_story_breakable_holo_tiles", "hazard_water_floor", "crossbow_and_pulse_orb_mode" },
+}
+
+local HoloTowerArena: MapDef = {
+	id = "holo_tower",
+	nameKey = "map_holo_tower",
+	category = "PvE",
+	style = "PvE",
+	difficulty = "Special",
+	builderGroup = "MapHoloTower",
+	originOffset = { 0, 120, 2900 },
+	sizeX = 220,
+	sizeZ = 220,
+	hazardFloor = false,
+	explosiveCanisters = 0,
+	canisterHp = 0,
+	canisterDamage = 0,
+	ltmOnly = true,
+	features = { "multi_tier_circular_tower_deck", "4_coop_player_spawns", "6_bot_portal_gates", "2_luminous_cover_rings", "4_flanking_jump_pads", "raised_nexus_boss_pedestal" },
+}
+
+local CompetitiveMaps: { MapDef } = {}
+local LargeVotePool: { MapDef } = {}
 local AllArenas: { MapDef } = {}
 local ById: { [string]: MapDef } = {}
-for _, m in Maps do
+
+local function registerArena(m: MapDef, isCompetitive: boolean, isLargePool: boolean)
 	table.insert(AllArenas, m)
 	ById[m.id] = m
+	if isCompetitive then
+		table.insert(CompetitiveMaps, m)
+	end
+	if isLargePool then
+		table.insert(LargeVotePool, m)
+	end
 end
-table.insert(AllArenas, SpleefArena)
-ById[SpleefArena.id] = SpleefArena
+
+for _, m in Maps do
+	registerArena(m, true, false)
+end
+for _, m in BigMaps do
+	registerArena(m, true, true)
+end
+for _, m in ExperimentalMaps do
+	registerArena(m, true, true)
+end
+registerArena(SpleefArena, false, false)
+registerArena(HoloTowerArena, false, false)
 
 local MapRegistry = {}
 MapRegistry.Maps = Maps
+MapRegistry.BigMaps = BigMaps
+MapRegistry.ExperimentalMaps = ExperimentalMaps
+MapRegistry.CompetitiveMaps = CompetitiveMaps
 MapRegistry.SpleefArena = SpleefArena
+MapRegistry.HoloTowerArena = HoloTowerArena
 MapRegistry.AllArenas = AllArenas
 MapRegistry.ById = ById
 
 function MapRegistry.Get(mapId: string): MapDef
 	return ById[mapId] or Maps[1]
+end
+
+-- Smart Matchmaking Map Pool: 3v3-5v5, TDM, FFA, Gun Game prioritize Big & Experimental Maps!
+function MapRegistry.GetVotePool(teamSize: number, modeId: string): { MapDef }
+	if
+		teamSize >= 3
+		or modeId == "arcade_tdm"
+		or modeId == "arcade_ffa"
+		or modeId == "gun_game"
+	then
+		return LargeVotePool
+	end
+	return Maps
 end
 
 return table.freeze(MapRegistry)

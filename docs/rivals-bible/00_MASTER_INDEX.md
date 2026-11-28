@@ -18,7 +18,8 @@
 | [wiki_data.json](./wiki_data.json) | Wave-1 machine-readable schema (16 flagship weapons, 5 core maps, starter cosmetics/tasks) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
 | [05_FULL_EXPANSION_SPEC.md](./05_FULL_EXPANSION_SPEC.md) | **Wave-2 Full Official RIVALS Parity Spec:** 52 core expansion weapons, **18 symmetrical maps** (+ Spleef LTM arena), **Ranked ELO/Bans**, **24 Skins**, **30 Wraps**, **12 Charms**, **8 Finishers**, **8 Emotes**, **30-Tier Season Pass** | All contributors |
 | [06_100_SOURCES_PARITY_BENCHMARK.md](./06_100_SOURCES_PARITY_BENCHMARK.md) | **Wave-4 100-Source Legal Benchmark & 20-Dimension Parity Spec:** **111 verified public legal sources**, final **3 Contraband/LTM weapons (55/55 total)**, **11 Seasonal Event lighting themes**, **10 Arcade/LTM modes**, and 20-dimension RIVALS parity scorecard | All contributors |
-| [wiki_data_full.json](./wiki_data_full.json) | **Wave-4 Complete Machine-Readable Schema** (`schemaVersion = 4`: all **55/55 weapons**, **18+1 maps**, **11 seasonal themes**, **10 arcade modes**, Ranked, Cosmetics & Progression) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
+| [07_BIG_MAPS_AND_TOWER_SPEC.md](./07_BIG_MAPS_AND_TOWER_SPEC.md) | **Wave-5 Big Maps, Experimental Maps & Co-Op PvE Holo-Tower Spec:** **7 Big Maps** (`big_*`), **2 Experimental Maps** (`spin_factory`, `titan_gate`), **10-Wave Co-Op PvE `holo_tower`** (= **29 Total Playable Arenas**, verified 0 overlaps) | 3D Art & Environment, Gameplay Engineering, QA & Verification |
+| [wiki_data_full.json](./wiki_data_full.json) | **Wave-5 Complete Machine-Readable Schema** (`schemaVersion = 5`: all **55/55 weapons**, **29 playable arenas**, **10-wave PvE Holo-Tower**, **11 seasonal themes**, **10 arcade modes**, Ranked, Cosmetics & Progression) | Gameplay Engineering, 3D Art & Environment, QA & Verification |
 
 ---
 

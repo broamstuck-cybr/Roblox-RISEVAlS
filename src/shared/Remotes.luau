@@ -45,6 +45,8 @@ local EVENT_NAMES: { string } = {
 	"SeasonalThemeUpdate",
 	"GlobalStreakBanner",
 	"BlastImpulse",
+	"TowerUpdate",
+	"TowerAction",
 }
 
 local Remotes = {}

@@ -13,6 +13,7 @@ export type PadRef = {
 	isLtm: boolean,
 	isRanked: boolean,
 	isArcade: boolean,
+	isPveTower: boolean,
 	part: BasePart,
 	label: TextLabel,
 }
@@ -33,6 +34,9 @@ export type ArenaRef = {
 	upPortals: { BasePart },
 	bounceLavas: { BasePart },
 	breakableTiles: { BasePart },
+	rotatingParts: { BasePart }?,
+	botSpawnPoints: { BasePart }?,
+	bossPedestal: BasePart?,
 }
 
 export type LeaderboardGuis = {
@@ -146,6 +150,9 @@ function ArchKit.MakePart(
 	p.CanCollide = if canCollide ~= nil then canCollide else true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if math.min(size.X, size.Y, size.Z) < 0.35 or p.Material == Enum.Material.Neon or not p.CanCollide then
+		p.CastShadow = false
+	end
 	if transparency ~= nil then
 		p.Transparency = transparency
 	end
@@ -546,6 +553,56 @@ function ArchKit.AddStandardPerimeter(
 			ArchKit.AddArchPillar(L, `PerimPillar_{px}_{pz}`, Vector3.new(ox + px, oy, oz + pz), wallH + 2, 4.8, acc)
 		end
 	end
+end
+
+function ArchKit.AddRotatingPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	pivotCf: CFrame,
+	angularSpeed: number,
+	outRotating: { BasePart },
+	canCollide: boolean?
+): BasePart
+	local part = ArchKit.MakePart(parent, name, size, cf, color, material, nil, canCollide)
+	part:SetAttribute("PivotCFrame", pivotCf)
+	part:SetAttribute("LocalOffset", pivotCf:ToObjectSpace(cf))
+	part:SetAttribute("AngularSpeed", angularSpeed)
+	CollectionService:AddTag(part, "RotatingPart")
+	CollectionService:AddTag(part, "RotatingHazard")
+	table.insert(outRotating, part)
+	return part
+end
+
+function ArchKit.AddBotSpawnGate(
+	L: ArchLayers,
+	name: string,
+	basePos: Vector3,
+	lookAtPos: Vector3,
+	accent: Color3,
+	outBotSpawns: { BasePart }
+): BasePart
+	local facing = CFrame.lookAt(basePos, Vector3.new(lookAtPos.X, basePos.Y, lookAtPos.Z))
+
+	-- 4-Layer Enemy Holo-Bot Portal Gate
+	local spawnPad = ArchKit.MakePart(L.sub, name, Vector3.new(10, 0.7, 7), facing * CFrame.new(0, 0.35, 0), ArchKit.COL.SLATE_MID, Enum.Material.Metal)
+	spawnPad:SetAttribute("SpawnCFrame", facing * CFrame.new(0, 4.0, -3.5))
+	CollectionService:AddTag(spawnPad, "BotSpawnPoint")
+
+	for _, side in { -1, 1 } do
+		ArchKit.MakePart(L.primary, `{name}_Pier_{side}`, Vector3.new(2.2, 13.5, 2.6), facing * CFrame.new(side * 5.2, 6.75, 0), ArchKit.COL.SLATE, Enum.Material.Concrete)
+		ArchKit.MakePart(L.joinery, `{name}_Clamp_{side}`, Vector3.new(2.6, 1.0, 3.0), facing * CFrame.new(side * 5.2, 1.2, 0), ArchKit.COL.TITANIUM, Enum.Material.Metal)
+		ArchKit.MakePart(L.micro, `{name}_Strip_{side}`, Vector3.new(0.28, 10.5, 0.28), facing * CFrame.new(side * 4.0, 6.8, -1.2), accent, Enum.Material.Neon, nil, false)
+	end
+	ArchKit.MakePart(L.primary, `{name}_Lintel`, Vector3.new(13.2, 2.2, 3.2), facing * CFrame.new(0, 14.2, 0), ArchKit.COL.CONCRETE, Enum.Material.SmoothPlastic)
+	local portalField = ArchKit.MakePart(L.micro, `{name}_Field`, Vector3.new(8.2, 12.2, 0.25), facing * CFrame.new(0, 6.8, 0), accent, Enum.Material.ForceField, 0.35, false)
+	ArchKit.AttachPointLight(portalField, accent, 1.25, 24)
+
+	table.insert(outBotSpawns, spawnPad)
+	return spawnPad
 end
 
 return table.freeze(ArchKit)

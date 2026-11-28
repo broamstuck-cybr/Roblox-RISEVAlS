@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "project": "RISEVALS",
-  "parityLevel": "WAVE4_100PCT_RIVALS_PARITY_AND_STUDIO_POLISH",
+  "parityLevel": "WAVE5_29_ARENAS_BIG_MAPS_AND_PVE_HOLO_TOWER",
   "compliance": {
     "vngVietnamSafe": true,
     "globalRobloxSafe": true,
@@ -58,7 +58,14 @@
     "rankedTiers": 20,
     "seasonalEventThemes": 11,
     "arcadeLtmModes": 10,
-    "verifiedPublicSources": 111
+    "verifiedPublicSources": 111,
+    "regularMaps": 18,
+    "bigMaps": 7,
+    "experimentalMaps": 2,
+    "pveArenas": 1,
+    "totalPlayableArenas": 29,
+    "lobbyDuelPads": 10,
+    "pveTowerWaves": 10
   },
   "coreRules": {
     "duelMaxHealth": 150,
@@ -2641,7 +2648,8 @@
       ],
       "hazardFloor": false,
       "explosiveCanisters": 0,
-      "builderGroup": "MapsCore5"
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
     },
     {
       "id": "neon_blocks",
@@ -2665,7 +2673,8 @@
       ],
       "hazardFloor": false,
       "explosiveCanisters": 0,
-      "builderGroup": "MapsCore5"
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
     },
     {
       "id": "vista_bridge",
@@ -2689,7 +2698,8 @@
       ],
       "hazardFloor": false,
       "explosiveCanisters": 0,
-      "builderGroup": "MapsCore5"
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
     },
     {
       "id": "harbor_docks",
@@ -2716,7 +2726,8 @@
       "explosiveCanisters": 4,
       "canisterHp": 50,
       "canisterDamage": 75,
-      "builderGroup": "MapsCore5"
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
     },
     {
       "id": "cross_plaza",
@@ -2741,7 +2752,8 @@
       ],
       "hazardFloor": false,
       "explosiveCanisters": 0,
-      "builderGroup": "MapsCore5"
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
     },
     {
       "id": "grand_chess",
@@ -2769,7 +2781,8 @@
       "tags": [
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "clash_ground",
@@ -2798,7 +2811,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "dune_box",
@@ -2827,7 +2841,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "holo_studio",
@@ -2856,7 +2871,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "frost_village",
@@ -2885,7 +2901,8 @@
         "IceSurface",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "mono_spire",
@@ -2914,7 +2931,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "glacier_berg",
@@ -2947,7 +2965,8 @@
         "ExplosiveCanister",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "apex_museum",
@@ -2976,7 +2995,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "aqua_splash",
@@ -3006,7 +3026,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "rail_station",
@@ -3035,7 +3056,8 @@
         "SlideRamp",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "sky_crane",
@@ -3066,7 +3088,8 @@
         "JumpPad",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "rift_prism",
@@ -3096,7 +3119,8 @@
         "HazardWater",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     },
     {
       "id": "magma_onyx",
@@ -3125,7 +3149,8 @@
         "JumpPad",
         "ArenaBarrier",
         "ArenaLight"
-      ]
+      ],
+      "category": "Regular"
     }
   ],
   "spleefArena": {
@@ -3156,7 +3181,8 @@
       "HazardWater",
       "ArenaBarrier",
       "ArenaLight"
-    ]
+    ],
+    "category": "LTM"
   },
   "ranked": {
     "startingElo": 600,
@@ -4863,6 +4889,15 @@
       "isLtm": true,
       "isRanked": false,
       "isArcade": false
+    },
+    {
+      "mode": "pve_tower",
+      "teamSize": 4,
+      "isBotDuel": false,
+      "isLtm": false,
+      "isRanked": false,
+      "isArcade": false,
+      "isPve": true
     }
   ],
   "arcadeModes": [
@@ -5566,6 +5601,1436 @@
         "threshold": 1.1
       },
       "particleMood": "VioletAsh"
+    }
+  ],
+  "bigMaps": [
+    {
+      "id": "big_sky_court",
+      "name_en": "Big Sky Court",
+      "name_vi": "Đại Đấu Trường Mây",
+      "rivals_equivalent": "Big Arena",
+      "category": "Big",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -920,
+        120,
+        2000
+      ],
+      "sizeX": 240,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "expanded_mirrored_grid",
+        "4_flank_slide_ramps",
+        "elevated_side_catwalks",
+        "dual_mid_cover_decks",
+        "2_jump_pads"
+      ],
+      "tags": [
+        "SlideRamp",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_neon_blocks",
+      "name_en": "Big Neon Blocks",
+      "name_vi": "Đại Mê Cung Neon",
+      "rivals_equivalent": "Big Backrooms",
+      "category": "Big",
+      "style": "CQB",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -460,
+        120,
+        2000
+      ],
+      "sizeX": 240,
+      "sizeZ": 260,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "5_lane_mirrored_cqb_maze",
+        "4_corner_ambush_rooms",
+        "6_jump_pads",
+        "elevated_partition_walkways"
+      ],
+      "tags": [
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_cross_plaza",
+      "name_en": "Big Cross Plaza",
+      "name_vi": "Đại Giao Lộ Cổ Điển",
+      "rivals_equivalent": "Big Crossroads",
+      "category": "Big",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        0,
+        120,
+        2000
+      ],
+      "sizeX": 280,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "4_mega_quadrants",
+        "dual_sky_bridge_rings",
+        "central_2_tier_citadel",
+        "8_jump_pads",
+        "4_diagonal_slide_ramps"
+      ],
+      "tags": [
+        "JumpPad",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_mono_spire",
+      "name_en": "Big Mono Spire",
+      "name_vi": "Đại Tháp Đơn Sắc",
+      "rivals_equivalent": "Big Graveyard (VNG-Safe Holo Monolith)",
+      "category": "Big",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        460,
+        120,
+        2000
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "grand_2_story_holo_pavilion",
+        "underpass_transit_tunnel",
+        "twin_obelisk_courtyards",
+        "flank_slide_ramps"
+      ],
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_magma_onyx",
+      "name_en": "Big Magma Onyx",
+      "name_vi": "Đại Đấu Trường Hắc Diện",
+      "rivals_equivalent": "Big Onyx",
+      "category": "Big",
+      "style": "Hardcore",
+      "difficulty": "Hard",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        920,
+        120,
+        2000
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "multi_pillar_obsidian_cluster",
+        "high_tension_steel_catwalks",
+        "4_jump_pads",
+        "bouncing_holo_magma_10_70_dmg"
+      ],
+      "tags": [
+        "BounceLava",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_aqua_splash",
+      "name_en": "Big Aqua Splash",
+      "name_vi": "Đại Công Viên Nước",
+      "rivals_equivalent": "Big Splash",
+      "category": "Big",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -460,
+        120,
+        2450
+      ],
+      "sizeX": 250,
+      "sizeZ": 270,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "expanded_inflatable_deck",
+        "3_trampoline_jump_pads",
+        "6_flank_slide_ramps",
+        "outer_bounce_water_ring"
+      ],
+      "tags": [
+        "JumpPad",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_rail_station",
+      "name_en": "Big Rail Station",
+      "name_vi": "Đại Nhà Ga Biên Giới",
+      "rivals_equivalent": "Big Station",
+      "category": "Big",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        0,
+        120,
+        2450
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 4,
+      "canisterHp": 50,
+      "canisterDamage": 75,
+      "features": [
+        "triple_maglev_rail_lines",
+        "twin_2_story_terminal_concourses",
+        "sniper_windows",
+        "4_explosive_canisters"
+      ],
+      "tags": [
+        "SlideRamp",
+        "ExplosiveCanister",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    }
+  ],
+  "experimentalMaps": [
+    {
+      "id": "spin_factory",
+      "name_en": "Spin Factory",
+      "name_vi": "Nhà Máy Tua-Bin",
+      "rivals_equivalent": "Factory (Experimental)",
+      "category": "Experimental",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        460,
+        120,
+        2450
+      ],
+      "sizeX": 220,
+      "sizeZ": 240,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "central_rotating_holo_turbine",
+        "4_sweeping_turbine_vanes",
+        "dual_flank_slide_ramps",
+        "industrial_catwalks"
+      ],
+      "tags": [
+        "RotatingPart",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "rotatingConfig": {
+        "angularSpeedRadPerSec": 0.65,
+        "pivotOffset": [
+          0,
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "titan_gate",
+      "name_en": "Titan Gate",
+      "name_vi": "Cổng Khổng Lồ",
+      "rivals_equivalent": "Gate (Experimental)",
+      "category": "Experimental",
+      "style": "Vertical",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        920,
+        120,
+        2450
+      ],
+      "sizeX": 220,
+      "sizeZ": 240,
+      "teamSizeMax": 5,
+      "hazardFloor": true,
+      "explosiveCanisters": 0,
+      "features": [
+        "38_stud_armored_central_blast_gate",
+        "high_mid_low_flank_ramps",
+        "elevated_sniper_arches",
+        "lower_water_channel"
+      ],
+      "tags": [
+        "SlideRamp",
+        "JumpPad",
+        "HazardWater",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    }
+  ],
+  "holoTowerArena": {
+    "id": "holo_tower",
+    "name_en": "Holo-Tower",
+    "name_vi": "Tháp Holo Co-Op",
+    "rivals_equivalent": "Zombie / Gargoyle Tower (VNG-Safe Bloodless PvE)",
+    "category": "PvE",
+    "style": "PvE",
+    "difficulty": "Special",
+    "builderGroup": "MapHoloTower",
+    "originOffset": [
+      0,
+      120,
+      2900
+    ],
+    "sizeX": 220,
+    "sizeZ": 220,
+    "pveOnly": true,
+    "minPlayers": 1,
+    "maxPlayers": 4,
+    "hazardFloor": false,
+    "explosiveCanisters": 0,
+    "features": [
+      "multi_tier_circular_tower_deck",
+      "4_coop_player_spawns",
+      "6_bot_portal_gates",
+      "2_luminous_cover_rings",
+      "4_flanking_jump_pads",
+      "raised_nexus_boss_pedestal"
+    ],
+    "tags": [
+      "BotSpawnPoint",
+      "JumpPad",
+      "ArenaBarrier",
+      "ArenaLight"
+    ]
+  },
+  "pveHoloTower": {
+    "arenaId": "holo_tower",
+    "lobbyPadMode": "pve_tower",
+    "minPlayers": 1,
+    "maxPlayers": 4,
+    "lobbyCountdownSeconds": 5,
+    "intermissionSeconds": 4,
+    "reviveDurationSeconds": 2.5,
+    "reviveRadiusStuds": 8.0,
+    "reviveRestoreHp": 75,
+    "downedTimeoutSeconds": 25.0,
+    "wave10ClearBonusKeys": 12,
+    "enemies": [
+      {
+        "id": "holo_scout",
+        "name_en": "Holo-Scout",
+        "name_vi": "Trinh Sát Holo",
+        "hp": 80,
+        "walkSpeed": 20,
+        "damage": 8,
+        "attackRange": 16,
+        "fireInterval": 0.45,
+        "accentColor": [
+          255,
+          84,
+          68
+        ]
+      },
+      {
+        "id": "holo_marksman",
+        "name_en": "Holo-Marksman",
+        "name_vi": "Xạ Thủ Holo",
+        "hp": 110,
+        "walkSpeed": 15,
+        "damage": 10,
+        "attackRange": 75,
+        "fireInterval": 0.9,
+        "accentColor": [
+          255,
+          152,
+          32
+        ]
+      },
+      {
+        "id": "holo_aegis",
+        "name_en": "Holo-Aegis",
+        "name_vi": "Vệ Binh Aegis",
+        "hp": 240,
+        "walkSpeed": 12,
+        "damage": 14,
+        "attackRange": 22,
+        "fireInterval": 0.85,
+        "frontMitigation": 0.4,
+        "accentColor": [
+          56,
+          189,
+          248
+        ]
+      },
+      {
+        "id": "mini_boss_warden",
+        "name_en": "Holo-Warden",
+        "name_vi": "Thủ Vệ Tháp",
+        "hp": 650,
+        "walkSpeed": 15,
+        "damage": 22,
+        "attackRange": 65,
+        "fireInterval": 1.1,
+        "isBoss": true,
+        "accentColor": [
+          167,
+          139,
+          250
+        ]
+      },
+      {
+        "id": "boss_nexus_overlord",
+        "name_en": "Nexus Overlord",
+        "name_vi": "Chúa Tể Nexus",
+        "hp": 1500,
+        "walkSpeed": 14,
+        "damage": 28,
+        "attackRange": 90,
+        "fireInterval": 1.35,
+        "isBoss": true,
+        "laserSweepDamage": 18,
+        "telegraphSeconds": 1.1,
+        "accentColor": [
+          0,
+          229,
+          255
+        ]
+      }
+    ],
+    "waves": [
+      {
+        "wave": 1,
+        "scouts": 4,
+        "marksmen": 0,
+        "aegis": 0,
+        "boss": null,
+        "rewardKeys": 1,
+        "rewardCoins": 25,
+        "rewardEventTokens": 30
+      },
+      {
+        "wave": 2,
+        "scouts": 4,
+        "marksmen": 2,
+        "aegis": 0,
+        "boss": null,
+        "rewardKeys": 1,
+        "rewardCoins": 30,
+        "rewardEventTokens": 35
+      },
+      {
+        "wave": 3,
+        "scouts": 4,
+        "marksmen": 3,
+        "aegis": 1,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 35,
+        "rewardEventTokens": 40
+      },
+      {
+        "wave": 4,
+        "scouts": 5,
+        "marksmen": 4,
+        "aegis": 2,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 40,
+        "rewardEventTokens": 45
+      },
+      {
+        "wave": 5,
+        "scouts": 3,
+        "marksmen": 2,
+        "aegis": 0,
+        "boss": "mini_boss_warden",
+        "rewardKeys": 3,
+        "rewardCoins": 50,
+        "rewardEventTokens": 60
+      },
+      {
+        "wave": 6,
+        "scouts": 6,
+        "marksmen": 4,
+        "aegis": 3,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 40,
+        "rewardEventTokens": 50
+      },
+      {
+        "wave": 7,
+        "scouts": 6,
+        "marksmen": 5,
+        "aegis": 3,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 45,
+        "rewardEventTokens": 55
+      },
+      {
+        "wave": 8,
+        "scouts": 7,
+        "marksmen": 5,
+        "aegis": 4,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 45,
+        "rewardEventTokens": 60
+      },
+      {
+        "wave": 9,
+        "scouts": 8,
+        "marksmen": 6,
+        "aegis": 4,
+        "boss": null,
+        "rewardKeys": 2,
+        "rewardCoins": 50,
+        "rewardEventTokens": 65
+      },
+      {
+        "wave": 10,
+        "scouts": 4,
+        "marksmen": 0,
+        "aegis": 2,
+        "boss": "boss_nexus_overlord",
+        "rewardKeys": 2,
+        "rewardCoins": 60,
+        "rewardEventTokens": 80
+      }
+    ]
+  },
+  "allArenas29": [
+    {
+      "id": "sky_court",
+      "name_en": "Sky Court",
+      "name_vi": "Đấu Trường Mây",
+      "rivals_equivalent": "Arena",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "originOffset": [
+        0,
+        120,
+        420
+      ],
+      "sizeX": 140,
+      "sizeZ": 180,
+      "features": [
+        "mirrored_grid",
+        "twin_slide_ramps",
+        "mid_cover_monoliths",
+        "spectator_glass_perimeter"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
+    },
+    {
+      "id": "neon_blocks",
+      "name_en": "Neon Blocks",
+      "name_vi": "Mê Cung Neon",
+      "rivals_equivalent": "Playground + Backrooms",
+      "style": "CQB",
+      "difficulty": "Medium",
+      "originOffset": [
+        340,
+        120,
+        420
+      ],
+      "sizeX": 120,
+      "sizeZ": 136,
+      "features": [
+        "mirrored_cqb_maze",
+        "corner_box_rooms",
+        "4_jump_pads",
+        "modular_crate_clusters"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
+    },
+    {
+      "id": "vista_bridge",
+      "name_en": "Vista Bridge",
+      "name_vi": "Cầu Tầm Nhìn",
+      "rivals_equivalent": "Bridge (Seoul)",
+      "style": "LongRange",
+      "difficulty": "Easy",
+      "originOffset": [
+        -340,
+        120,
+        420
+      ],
+      "sizeX": 110,
+      "sizeZ": 240,
+      "features": [
+        "central_climbable_bus",
+        "roadside_barriers",
+        "suspension_pylons",
+        "team_gantries"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
+    },
+    {
+      "id": "harbor_docks",
+      "name_en": "Harbor Docks",
+      "name_vi": "Bến Cảng Đêm",
+      "rivals_equivalent": "Docks",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "originOffset": [
+        0,
+        120,
+        760
+      ],
+      "sizeX": 180,
+      "sizeZ": 220,
+      "features": [
+        "4_two_story_warehouses",
+        "sniper_windows",
+        "center_shipping_containers",
+        "4_explosive_canisters",
+        "hazard_water_border"
+      ],
+      "hazardFloor": true,
+      "explosiveCanisters": 4,
+      "canisterHp": 50,
+      "canisterDamage": 75,
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
+    },
+    {
+      "id": "cross_plaza",
+      "name_en": "Cross Plaza",
+      "name_vi": "Giao Lộ Cổ Điển",
+      "rivals_equivalent": "Crossroads",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "originOffset": [
+        340,
+        120,
+        760
+      ],
+      "sizeX": 200,
+      "sizeZ": 200,
+      "features": [
+        "4_elevated_quadrants",
+        "central_sky_bridges",
+        "overlook_tower",
+        "4_corner_jump_pads",
+        "4_diagonal_slide_ramps"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "builderGroup": "MapsCore5",
+      "category": "Regular"
+    },
+    {
+      "id": "grand_chess",
+      "name_en": "Grand Chess",
+      "name_vi": "Bàn Cờ Khổng Lồ",
+      "rivals_equivalent": "Chess",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsEasy",
+      "originOffset": [
+        720,
+        120,
+        420
+      ],
+      "sizeX": 180,
+      "sizeZ": 180,
+      "features": [
+        "checkerboard_grid",
+        "giant_holo_chess_pieces",
+        "open_sniper_diagonals",
+        "piece_cover_pockets"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "clash_ground",
+      "name_en": "Clash Ground",
+      "name_vi": "Chiến Địa Cầu Đôi",
+      "rivals_equivalent": "Battleground",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsEasy",
+      "originOffset": [
+        -720,
+        120,
+        420
+      ],
+      "sizeX": 160,
+      "sizeZ": 200,
+      "features": [
+        "central_bridge_span",
+        "twin_rectangular_spawn_shields",
+        "side_slide_ramps",
+        "flank_underpass"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "dune_box",
+      "name_en": "Dune Box",
+      "name_vi": "Đấu Trường Cát",
+      "rivals_equivalent": "Sandbox",
+      "style": "CQB",
+      "difficulty": "Easy",
+      "builderGroup": "MapsEasy",
+      "originOffset": [
+        -340,
+        120,
+        760
+      ],
+      "sizeX": 150,
+      "sizeZ": 160,
+      "features": [
+        "central_holo_sandcastle",
+        "bucket_cylinders",
+        "angled_dune_ramps",
+        "high_visibility_rim"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "holo_studio",
+      "name_en": "Holo Studio",
+      "name_vi": "Phim Trường Holo",
+      "rivals_equivalent": "Studio",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsEasy",
+      "originOffset": [
+        720,
+        120,
+        760
+      ],
+      "sizeX": 150,
+      "sizeZ": 180,
+      "features": [
+        "emerald_chroma_wall",
+        "symmetrical_set_balconies",
+        "stair_flanks",
+        "studio_prop_cover"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "frost_village",
+      "name_en": "Frost Village",
+      "name_vi": "Làng Băng Giá",
+      "rivals_equivalent": "Village",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsEasy",
+      "originOffset": [
+        -720,
+        120,
+        760
+      ],
+      "sizeX": 160,
+      "sizeZ": 180,
+      "features": [
+        "twin_mirrored_cabins",
+        "glacier_ice_patches",
+        "central_hearth_ring",
+        "pine_cover_clusters"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "IceSurface",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "mono_spire",
+      "name_en": "Mono Spire",
+      "name_vi": "Tháp Đá Đơn Sắc",
+      "rivals_equivalent": "Graveyard (VNG-Safe Holo Monolith)",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsMedium",
+      "originOffset": [
+        -720,
+        120,
+        1140
+      ],
+      "sizeX": 180,
+      "sizeZ": 200,
+      "features": [
+        "two_story_holo_pavilion",
+        "central_beacon_spire",
+        "obelisk_parkour_lanes",
+        "clean_monolith_cover"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "glacier_berg",
+      "name_en": "Glacier Berg",
+      "name_vi": "Tảng Băng Trôi",
+      "rivals_equivalent": "Iceberg",
+      "style": "LongRange",
+      "difficulty": "Medium",
+      "builderGroup": "MapsMedium",
+      "originOffset": [
+        -340,
+        120,
+        1140
+      ],
+      "sizeX": 180,
+      "sizeZ": 200,
+      "features": [
+        "low_friction_ice_deck",
+        "twin_metal_comms_towers",
+        "2_explosive_canisters",
+        "hazard_arctic_water"
+      ],
+      "hazardFloor": true,
+      "explosiveCanisters": 2,
+      "canisterHp": 50,
+      "canisterDamage": 75,
+      "tags": [
+        "IceSurface",
+        "HazardWater",
+        "ExplosiveCanister",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "apex_museum",
+      "name_en": "Apex Museum",
+      "name_vi": "Bảo Tàng Tinh Anh",
+      "rivals_equivalent": "Museum",
+      "style": "CQB",
+      "difficulty": "Medium",
+      "builderGroup": "MapsMedium",
+      "originOffset": [
+        0,
+        120,
+        1140
+      ],
+      "sizeX": 170,
+      "sizeZ": 190,
+      "features": [
+        "two_floor_marble_galleries",
+        "central_atrium_stairwells",
+        "display_plinth_cover",
+        "upper_mezzanine_balconies"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "aqua_splash",
+      "name_en": "Aqua Splash",
+      "name_vi": "Công Viên Nước",
+      "rivals_equivalent": "Splash",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "builderGroup": "MapsMedium",
+      "originOffset": [
+        340,
+        120,
+        1140
+      ],
+      "sizeX": 160,
+      "sizeZ": 180,
+      "features": [
+        "floating_inflatable_deck",
+        "central_trampoline_jumppad",
+        "4_flank_slide_ramps",
+        "bouncy_water_ring"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "JumpPad",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "rail_station",
+      "name_en": "Rail Station",
+      "name_vi": "Nhà Ga Biên Giới",
+      "rivals_equivalent": "Station + Westown",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsMedium",
+      "originOffset": [
+        720,
+        120,
+        1140
+      ],
+      "sizeX": 180,
+      "sizeZ": 210,
+      "features": [
+        "twin_maglev_trains",
+        "two_story_frontier_depot_buildings",
+        "sniper_windows",
+        "climbable_train_roofs"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "sky_crane",
+      "name_en": "Sky Crane",
+      "name_vi": "Công Trường Trên Mây",
+      "rivals_equivalent": "Construction",
+      "style": "Vertical",
+      "difficulty": "Hard",
+      "builderGroup": "MapsHard",
+      "originOffset": [
+        -340,
+        120,
+        1520
+      ],
+      "sizeX": 160,
+      "sizeZ": 190,
+      "features": [
+        "central_tower_crane",
+        "suspended_cargo_crate",
+        "mirrored_L_scaffolding",
+        "open_fall_gaps"
+      ],
+      "hazardFloor": true,
+      "explosiveCanisters": 0,
+      "tags": [
+        "HazardWater",
+        "SlideRamp",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "rift_prism",
+      "name_en": "Rift Prism",
+      "name_vi": "Không Gian Lăng Kính",
+      "rivals_equivalent": "Dimension",
+      "style": "Mobility",
+      "difficulty": "Hard",
+      "builderGroup": "MapsHard",
+      "originOffset": [
+        0,
+        120,
+        1520
+      ],
+      "sizeX": 160,
+      "sizeZ": 180,
+      "features": [
+        "central_up_portal",
+        "floating_smoked_glass_platforms",
+        "multi_tier_stairways",
+        "void_drop_hazard"
+      ],
+      "hazardFloor": true,
+      "explosiveCanisters": 0,
+      "tags": [
+        "UpPortal",
+        "HazardWater",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "magma_onyx",
+      "name_en": "Magma Onyx",
+      "name_vi": "Đấu Trường Hắc Diện",
+      "rivals_equivalent": "Onyx",
+      "style": "Hardcore",
+      "difficulty": "Hard",
+      "builderGroup": "MapsHard",
+      "originOffset": [
+        340,
+        120,
+        1520
+      ],
+      "sizeX": 170,
+      "sizeZ": 190,
+      "features": [
+        "twin_spawn_obsidian_pillars",
+        "narrow_steel_catwalks",
+        "bouncing_holo_magma_floor_10_70_dmg"
+      ],
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "tags": [
+        "BounceLava",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "Regular"
+    },
+    {
+      "id": "big_sky_court",
+      "name_en": "Big Sky Court",
+      "name_vi": "Đại Đấu Trường Mây",
+      "rivals_equivalent": "Big Arena",
+      "category": "Big",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -920,
+        120,
+        2000
+      ],
+      "sizeX": 240,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "expanded_mirrored_grid",
+        "4_flank_slide_ramps",
+        "elevated_side_catwalks",
+        "dual_mid_cover_decks",
+        "2_jump_pads"
+      ],
+      "tags": [
+        "SlideRamp",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_neon_blocks",
+      "name_en": "Big Neon Blocks",
+      "name_vi": "Đại Mê Cung Neon",
+      "rivals_equivalent": "Big Backrooms",
+      "category": "Big",
+      "style": "CQB",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -460,
+        120,
+        2000
+      ],
+      "sizeX": 240,
+      "sizeZ": 260,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "5_lane_mirrored_cqb_maze",
+        "4_corner_ambush_rooms",
+        "6_jump_pads",
+        "elevated_partition_walkways"
+      ],
+      "tags": [
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_cross_plaza",
+      "name_en": "Big Cross Plaza",
+      "name_vi": "Đại Giao Lộ Cổ Điển",
+      "rivals_equivalent": "Big Crossroads",
+      "category": "Big",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        0,
+        120,
+        2000
+      ],
+      "sizeX": 280,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "4_mega_quadrants",
+        "dual_sky_bridge_rings",
+        "central_2_tier_citadel",
+        "8_jump_pads",
+        "4_diagonal_slide_ramps"
+      ],
+      "tags": [
+        "JumpPad",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_mono_spire",
+      "name_en": "Big Mono Spire",
+      "name_vi": "Đại Tháp Đơn Sắc",
+      "rivals_equivalent": "Big Graveyard (VNG-Safe Holo Monolith)",
+      "category": "Big",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        460,
+        120,
+        2000
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "grand_2_story_holo_pavilion",
+        "underpass_transit_tunnel",
+        "twin_obelisk_courtyards",
+        "flank_slide_ramps"
+      ],
+      "tags": [
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_magma_onyx",
+      "name_en": "Big Magma Onyx",
+      "name_vi": "Đại Đấu Trường Hắc Diện",
+      "rivals_equivalent": "Big Onyx",
+      "category": "Big",
+      "style": "Hardcore",
+      "difficulty": "Hard",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        920,
+        120,
+        2000
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "multi_pillar_obsidian_cluster",
+        "high_tension_steel_catwalks",
+        "4_jump_pads",
+        "bouncing_holo_magma_10_70_dmg"
+      ],
+      "tags": [
+        "BounceLava",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_aqua_splash",
+      "name_en": "Big Aqua Splash",
+      "name_vi": "Đại Công Viên Nước",
+      "rivals_equivalent": "Big Splash",
+      "category": "Big",
+      "style": "Mobility",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        -460,
+        120,
+        2450
+      ],
+      "sizeX": 250,
+      "sizeZ": 270,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "expanded_inflatable_deck",
+        "3_trampoline_jump_pads",
+        "6_flank_slide_ramps",
+        "outer_bounce_water_ring"
+      ],
+      "tags": [
+        "JumpPad",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "big_rail_station",
+      "name_en": "Big Rail Station",
+      "name_vi": "Đại Nhà Ga Biên Giới",
+      "rivals_equivalent": "Big Station",
+      "category": "Big",
+      "style": "Vertical",
+      "difficulty": "Medium",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        0,
+        120,
+        2450
+      ],
+      "sizeX": 260,
+      "sizeZ": 280,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 4,
+      "canisterHp": 50,
+      "canisterDamage": 75,
+      "features": [
+        "triple_maglev_rail_lines",
+        "twin_2_story_terminal_concourses",
+        "sniper_windows",
+        "4_explosive_canisters"
+      ],
+      "tags": [
+        "SlideRamp",
+        "ExplosiveCanister",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "spin_factory",
+      "name_en": "Spin Factory",
+      "name_vi": "Nhà Máy Tua-Bin",
+      "rivals_equivalent": "Factory (Experimental)",
+      "category": "Experimental",
+      "style": "Balanced",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        460,
+        120,
+        2450
+      ],
+      "sizeX": 220,
+      "sizeZ": 240,
+      "teamSizeMax": 5,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "central_rotating_holo_turbine",
+        "4_sweeping_turbine_vanes",
+        "dual_flank_slide_ramps",
+        "industrial_catwalks"
+      ],
+      "tags": [
+        "RotatingPart",
+        "SlideRamp",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "rotatingConfig": {
+        "angularSpeedRadPerSec": 0.65,
+        "pivotOffset": [
+          0,
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "titan_gate",
+      "name_en": "Titan Gate",
+      "name_vi": "Cổng Khổng Lồ",
+      "rivals_equivalent": "Gate (Experimental)",
+      "category": "Experimental",
+      "style": "Vertical",
+      "difficulty": "Easy",
+      "builderGroup": "MapsBigAndExp",
+      "originOffset": [
+        920,
+        120,
+        2450
+      ],
+      "sizeX": 220,
+      "sizeZ": 240,
+      "teamSizeMax": 5,
+      "hazardFloor": true,
+      "explosiveCanisters": 0,
+      "features": [
+        "38_stud_armored_central_blast_gate",
+        "high_mid_low_flank_ramps",
+        "elevated_sniper_arches",
+        "lower_water_channel"
+      ],
+      "tags": [
+        "SlideRamp",
+        "JumpPad",
+        "HazardWater",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
+    },
+    {
+      "id": "spleef_grid",
+      "name_en": "Spleef Grid",
+      "name_vi": "Sàn Gạch Spleef",
+      "rivals_equivalent": "Spleef (Special LTM)",
+      "style": "LTM",
+      "difficulty": "Special",
+      "builderGroup": "MapsHard",
+      "originOffset": [
+        720,
+        120,
+        1520
+      ],
+      "sizeX": 130,
+      "sizeZ": 130,
+      "ltmOnly": true,
+      "features": [
+        "3_story_breakable_holo_tiles",
+        "hazard_water_floor",
+        "crossbow_and_pulse_orb_mode"
+      ],
+      "hazardFloor": true,
+      "explosiveCanisters": 0,
+      "tags": [
+        "BreakableTile",
+        "HazardWater",
+        "ArenaBarrier",
+        "ArenaLight"
+      ],
+      "category": "LTM"
+    },
+    {
+      "id": "holo_tower",
+      "name_en": "Holo-Tower",
+      "name_vi": "Tháp Holo Co-Op",
+      "rivals_equivalent": "Zombie / Gargoyle Tower (VNG-Safe Bloodless PvE)",
+      "category": "PvE",
+      "style": "PvE",
+      "difficulty": "Special",
+      "builderGroup": "MapHoloTower",
+      "originOffset": [
+        0,
+        120,
+        2900
+      ],
+      "sizeX": 220,
+      "sizeZ": 220,
+      "pveOnly": true,
+      "minPlayers": 1,
+      "maxPlayers": 4,
+      "hazardFloor": false,
+      "explosiveCanisters": 0,
+      "features": [
+        "multi_tier_circular_tower_deck",
+        "4_coop_player_spawns",
+        "6_bot_portal_gates",
+        "2_luminous_cover_rings",
+        "4_flanking_jump_pads",
+        "raised_nexus_boss_pedestal"
+      ],
+      "tags": [
+        "BotSpawnPoint",
+        "JumpPad",
+        "ArenaBarrier",
+        "ArenaLight"
+      ]
     }
   ]
 }

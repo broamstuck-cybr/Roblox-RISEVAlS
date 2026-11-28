@@ -14,6 +14,7 @@ local PartyMath = require("../src/shared/PartyMath")
 local RankedConfig = require("../src/shared/RankedConfig")
 local SeasonalThemesConfig = require("../src/shared/SeasonalThemesConfig")
 local SkinsWrapsConfig = require("../src/shared/SkinsWrapsConfig")
+local TowerConfig = require("../src/shared/TowerConfig")
 local WeaponConfig = require("../src/shared/WeaponConfig")
 
 local function assertEq(actual: unknown, expected: unknown, msg: string)
@@ -110,12 +111,31 @@ assertEq(GameConfig.aimTrainerDurationSec, 30, "Aim-Trainer drill duration = 30s
 assertEq(GameConfig.freePresetSlots, 3, "Free Loadout Presets = 3")
 assertEq(GameConfig.vipPresetSlots, 5, "VIP Loadout Presets = 5")
 
--- 3. Verify ALL 18 Competitive Maps + Spleef LTM Arena (0 AABB Overlaps!)
-assertEq(#MapRegistry.Maps, 18, "Must define all 18 competitive maps")
-assertEq(#MapRegistry.AllArenas, 19, "Must define 18 competitive + 1 Spleef arena")
+-- 3. Verify ALL 29 Playable Arenas (18 Regular + 7 Big + 2 Experimental + Spleef + PvE Holo-Tower, 0 Overlaps!)
+assertEq(#MapRegistry.Maps, 18, "Must define all 18 Regular competitive maps")
+assertEq(#MapRegistry.BigMaps, 7, "Must define all 7 Big maps")
+assertEq(#MapRegistry.ExperimentalMaps, 2, "Must define both Experimental maps (spin_factory, titan_gate)")
+assertEq(#MapRegistry.CompetitiveMaps, 27, "Must define 27 total competitive maps (18 Regular + 7 Big + 2 Experimental)")
+assertEq(#MapRegistry.AllArenas, 29, "Must define all 29 playable arenas")
 assertEq(MapRegistry.SpleefArena.id, "spleef_grid", "Spleef arena ID locked")
+assertEq(MapRegistry.HoloTowerArena.id, "holo_tower", "PvE Holo-Tower arena ID locked")
+assertEq(MapRegistry.ById.spin_factory.category, "Experimental", "spin_factory category = Experimental")
+assertEq(MapRegistry.ById.big_cross_plaza.category, "Big", "big_cross_plaza category = Big")
+assertEq(MapRegistry.ById.holo_tower.category, "PvE", "holo_tower category = PvE")
+assertEq(#MapRegistry.GetVotePool(1, "standard_duel"), 18, "1v1 duel votes from 18 Regular maps")
+assertEq(#MapRegistry.GetVotePool(2, "standard_duel"), 18, "2v2 duel votes from 18 Regular maps")
+assertEq(#MapRegistry.GetVotePool(1, "ranked_duel"), 18, "Ranked votes strictly from 18 Regular maps")
+assertEq(#MapRegistry.GetVotePool(3, "standard_duel"), 9, "3v3+ duel prioritizes 9 Big + Experimental maps")
+assertEq(#MapRegistry.GetVotePool(5, "standard_duel"), 9, "5v5 duel prioritizes 9 Big + Experimental maps")
+assertEq(#MapRegistry.GetVotePool(1, "arcade_tdm"), 9, "Arcade TDM prioritizes 9 Big + Experimental maps")
+assertEq(#MapRegistry.GetVotePool(1, "arcade_ffa"), 9, "Arcade FFA prioritizes 9 Big + Experimental maps")
+assertEq(#MapRegistry.GetVotePool(1, "gun_game"), 9, "Gun Game prioritizes 9 Big + Experimental maps")
 for i = 1, #MapRegistry.AllArenas do
 	local a = MapRegistry.AllArenas[i]
+	assert(
+		a.category == "Regular" or a.category == "Big" or a.category == "Experimental" or a.category == "LTM" or a.category == "PvE",
+		`Invalid arena category on {a.id}: {tostring(a.category)}`
+	)
 	for j = i + 1, #MapRegistry.AllArenas do
 		local b = MapRegistry.AllArenas[j]
 		local dx = math.abs(a.originOffset[1] - b.originOffset[1])
@@ -383,7 +403,38 @@ for _, tid in lockedThemes do
 end
 assert(SeasonalThemesConfig.GetActiveTheme(0).id ~= SeasonalThemesConfig.GetActiveTheme(86400 * 7).id, "Seasonal themes rotate deterministically")
 
--- 9e. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs & Zero Dead Remotes
+-- 9e. Verify Wave-5 PvE Holo-Tower 10-Wave Co-Op Spec & Revive Math
+assertEq(#TowerConfig.Waves, 10, "Holo-Tower defines all 10 escalating PvE waves")
+assertEq(TowerConfig.arenaId, "holo_tower", "Holo-Tower arenaId locked")
+assertEq(TowerConfig.lobbyPadMode, "pve_tower", "Holo-Tower lobby pad mode locked")
+assertEq(TowerConfig.reviveDurationSec, 2.5, "Co-Op revive duration = 2.5s")
+assertEq(TowerConfig.reviveRadiusStuds, 8.0, "Co-Op revive radius = 8.0 studs")
+assertEq(TowerConfig.reviveRestoreHp, 75, "Co-Op revive restores 75 HP")
+local scout = TowerConfig.GetEnemy("holo_scout")
+local marksman = TowerConfig.GetEnemy("holo_marksman")
+local aegis = TowerConfig.GetEnemy("holo_aegis")
+local warden = TowerConfig.GetEnemy("mini_boss_warden")
+local overlord = TowerConfig.GetEnemy("boss_nexus_overlord")
+assert(scout ~= nil and scout.hp == 80, "holo_scout = 80 HP")
+assert(marksman ~= nil and marksman.hp == 110, "holo_marksman = 110 HP")
+assert(aegis ~= nil and aegis.hp == 240 and aegis.frontMitigation == 0.4, "holo_aegis = 240 HP / 40% front mitigation")
+assert(warden ~= nil and warden.hp == 650 and warden.isBoss == true, "mini_boss_warden = 650 HP boss")
+assert(overlord ~= nil and overlord.hp == 1500 and overlord.laserSweepDamage == 18 and overlord.damage == 28 and overlord.telegraphSec == 1.1, "boss_nexus_overlord = 1500 HP / 18 sweep / 28 orb / 1.1s telegraph")
+assertEq(TowerConfig.Waves[5].boss, "mini_boss_warden", "Wave 5 spawns mini_boss_warden")
+assertEq(TowerConfig.Waves[10].boss, "boss_nexus_overlord", "Wave 10 spawns boss_nexus_overlord")
+local totalKeys, totalCoins, totalTokens = TowerConfig.ComputeTotalClearRewards()
+assertEq(totalKeys, 31, "Full 10-wave clear rewards 31 total Keys (19 wave + 12 bonus)")
+assertEq(totalCoins, 420, "Full 10-wave clear rewards 420 Coins")
+assertEq(totalTokens, 520, "Full 10-wave clear rewards 520 EventTokens")
+assertEq(TowerConfig.ComputeReviveProgress(0, 1.0, true), 1.0, "Revive progress advances within radius")
+assertEq(TowerConfig.ComputeReviveProgress(2.0, 1.0, true), 2.5, "Revive progress clamps at 2.5s")
+assertEq(TowerConfig.ComputeReviveProgress(1.0, 1.0, false), 0, "Revive progress decays outside radius")
+assertEq(TowerConfig.ComputeReviveProgress(0 / 0, 0.5, true), 0, "NaN revive progress safely returns 0")
+for enemyId, eDef in TowerConfig.Enemies do
+	assert(vi[eDef.nameKey] ~= nil and en[eDef.nameKey] ~= nil, `Missing VI/EN localization for Tower enemy {enemyId}`)
+end
+
+-- 9f. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs & Zero Dead Remotes
 local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
 for _, w in allWeapons do
 	assert(string.find(modelBuildersSrc, w.id, 1, true) ~= nil, `Weapon ID {w.id} missing from WeaponModels/WeaponModelSpecs`)
@@ -410,7 +461,7 @@ end
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 44, `Expected >= 44 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 50, `Expected >= 50 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -438,6 +489,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-4 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.Maps}+1 maps, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#PartyMath.ANIMATION_STATES} anim states, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#luauFiles} strict modules verified.`
+	`RISEVALS Wave-5 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas (18 Regular + 7 Big + 2 Exp + Spleef + PvE Holo-Tower), {#TowerConfig.Waves} PvE Tower waves, {#SeasonalThemesConfig.Themes} themes, {#arcadeModes} arcade/LTM modes, {#PartyMath.ANIMATION_STATES} anim states, {#MonetizationConfig.GamePassOrder} passes, {#MonetizationConfig.DevProductOrder} products, {#luauFiles} strict modules verified.`
 )
 process.exit(0)

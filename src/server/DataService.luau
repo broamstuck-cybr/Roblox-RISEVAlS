@@ -84,6 +84,7 @@ export type PlayerProfile = {
 	processedReceipts: { string },
 	presets: { WeaponConfig.Loadout },
 	aimTrainerPB: AimTrainerPB,
+	towerBestWave: number,
 	careerStats: CareerStats,
 	unlockedWeapons: { [string]: boolean },
 	unlockedSkins: { [string]: boolean },
@@ -262,6 +263,7 @@ local function makeDefaultProfile(nowUnix: number): PlayerProfile
 			Tracking = 0,
 			Headshot = 0,
 		},
+		towerBestWave = 0,
 		careerStats = {
 			kills = 0,
 			deaths = 0,
@@ -341,6 +343,7 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 	def.hasVip = src.hasVip == true
 	def.hasSeasonPassPremium = src.hasSeasonPassPremium == true
 	def.streakShields = readNonNegInt(src.streakShields, 0, 0)
+	def.towerBestWave = math.clamp(readNonNegInt(src.towerBestWave, 0, 0), 0, 10)
 	def.dailyDayIndex = readNonNegInt(src.dailyDayIndex, def.dailyDayIndex, 0)
 	def.weeklyIndex = readNonNegInt(src.weeklyIndex, def.weeklyIndex, 0)
 	def.lastLoginDay = readNonNegInt(src.lastLoginDay, 0, 0)
@@ -902,6 +905,18 @@ function DataService.GrantRewards(
 	end
 
 	DataService.Sync(player)
+end
+
+function DataService.RecordTowerBestWave(player: Player, waveNum: number)
+	local profile = Profiles[player]
+	if profile == nil or not isFiniteNumber(waveNum) then
+		return
+	end
+	local w = math.clamp(math.floor(waveNum), 0, 10)
+	if w > profile.towerBestWave then
+		profile.towerBestWave = w
+		DataService.Sync(player)
+	end
 end
 
 function DataService.ReleaseAsync(player: Player)
