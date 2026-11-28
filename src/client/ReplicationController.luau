@@ -1,5 +1,6 @@
 --!strict
 
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
+local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SkinsWrapsConfig = require(Shared:WaitForChild("SkinsWrapsConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
@@ -31,11 +33,40 @@ local StowedShields: { [number]: Model? } = {}
 local CharConns: { [number]: RBXScriptConnection? } = {}
 local EnemyNames: { [string]: boolean } = {}
 local InActiveCombat = false
+local CurrentColorblindMode = "Default"
 local Started = false
+
+local function getEnemyPaletteColor(): Color3
+	local pal = BallisticsConfig.GetPalette(CurrentColorblindMode)
+	return Color3.fromRGB(pal.enemyRgb[1] or 255, pal.enemyRgb[2] or 72, pal.enemyRgb[3] or 64)
+end
 
 local function stripClanPrefix(displayName: string): string
 	local stripped = string.match(displayName, "^%[[A-Z0-9]+%]%s+(.+)$")
 	return stripped or displayName
+end
+
+local function applyHighlightToModel(model: Model, enabled: boolean)
+	local existing = model:FindFirstChild("RisevalsEnemyHighlight")
+	if enabled then
+		local col = getEnemyPaletteColor()
+		local hl: Highlight
+		if existing ~= nil and existing:IsA("Highlight") then
+			hl = existing
+		else
+			hl = Instance.new("Highlight")
+			hl.Name = "RisevalsEnemyHighlight"
+			hl.FillTransparency = 0.82
+			hl.OutlineTransparency = 0.05
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Parent = model
+		end
+		hl.OutlineColor = col
+		hl.FillColor = col
+		hl.Enabled = true
+	elseif existing ~= nil and existing:IsA("Highlight") then
+		existing.Enabled = false
+	end
 end
 
 local function syncEnemyHighlightForPlayer(player: Player)
@@ -47,24 +78,21 @@ local function syncEnemyHighlightForPlayer(player: Player)
 		return
 	end
 	local shouldHighlight = InActiveCombat and (EnemyNames[player.Name] == true)
-	local existing = char:FindFirstChild("RisevalsEnemyHighlight")
-	if shouldHighlight then
-		local hl: Highlight
-		if existing ~= nil and existing:IsA("Highlight") then
-			hl = existing
-		else
-			hl = Instance.new("Highlight")
-			hl.Name = "RisevalsEnemyHighlight"
-			hl.OutlineColor = Color3.fromRGB(255, 72, 64)
-			hl.FillColor = Color3.fromRGB(255, 72, 64)
-			hl.FillTransparency = 0.82
-			hl.OutlineTransparency = 0.05
-			hl.DepthMode = Enum.HighlightDepthMode.Occluded
-			hl.Parent = char
-		end
-		hl.Enabled = true
-	elseif existing ~= nil and existing:IsA("Highlight") then
-		existing.Enabled = false
+	applyHighlightToModel(char, shouldHighlight)
+end
+
+local function syncEnemyHighlightForBot(bot: Instance)
+	if not bot:IsA("Model") then
+		return
+	end
+	local isDuelBot = bot:GetAttribute("IsDuelBot") == true
+	local isTowerBot = bot:GetAttribute("IsTowerBot") == true
+	if isTowerBot then
+		local hum = bot:FindFirstChildOfClass("Humanoid")
+		applyHighlightToModel(bot, hum ~= nil and hum.Health > 0)
+	elseif isDuelBot then
+		local hum = bot:FindFirstChildOfClass("Humanoid")
+		applyHighlightToModel(bot, InActiveCombat and hum ~= nil and hum.Health > 0)
 	end
 end
 
@@ -72,6 +100,39 @@ local function refreshAllEnemyHighlights()
 	for _, p in Players:GetPlayers() do
 		syncEnemyHighlightForPlayer(p)
 	end
+	for _, bot in CollectionService:GetTagged("PracticeBot") do
+		syncEnemyHighlightForBot(bot)
+	end
+	for _, tBot in CollectionService:GetTagged("TowerBot") do
+		syncEnemyHighlightForBot(tBot)
+	end
+end
+
+function ReplicationController.SetColorblindMode(mode: string)
+	if BallisticsConfig.PaletteById[mode] ~= nil then
+		CurrentColorblindMode = mode
+		refreshAllEnemyHighlights()
+	end
+end
+
+function ReplicationController.IsEnemyModel(model: Model): boolean
+	if model == LocalPlayer.Character then
+		return false
+	end
+	if model:GetAttribute("IsTowerBot") == true or model:GetAttribute("IsDuelBot") == true or model:GetAttribute("IsPracticeBot") == true then
+		return true
+	end
+	local pl = Players:GetPlayerFromCharacter(model)
+	if pl ~= nil then
+		if pl == LocalPlayer then
+			return false
+		end
+		if InActiveCombat then
+			return EnemyNames[pl.Name] == true
+		end
+		return false
+	end
+	return false
 end
 
 local function toColor3(raw: unknown, fallback: Color3): Color3
@@ -310,6 +371,25 @@ function ReplicationController.Start()
 		watchRemotePlayer(p)
 	end
 	Players.PlayerAdded:Connect(watchRemotePlayer)
+	CollectionService:GetInstanceAddedSignal("PracticeBot"):Connect(function(inst: Instance)
+		task.defer(syncEnemyHighlightForBot, inst)
+	end)
+	CollectionService:GetInstanceAddedSignal("TowerBot"):Connect(function(inst: Instance)
+		task.defer(syncEnemyHighlightForBot, inst)
+	end)
+	Remotes.Get("ProfileSync").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local prof = raw :: { [string]: unknown }
+		local s = prof.settings
+		if typeof(s) == "table" and typeof((s :: { [string]: unknown }).colorblindMode) == "string" then
+			ReplicationController.SetColorblindMode((s :: { [string]: unknown }).colorblindMode :: string)
+		end
+	end)
+	Remotes.Get("TowerStateUpdate").OnClientEvent:Connect(function()
+		refreshAllEnemyHighlights()
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		clearRemoteModels(player.UserId)
 		VisualStates[player.UserId] = nil

@@ -648,6 +648,9 @@ function DataService.ReconcileRaw(raw: unknown, nowUnix: number?): PlayerProfile
 		if typeof(ss.killcamEnabled) == "boolean" then
 			def.settings.killcamEnabled = ss.killcamEnabled
 		end
+		if typeof(ss.darkFlash) == "boolean" then
+			def.settings.darkFlash = ss.darkFlash
+		end
 		if typeof(ss.keybinds) == "table" then
 			def.settings.keybinds = BallisticsConfig.SanitizeKeybinds(ss.keybinds)
 		end

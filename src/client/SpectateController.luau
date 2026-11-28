@@ -67,6 +67,10 @@ function SpectateController.GetState(): SpectateState
 	return CurrentState
 end
 
+function SpectateController.IsSpectating(): boolean
+	return CurrentState.active
+end
+
 function SpectateController.RequestStart()
 	Remotes.Get("SpectateAction"):FireServer({ action = "Start" })
 end

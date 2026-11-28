@@ -1,7 +1,9 @@
 --!strict
 
 local fs = require("@lune/fs")
+local luau = require("@lune/luau")
 local process = require("@lune/process")
+local roblox = require("@lune/roblox")
 
 local BallisticsConfig = require("../src/shared/BallisticsConfig")
 local CombatMath = require("../src/shared/CombatMath")
@@ -672,6 +674,103 @@ assert(string.find(hudSrc, "XHitmarker", 1, true) ~= nil, "HUDController must re
 
 local repSrc = fs.readFile("src/client/ReplicationController.luau")
 assert(string.find(repSrc, "RisevalsEnemyHighlight", 1, true) ~= nil, "ReplicationController must apply Red Enemy Combat Highlight")
+assert(string.find(repSrc, "IsDuelBot", 1, true) ~= nil and string.find(repSrc, "IsTowerBot", 1, true) ~= nil, "Enemy Highlight must extend to Duel & Tower bots")
+
+-- 9h-step2. Verify Step-2 FPS Framework Blueprint + Deep-Investigator Parity Upgrades
+-- A. Runtime Spring.luau test via @lune/luau + @lune/roblox
+local springEnv: { [string]: unknown } = {
+	Vector3 = roblox.Vector3,
+	math = math,
+	table = table,
+}
+local SpringMod = luau.load(fs.readFile("src/shared/Spring.luau"), {
+	debugName = "Spring",
+	environment = springEnv,
+})()
+local sp = SpringMod.new(5, 50, 4, 4)
+sp:Shove(roblox.Vector3.new(2, 0, 0))
+local pAfter1 = sp:Update(0.016)
+assert(pAfter1.X > 0, "Spring shove must advance position cleanly")
+sp:Shove(roblox.Vector3.new(0 / 0, math.huge, -math.huge))
+local pAfterNan = sp:Update(10.0)
+assert(pAfterNan.X == pAfterNan.X and pAfterNan.Y == pAfterNan.Y and pAfterNan.Z == pAfterNan.Z, "Spring guards NaN/Inf and clamps dt <= 0.05")
+for _ = 1, 120 do
+	sp:Update(0.03)
+end
+assert(sp.Position.Magnitude < 0.05, "Damped spring settles cleanly back to target")
+sp:Reset()
+assertEq(sp.Position.Magnitude, 0, "Spring Reset zeros position")
+
+-- B. Runtime ParabolaMath.luau test via @lune/luau + @lune/roblox
+local paraEnv: { [string]: unknown } = {
+	Vector3 = roblox.Vector3,
+	Vector2 = roblox.Vector2,
+	CFrame = roblox.CFrame,
+	math = math,
+	table = table,
+}
+local ParabolaMod = luau.load(fs.readFile("src/shared/ParabolaMath.luau"), {
+	debugName = "ParabolaMath",
+	environment = paraEnv,
+})()
+local para = ParabolaMod.FromLaunch(roblox.Vector3.new(0, 5, 0), roblox.Vector3.new(0, 30, -60), -196.2, 16)
+assert(para.A < 0, "Parabola curvature A must be negative under downward gravity")
+local pt0 = ParabolaMod.SamplePoint(para, 0)
+local ptMid = ParabolaMod.SamplePoint(para, 0.5)
+local v0 = ParabolaMod.SampleVelocity(para, 0)
+local v1 = ParabolaMod.SampleVelocity(para, 1)
+assert((pt0 - roblox.Vector3.new(0, 5, 0)).Magnitude < 1e-3, "Parabola SamplePoint(0) equals launch origin")
+assert(ptMid.Y > 5.5 and ptMid.Z < -5, "Upward-launched parabola arcs upward and forward")
+assert(ParabolaMod.SampleSlope(para, 0) > 0.4, "Parabola SampleSlope(0) reflects upward launch angle")
+assert(v1.Y < v0.Y, "Parabola SampleVelocity Y decreases under gravity")
+
+-- C. Continuous adsAlpha ComputeSpreadDeg + Deflect Cone Math + RPG Rocket Jump + Projectile Specs
+local sniperMid = CombatMath.ComputeSpreadDeg(sniper, 0.36, false, false)
+local sniperPeak = CombatMath.ComputeSpreadDeg(sniper, 0.72, false, false)
+assert(sniperMid > 0 and sniperMid < 15.0, "Sniper mid-ADS adsAlpha smoothly tightens spread")
+assertEq(sniperPeak, 0.0, "Sniper reaches exact 0.0 deg spread at adsAlpha >= 0.72")
+assertEq(
+	CombatMath.IsProjectileInDeflectCone({ X = 0, Y = 0, Z = -6 }, { X = 0, Y = 0, Z = 0 }, { X = 0, Y = 0, Z = -1 }, 12, 0.25),
+	true,
+	"Projectile inside frontal deflect cone is intercepted"
+)
+assertEq(
+	CombatMath.IsProjectileInDeflectCone({ X = 0, Y = 0, Z = 6 }, { X = 0, Y = 0, Z = 0 }, { X = 0, Y = 0, Z = -1 }, 12, 0.25),
+	false,
+	"Projectile behind defender is NOT deflected"
+)
+assertEq(
+	CombatMath.IsProjectileInDeflectCone({ X = 0, Y = 0, Z = -25 }, { X = 0, Y = 0, Z = 0 }, { X = 0, Y = 0, Z = -1 }, 12, 0.25),
+	false,
+	"Projectile outside deflect range is NOT deflected"
+)
+
+local rpgDef = WeaponConfig.Get("nova_rpg")
+assert(rpgDef ~= nil and rpgDef.selfLaunchVelocity >= 88, "nova_rpg must have selfLaunchVelocity >= 88 for Rocket Jump")
+for _, projWid in { "twin_darts", "kinetic_sling", "cryo_ray", "lance_spear" } do
+	assert(BallisticsConfig.GetProjectileSpec(projWid) ~= nil, `Missing stepped projectile spec for {projWid}`)
+end
+assertEq(GameConfig.defaultSettings.darkFlash, false, "Default darkFlash setting = false")
+
+-- D. FirstPersonArms exclusion from OFFSET_CACHE + IK ordering + ActiveProjectiles / Shield / Vignette / VIP Aura invariants
+local wmSrc = fs.readFile("src/shared/WeaponModels.luau")
+assert(string.find(wmSrc, 'FindFirstAncestor("FirstPersonArms") == nil', 1, true) ~= nil, "WeaponModels must exclude FirstPersonArms from OFFSET_CACHE")
+local setCfPos = string.find(vmCtrlSrc, "WeaponModels.SetCFrame(CurrentModel", 1, true)
+local ikPos = string.find(vmCtrlSrc, "WeaponModels.UpdateFirstPersonArms(CurrentModel", 1, true)
+assert(setCfPos ~= nil and ikPos ~= nil and setCfPos < ikPos, "ViewmodelController must call SetCFrame BEFORE UpdateFirstPersonArms")
+assert(string.find(vmCtrlSrc, "subPartDeltas.AnimBolt", 1, true) == nil, "ViewmodelController must NOT feed AnimBolt into support hand IK")
+
+local combatSrc = fs.readFile("src/server/CombatService.luau")
+assert(string.find(combatSrc, "ActiveProjectiles", 1, true) ~= nil, "CombatService must maintain ActiveProjectiles registry")
+assert(string.find(combatSrc, "reflectProjectilesInCone", 1, true) ~= nil, "CombatService must support Katana Deflect & Airblast projectile reflection")
+assert(string.find(combatSrc, "vst.shieldRaised == true", 1, true) ~= nil, "Aegis-Shield front block must enforce vst.shieldRaised")
+assert(string.find(combatSrc, "st.lastMeleeTime", 1, true) ~= nil, "CombatService must separate lastMeleeTime from lastFireTime")
+assert(string.find(combatSrc, "st.equipReadyAt", 1, true) ~= nil, "CombatService must enforce equipReadyAt")
+assert(string.find(combatSrc, "ClearArenaHazards", 1, true) ~= nil, "CombatService must expose ClearArenaHazards")
+assert(string.find(fs.readFile("src/server/MatchService.luau"), "ClearArenaHazards", 1, true) ~= nil, "MatchService must call ClearArenaHazards on round reset")
+assert(string.find(hudSrc, "DamageVignette", 1, true) ~= nil, "HUDController must render procedural Red DamageVignette")
+assert(string.find(hudSrc, "FlashOverlay", 1, true) == nil, "HUDController must NOT duplicate FlashOverlay (owned by VFXController)")
+assert(string.find(fs.readFile("src/server/MonetizationService.luau"), "IsInMatchCallback", 1, true) ~= nil, "MonetizationService must suppress VipGoldAura during PvP matches")
 
 -- 9i. Static Parity Checks: 55/55 WeaponModels + WeaponModelSpecs, Wave-6 Anchors & Zero Dead Remotes
 local modelBuildersSrc = fs.readFile("src/shared/WeaponModels.luau") .. "\n" .. fs.readFile("src/shared/WeaponModelSpecs.luau")
@@ -703,7 +802,7 @@ end
 -- 10. Static Code Hygiene Scan across ALL src/**/*.luau files
 local luauFiles: { string } = {}
 collectLuauFiles("src", luauFiles)
-assert(#luauFiles >= 61, `Expected >= 61 Luau source modules, got {#luauFiles}`)
+assert(#luauFiles >= 63, `Expected >= 63 Luau source modules, got {#luauFiles}`)
 
 for _, path in luauFiles do
 	local src = fs.readFile(path)
@@ -731,6 +830,6 @@ assert(string.find(projText, '"Technology"%s*:%s*"Future"') ~= nil, "default.pro
 assert(fs.isFile(".studio/ASSET_MANIFEST.json"), "Missing .studio/ASSET_MANIFEST.json")
 
 print(
-	`RISEVALS Wave-7 Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas, {#TowerConfig.Waves} PvE Tower waves, {#CompetitiveConfig.DifficultyOrder} Smart Bot tiers, 8P Tournament bracket, Clans, Killcam replay, {#SeasonalThemesConfig.Themes}/11 seasonal prop mappings, {#BallisticsConfig.KeybindActions} keybinds, {#luauFiles} strict modules verified.`
+	`RISEVALS Step-2 Parity Lune test suite OK: {#allWeapons} weapons, {#MapRegistry.AllArenas} playable arenas, {#TowerConfig.Waves} PvE Tower waves, {#CompetitiveConfig.DifficultyOrder} Smart Bot tiers, 8P Tournament bracket, Clans, Killcam replay, Spring+ParabolaMath, {#SeasonalThemesConfig.Themes}/11 seasonal prop mappings, {#BallisticsConfig.KeybindActions} keybinds, {#luauFiles} strict modules verified.`
 )
 process.exit(0)

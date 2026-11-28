@@ -440,8 +440,28 @@ function ProSettingsUI.Start()
 				sendSetting("reducedMotion", Settings.reducedMotion)
 				rebuildBody()
 			end)
+
+			-- 12. Dark Flashbang Accessibility Toggle (#0B0F19 instead of bright white)
+			local dfRow = makeRow(42, nil)
+			addRowLabel(dfRow, Localization.T(Lang, "pro_dark_flash"), 0.66, THEME.fg)
+			local dfOn = Settings.darkFlash == true
+			local dfBtn = makeBtn(
+				dfRow,
+				if dfOn then onStr else offStr,
+				UDim2.fromScale(0.26, 0.72),
+				UDim2.fromScale(0.71, 0.14),
+				if dfOn then THEME.accent else THEME.elevated,
+				if dfOn then THEME.bg else THEME.fg,
+				nil
+			)
+			dfBtn.Activated:Connect(function()
+				AudioFX.Play("UiClick")
+				Settings.darkFlash = not dfOn
+				sendSetting("darkFlash", Settings.darkFlash)
+				rebuildBody()
+			end)
 		else
-			-- Custom Keybinds (All 15 Actions + Conflict Swap + Reset Defaults)
+			-- Custom Keybinds (All 16 Actions + Conflict Swap + Reset Defaults)
 			local resetBtn = makeBtn(bodyScroll, Localization.T(Lang, "pro_reset_keys"), UDim2.new(1, -8, 0, 38), UDim2.new(), THEME.elevated, THEME.coral, THEME.coral)
 			resetBtn.Activated:Connect(function()
 				AudioFX.Play("UiClick")

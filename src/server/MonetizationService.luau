@@ -26,6 +26,7 @@ local PendingGifts: { [Player]: PendingGift? } = {}
 local PendingSaveReceipts: { [string]: boolean } = {}
 local PlayerPolicyRestricted: { [Player]: boolean } = {}
 local LastRequestAt: { [Player]: number } = {}
+local IsInMatchCallback: ((player: Player) -> boolean)? = nil
 local ServerBoostEndsAt = 0
 local Started = false
 
@@ -50,18 +51,37 @@ end
 local function applyVipLobbyAura(player: Player)
 	local prof = DataService.Get(player)
 	local char = player.Character
-	if prof == nil or not prof.hasVip or char == nil then
+	if char == nil then
 		return
 	end
-	if char:FindFirstChild("VipGoldAura") == nil then
+	local existing = char:FindFirstChild("VipGoldAura")
+	local inMatch = IsInMatchCallback ~= nil and IsInMatchCallback(player)
+	if inMatch or prof == nil or not prof.hasVip then
+		if existing ~= nil and existing:IsA("Highlight") then
+			existing.Enabled = false
+		end
+		return
+	end
+	if existing ~= nil and existing:IsA("Highlight") then
+		existing.Enabled = true
+	else
 		local hl = Instance.new("Highlight")
 		hl.Name = "VipGoldAura"
 		hl.FillColor = Color3.fromRGB(255, 196, 36)
 		hl.FillTransparency = 0.88
 		hl.OutlineColor = Color3.fromRGB(255, 214, 72)
 		hl.OutlineTransparency = 0.25
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Parent = char
 	end
+end
+
+function MonetizationService.SetMatchCheckCallback(fn: (player: Player) -> boolean)
+	IsInMatchCallback = fn
+end
+
+function MonetizationService.SyncVipAura(player: Player)
+	applyVipLobbyAura(player)
 end
 
 local function grantPassToPlayer(target: Player, passKey: string)

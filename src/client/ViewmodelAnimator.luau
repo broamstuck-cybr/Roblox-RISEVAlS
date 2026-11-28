@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local PartyMath = require(Shared:WaitForChild("PartyMath"))
+local Spring = require(Shared:WaitForChild("Spring"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 export type AnimInputs = {
@@ -12,6 +13,7 @@ export type AnimInputs = {
 	moveSpeed: number,
 	isGrounded: boolean,
 	isSliding: boolean,
+	isCrouching: boolean?,
 	isAds: boolean,
 	mouseDeltaX: number,
 	mouseDeltaY: number,
@@ -63,10 +65,20 @@ type AnimatorState = {
 	charmAngleZ: number,
 	charmVelX: number,
 	charmVelZ: number,
+	wasSliding: boolean,
+	shieldRaised: boolean,
+	bladeMode: boolean,
 }
 
 local ViewmodelAnimator = {}
 ViewmodelAnimator.STATES = PartyMath.ANIMATION_STATES
+
+-- Sub-stepped 3D Damped Springs (Spring.luau) for jitter-free viewmodel recoil, sway, bob, landing dip & slide shake
+local RecoilSpring = Spring.new(4.0, 95, 6.4, 4.5)
+local SwaySpring = Spring.new(4.2, 62, 5.8, 4.0)
+local BobSpring = Spring.new(4.5, 58, 5.4, 4.0)
+local LandSpring = Spring.new(3.6, 98, 5.6, 4.4)
+local SlideShakeSpring = Spring.new(3.8, 76, 5.2, 4.2)
 
 local State: AnimatorState = {
 	time = 0,
@@ -103,7 +115,18 @@ local State: AnimatorState = {
 	charmAngleZ = 0,
 	charmVelX = 0,
 	charmVelZ = 0,
+	wasSliding = false,
+	shieldRaised = false,
+	bladeMode = false,
 }
+
+function ViewmodelAnimator.SetShieldRaised(raised: boolean)
+	State.shieldRaised = raised
+end
+
+function ViewmodelAnimator.SetBladeMode(active: boolean)
+	State.bladeMode = active
+end
 
 function ViewmodelAnimator.TriggerEquip(weaponId: string)
 	local def = WeaponConfig.Get(weaponId)
@@ -113,12 +136,19 @@ function ViewmodelAnimator.TriggerEquip(weaponId: string)
 	State.isReloading = false
 	State.isInspecting = false
 	State.throwWindup = 0
+	State.shieldRaised = false
 	State.prevWeaponId = weaponId
+	RecoilSpring:Reset()
 end
 
 function ViewmodelAnimator.TriggerFire(weaponId: string, recoilAmount: number)
-	State.recoilZ = math.min(0.68, State.recoilZ + recoilAmount * 0.14)
-	State.recoilPitch = math.min(15, State.recoilPitch + recoilAmount * 2.8)
+	local adsDamp = if State.adsAlpha > 0.4 then 0.70 else 1.0
+	local kickZ = math.min(0.65, recoilAmount * 0.22 * adsDamp)
+	local kickPitch = math.min(18, recoilAmount * 3.1 * adsDamp)
+	local kickYaw = (math.random() - 0.5) * recoilAmount * 0.9 * adsDamp
+	RecoilSpring:Shove(Vector3.new(kickPitch * 0.95, kickYaw * 0.85, kickZ * 6.5))
+	State.recoilZ = math.min(0.68, State.recoilZ + recoilAmount * 0.10 * adsDamp)
+	State.recoilPitch = math.min(15, State.recoilPitch + recoilAmount * 1.4 * adsDamp)
 	State.charmVelX = math.clamp(State.charmVelX - recoilAmount * 2.6, -12, 12)
 	State.isInspecting = false
 	local def = WeaponConfig.Get(weaponId)
@@ -174,6 +204,7 @@ end
 
 function ViewmodelAnimator.TriggerJumpLand(impulse: number)
 	State.landVel = math.clamp(State.landVel + impulse, -2.5, 2.5)
+	LandSpring:Shove(Vector3.new(0, math.clamp(impulse, -2.5, 2.5) * 1.15, 0))
 end
 
 function ViewmodelAnimator.GetAdsAlpha(): number
@@ -189,44 +220,72 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	local fireMode = if def ~= nil then def.fireMode else "Auto"
 	local subParts: { [string]: CFrame } = {}
 
-	-- 1. Sway & smooth state blends
-	State.swayX += (math.clamp(-inputs.mouseDeltaX * 0.004, -0.14, 0.14) - State.swayX) * math.min(1, dt * 12)
-	State.swayY += (math.clamp(inputs.mouseDeltaY * 0.004, -0.10, 0.10) - State.swayY) * math.min(1, dt * 12)
-
+	-- 1. Spring-driven Sway, ADS, Slide & Sprint blends
+	local isCrouching = inputs.isCrouching == true or inputs.isSliding
 	local targetAds = if inputs.isAds and not State.isReloading then 1 else 0
 	State.adsAlpha += (targetAds - State.adsAlpha) * math.min(1, dt * 15)
 
 	local targetSlide = if inputs.isSliding then 1 else 0
 	State.slideAlpha += (targetSlide - State.slideAlpha) * math.min(1, dt * 14)
+	if inputs.isSliding and not State.wasSliding then
+		SlideShakeSpring:Shove(Vector3.new(0.42, -0.35, 0.25))
+	end
+	State.wasSliding = inputs.isSliding
 
-	local isRunning = inputs.isGrounded and inputs.moveSpeed > 12 and not inputs.isAds and not inputs.isSliding
+	local stanceSwayMult = (if State.adsAlpha > 0.35 then 0.10 else 1.0) * (if isCrouching then 0.35 else 1.0)
+	SwaySpring:Shove(Vector3.new(
+		math.clamp(-inputs.mouseDeltaX / 420, -0.22, 0.22) * stanceSwayMult,
+		math.clamp(inputs.mouseDeltaY / 260, -0.18, 0.18) * stanceSwayMult,
+		0
+	))
+	local swayVec = SwaySpring:Update(dt)
+	State.swayX = math.clamp(swayVec.X, -0.16, 0.16)
+	State.swayY = math.clamp(swayVec.Y, -0.12, 0.12)
+
+	local isRunning = inputs.isGrounded and inputs.moveSpeed > 12 and not inputs.isAds and not inputs.isSliding and not isCrouching
 	local targetSprint = if isRunning then 1 else 0
 	State.sprintAlpha += (targetSprint - State.sprintAlpha) * math.min(1, dt * 10)
 
-	-- 2. JumpLandImpact spring
+	-- 2. Sub-stepped JumpLandImpact Spring
 	if inputs.isGrounded and not State.wasGrounded then
-		State.landVel -= 1.35
+		LandSpring:Shove(Vector3.new(0, -1.55, 0.18))
+		State.landVel = -1.35
 	elseif not inputs.isGrounded and State.wasGrounded then
-		State.landVel += 0.65
+		LandSpring:Shove(Vector3.new(0, 0.72, -0.08))
+		State.landVel = 0.65
+	else
+		State.landVel *= math.max(0, 1 - dt * 8)
 	end
 	State.wasGrounded = inputs.isGrounded
-	local springForce = -State.landDip * 140 - State.landVel * 14
-	State.landVel += springForce * dt
-	State.landDip = math.clamp(State.landDip + State.landVel * dt, -0.22, 0.18)
+	local landVec = LandSpring:Update(dt)
+	State.landDip = math.clamp(landVec.Y, -0.24, 0.20)
+	local slideShakeVec = SlideShakeSpring:Update(dt)
 
-	-- 3. IdleBreath + RunBob
-	local breathX = math.sin(State.time * 1.6) * 0.008 * (1 - State.adsAlpha * 0.8)
-	local breathY = math.cos(State.time * 2.1) * 0.010 * (1 - State.adsAlpha * 0.8)
+	-- 3. IdleBreath + Spring-driven RunBob (0.10x ADS / 0.20x Crouch-Slide damping!)
+	local breathX = math.sin(State.time * 1.6) * 0.008 * (1 - State.adsAlpha * 0.85)
+	local breathY = math.cos(State.time * 2.1) * 0.010 * (1 - State.adsAlpha * 0.85)
 	if inputs.isGrounded and inputs.moveSpeed > 2 then
 		State.bobPhase += dt * (7.5 + inputs.moveSpeed * 0.18)
 	end
-	local bobScale = math.clamp(inputs.moveSpeed / 22, 0, 1) * (1 - State.adsAlpha * 0.82) * (1 - State.slideAlpha * 0.7)
-	local bobX = math.cos(State.bobPhase) * 0.048 * bobScale
-	local bobY = math.abs(math.sin(State.bobPhase)) * 0.044 * bobScale
+	local bobStance = (if State.adsAlpha > 0.35 then 0.10 else (1 - State.adsAlpha * 0.88))
+		* (if isCrouching then 0.20 else 1.0)
+	local moveFactor = math.clamp(inputs.moveSpeed / 20, 0, 1.2)
+	BobSpring:Shove(Vector3.new(
+		math.cos(State.bobPhase) * 0.055 * moveFactor * bobStance,
+		math.abs(math.sin(State.bobPhase)) * -0.048 * moveFactor * bobStance,
+		0
+	))
+	local bobVec = BobSpring:Update(dt)
+	local bobX = math.clamp(bobVec.X, -0.07, 0.07)
+	local bobY = math.clamp(-bobVec.Y, -0.06, 0.06)
 
-	-- 4. FireKick + mechanical sub-parts (AnimBolt, AnimPump, AnimCylinder, AnimBarrelSpin)
+	-- 4. Spring-driven FireKick + mechanical sub-parts (AnimBolt, AnimPump, AnimCylinder, AnimBarrelSpin)
+	local recoilVec = RecoilSpring:Update(dt)
 	State.recoilZ += (0 - State.recoilZ) * math.min(1, dt * 16)
 	State.recoilPitch += (0 - State.recoilPitch) * math.min(1, dt * 14)
+	local effRecoilZ = math.clamp(State.recoilZ + recoilVec.Z * 0.12, -0.08, 0.72)
+	local effRecoilPitch = math.clamp(State.recoilPitch + recoilVec.X * 1.15, -4, 24)
+	local effRecoilYaw = math.clamp(recoilVec.Y * 0.85, -8, 8)
 	State.boltCycle = math.max(0, State.boltCycle - dt * 10)
 	State.pumpCycle = math.max(0, State.pumpCycle - dt * 3.4)
 	if inputs.isSpinningUp or (fireMode == "SpinupAuto" and State.recoilZ > 0.04) then
@@ -423,28 +482,33 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 	local isSniper = def ~= nil and def.adsFov <= 40
 	local hideForScope = isSniper and inputs.isAds and State.adsAlpha >= 0.65
 	local isShield = inputs.weaponId == "aegis_shield"
-	local hipOffset = if isShield then Vector3.new(0.25, -0.45, -1.25) else Vector3.new(0.82, -0.64, -1.45)
+	local isBladeStance = inputs.weaponId == "hybrid_edge" and State.bladeMode
+	local hipOffset = if isShield
+		then (if State.shieldRaised then Vector3.new(0.06, -0.34, -1.08) else Vector3.new(0.28, -0.48, -1.28))
+		elseif isBladeStance then Vector3.new(0.62, -0.56, -1.26)
+		else Vector3.new(0.82, -0.64, -1.45)
 	local adsOffset: Vector3
 	if hideForScope then
 		adsOffset = Vector3.new(0, -10, 0)
 	elseif isShield then
-		adsOffset = Vector3.new(0.08, -0.36, -1.12)
+		adsOffset = Vector3.new(0.06, -0.34, -1.08)
 	else
 		adsOffset = Vector3.new(0.42, -0.52, -1.28)
 	end
 	local basePos = if hideForScope then adsOffset else hipOffset:Lerp(adsOffset, State.adsAlpha)
 
-	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt
-	local slideRoll = math.rad(-26) * State.slideAlpha
+	-- SlideCant (-26° tactical roll + subtle -5.5° camera roll!) + SprintTilt + BladeMode stance
+	local slideRoll = math.rad(-26) * State.slideAlpha + slideShakeVec.X * 0.14
 	local sprintYaw = math.rad(14) * State.sprintAlpha * (1 - State.adsAlpha)
 	local sprintPitch = math.rad(-9) * State.sprintAlpha * (1 - State.adsAlpha)
+	local bladeRot = if isBladeStance then CFrame.Angles(math.rad(12), math.rad(-24), math.rad(28)) else CFrame.identity
 	local adsStability = 1 - State.adsAlpha * 0.88
 
 	local totalPos = basePos
 		+ Vector3.new(
-			State.swayX * adsStability + bobX + breathX,
-			State.swayY * adsStability - bobY + breathY + State.landDip * adsStability,
-			State.recoilZ
+			State.swayX * adsStability + bobX + breathX + slideShakeVec.X * 0.04,
+			State.swayY * adsStability - bobY + breathY + State.landDip * adsStability + slideShakeVec.Y * 0.04,
+			effRecoilZ + landVec.Z * 0.05
 		)
 		+ equipPos
 		+ reloadPos
@@ -453,7 +517,12 @@ function ViewmodelAnimator.Step(inputs: AnimInputs): AnimOutput
 		+ throwPos
 		+ inspectPos
 
-	local totalRot = CFrame.Angles(math.rad(State.recoilPitch) + sprintPitch, sprintYaw, slideRoll + State.swayX * 1.4 * adsStability)
+	local totalRot = CFrame.Angles(
+		math.rad(effRecoilPitch) + sprintPitch,
+		math.rad(effRecoilYaw) + sprintYaw,
+		slideRoll + State.swayX * 1.4 * adsStability
+	)
+		* bladeRot
 		* equipRot
 		* reloadRot
 		* meleeRot

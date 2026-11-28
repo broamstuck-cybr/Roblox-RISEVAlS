@@ -14,8 +14,11 @@ local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local CombatMath = require(Shared:WaitForChild("CombatMath"))
 local GameConfig = require(Shared:WaitForChild("GameConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Spring = require(Shared:WaitForChild("Spring"))
 
 local KeybindController = require(script.Parent.KeybindController)
+local ReplayController = require(script.Parent.ReplayController)
+local SpectateController = require(script.Parent.SpectateController)
 local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
@@ -28,8 +31,10 @@ local AIR_STRAFE_ACCEL = 11.5
 local LocalPlayer = Players.LocalPlayer
 local BaseFov = GameConfig.defaultSettings.fov
 local SpeedBonus = 0
+local ActionSpeedScale = 1.0
 local PrivateSpeedMult = 1.0
 local AutoSprintEnabled = GameConfig.defaultSettings.autoSprint
+local EasySlideEnabled = GameConfig.defaultSettings.easySlide
 local CameraShakeEnabled = GameConfig.defaultSettings.cameraShake
 local ExtraJumpsAllowed = 0
 local ExtraJumpsUsed = 0
@@ -38,6 +43,10 @@ local IsSliding = false
 local CrouchHeld = false
 local IsCrouching = false
 local IsAirborne = false
+local WasAirborne = false
+local AirborneHorizSpeed = 0
+local TrackedHumanoid: Humanoid? = nil
+local DefaultHipHeight = 2.0
 local SlideEndsAt = 0
 local SlideCooldownAt = 0
 local SlideDir = Vector3.zero
@@ -67,9 +76,10 @@ local SlowPct = 0
 local SpeedBuffUntil = 0
 local SpeedBuffPct = 0
 
--- Damped spring camera shake state
-local ShakeIntensity = 0
-local ShakePhase = 0
+-- Sub-stepped 3D Spring camera shake & reused RaycastParams
+local ShakeSpring = Spring.new(3.5, 110, 5.5, 4.8)
+local MoveRayParams = RaycastParams.new()
+MoveRayParams.FilterType = Enum.RaycastFilterType.Exclude
 local Started = false
 
 local function spawnDoubleJumpAirRing(pos: Vector3)
@@ -97,12 +107,20 @@ function MovementController.SetWeaponSpeedBonus(bonus: number)
 	SpeedBonus = bonus
 end
 
+function MovementController.SetActionSpeedScale(scale: number)
+	ActionSpeedScale = math.clamp(scale, 0.4, 1.0)
+end
+
 function MovementController.SetDoubleJumps(count: number)
 	ExtraJumpsAllowed = math.max(0, count)
 end
 
 function MovementController.SetAutoSprint(enabled: boolean)
 	AutoSprintEnabled = enabled
+end
+
+function MovementController.SetEasySlide(enabled: boolean)
+	EasySlideEnabled = enabled
 end
 
 function MovementController.SetCameraShakeEnabled(enabled: boolean)
@@ -113,7 +131,12 @@ function MovementController.AddCameraShake(amount: number)
 	if not CameraShakeEnabled then
 		return
 	end
-	ShakeIntensity = math.min(1.6, ShakeIntensity + amount)
+	local amt = math.clamp(amount, 0, 1.8)
+	ShakeSpring:Shove(Vector3.new(
+		(math.random() - 0.5) * 2.4 * amt,
+		(math.random() - 0.5) * 2.2 * amt,
+		0
+	))
 end
 
 function MovementController.SetAds(active: boolean, targetAdsFov: number?, isScopedSniper: boolean?)
@@ -270,6 +293,8 @@ local function executeJump(hum: Humanoid, hrp: BasePart, now: number): boolean
 	if IsSliding then
 		IsSliding = false
 		ViewmodelController.SetSliding(false)
+		-- Shorten slide cooldown on Slide-Jump cancel for smooth RIVALS Fast-Fall -> Slide chaining!
+		SlideCooldownAt = math.min(SlideCooldownAt, now + 0.32)
 		local rampMult = if SlideOnRamp then 1.18 else 1.0
 		local projected = CombatMath.ComputeRampSlideVector(
 			{ X = SlideDir.X, Y = 0, Z = SlideDir.Z },
@@ -390,14 +415,44 @@ function MovementController.Start()
 		end
 	end)
 
+	local function bindCharacterHipHeight(char: Model)
+		local hum = char:WaitForChild("Humanoid", 5)
+		if hum ~= nil and hum:IsA("Humanoid") then
+			TrackedHumanoid = hum
+			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+			hum.Died:Connect(function()
+				IsSliding = false
+				IsCrouching = false
+				CrouchHeld = false
+				hum.HipHeight = DefaultHipHeight
+				ViewmodelController.SetSliding(false)
+				ViewmodelController.SetCrouching(false)
+			end)
+		end
+	end
+	if LocalPlayer.Character ~= nil then
+		task.spawn(bindCharacterHipHeight, LocalPlayer.Character)
+	end
+	LocalPlayer.CharacterAdded:Connect(function(char: Model)
+		IsSliding = false
+		IsCrouching = false
+		CrouchHeld = false
+		WasAirborne = false
+		AirborneHorizSpeed = 0
+		CameraDipOffset = 0
+		ActionSpeedScale = 1.0
+		task.spawn(bindCharacterHipHeight, char)
+	end)
+
 	UserInputService.InputBegan:Connect(function(input: InputObject, gp: boolean)
 		if gp or KeybindController.IsCapturing() then
 			return
 		end
 		if KeybindController.Matches("Slide", input.KeyCode) or input.KeyCode == Enum.KeyCode.LeftControl then
 			CrouchHeld = true
-			-- RIVALS Hold Crouch / Slide: moving >= 13 studs/s initiates Slide; stationary/slow enters Crouch; airborne triggers Fast Fall / Wall Skid!
-			if not IsAirborne and CurrentHorizSpeed >= 13 then
+			-- RIVALS Hold Crouch / Easy Slide: moving above slide threshold initiates Slide; slow/stationary enters Crouch; airborne triggers Fast Fall / Wall Skid!
+			local slideThreshold = if EasySlideEnabled then 10 else 15
+			if not IsAirborne and CurrentHorizSpeed >= slideThreshold then
 				MovementController.TrySlide()
 			end
 		elseif input.KeyCode == Enum.KeyCode.Space then
@@ -421,7 +476,11 @@ function MovementController.Start()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function(dt: number)
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsMovement")
+	end)
+
+	RunService:BindToRenderStep("RisevalsMovement", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local char = LocalPlayer.Character
 		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
 		local hrp = if char ~= nil then char:FindFirstChild("HumanoidRootPart") else nil
@@ -429,13 +488,33 @@ function MovementController.Start()
 		if char == nil or hum == nil or hrp == nil or not hrp:IsA("BasePart") or cam == nil then
 			return
 		end
+		if TrackedHumanoid ~= hum then
+			TrackedHumanoid = hum
+			DefaultHipHeight = if hum.HipHeight > 1.2 then hum.HipHeight else 2.0
+		end
 
 		local now = os.clock()
 		local grounded = hum.FloorMaterial ~= Enum.Material.Air
+		local landedThisFrame = grounded and WasAirborne
 		IsAirborne = not grounded
+		if not grounded then
+			AirborneHorizSpeed = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+		end
+
 		if grounded then
 			LastGroundedAt = now
 			ExtraJumpsUsed = 0
+			-- Fast-Fall -> Slide Chaining: holding Crouch while landing at >= 13 studs/s automatically chains directly into TrySlide()!
+			if landedThisFrame and CrouchHeld and not IsSliding then
+				local landingSpeed = math.max(
+					AirborneHorizSpeed,
+					Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+				)
+				if landingSpeed >= 13 then
+					SlideCooldownAt = math.min(SlideCooldownAt, now)
+					MovementController.TrySlide()
+				end
+			end
 			-- Consume buffered jump immediately on landing!
 			if CombatMath.IsJumpBuffered(now - JumpBufferedAt, JUMP_BUFFER_SEC) then
 				if executeJump(hum, hrp, now) then
@@ -443,11 +522,10 @@ function MovementController.Start()
 				end
 			end
 		end
+		WasAirborne = not grounded
 
-		local rp = RaycastParams.new()
-		rp.FilterType = Enum.RaycastFilterType.Exclude
-		rp.FilterDescendantsInstances = { char }
-		local under = Workspace:Raycast(hrp.Position, Vector3.new(0, -4.8, 0), rp)
+		MoveRayParams.FilterDescendantsInstances = { char }
+		local under = Workspace:Raycast(hrp.Position, Vector3.new(0, -4.8, 0), MoveRayParams)
 		local onIce = under ~= nil and CollectionService:HasTag(under.Instance, "IceSurface")
 
 		if now < FrozenUntil then
@@ -488,14 +566,14 @@ function MovementController.Start()
 			if now < SlowUntil then
 				buffMult -= SlowPct
 			end
-			-- ADS Speed Scale: 0.62x Sniper Scoped, 0.78x regular ADS; Hold Crouch = 11.5 WalkSpeed!
+			-- ADS Speed Scale: 0.62x Sniper Scoped, 0.78x regular ADS; ActionSpeedScale caps Minigun spinup (-35%) & Shield guard; Hold Crouch = 11.5!
 			local adsWalkMult = if IsScopedSniper then 0.62 elseif IsAds then 0.78 else 1.0
 			local baseSpd = if IsCrouching then 11.5 else (GameConfig.baseWalkSpeed + SpeedBonus + sprintBonus)
-			local targetSpd = math.max(6, baseSpd * buffMult * adsWalkMult * PrivateSpeedMult)
+			local targetSpd = math.max(6, baseSpd * buffMult * adsWalkMult * ActionSpeedScale * PrivateSpeedMult)
 			hum.WalkSpeed = targetSpd
 
 			if not grounded then
-				-- Momentum-preserving Air-Strafe + Wall Skid / Mid-Air Fast Fall when holding Crouch!
+				-- Momentum-preserving Air-Strafe + Wall Skid (MoveDirection + lateral axes) / Mid-Air Fast Fall when holding Crouch!
 				local curVel = hrp.AssemblyLinearVelocity
 				local wish = hum.MoveDirection
 				local wishCap = if now < BlastPreserveUntil then math.max(targetSpd, 48) else math.max(targetSpd, 30)
@@ -511,11 +589,13 @@ function MovementController.Start()
 				local ny = curVel.Y
 
 				if CrouchHeld then
-					-- Check nearby lateral wall (<= 2.8 studs L/R/Fwd) for Wall Skid / Wall Slide!
 					local wallHit: RaycastResult? = nil
-					local probeDirs = { hrp.CFrame.RightVector, -hrp.CFrame.RightVector, hrp.CFrame.LookVector }
+					local probeDirs: { Vector3 } = { hrp.CFrame.RightVector, -hrp.CFrame.RightVector, hrp.CFrame.LookVector }
+					if wish.Magnitude > 0.1 then
+						table.insert(probeDirs, 1, wish.Unit)
+					end
 					for _, pDir in probeDirs do
-						local wh = Workspace:Raycast(hrp.Position, pDir * 2.8, rp)
+						local wh = Workspace:Raycast(hrp.Position, pDir * 2.8, MoveRayParams)
 						if wh ~= nil and math.abs(wh.Normal.Y) < 0.35 then
 							wallHit = wh
 							break
@@ -543,7 +623,16 @@ function MovementController.Start()
 			end
 		end
 
+		ViewmodelController.SetCrouching(IsCrouching)
 		CurrentHorizSpeed = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+
+		-- Lower actual Humanoid.HipHeight smoothly on Crouch/Slide so player hitbox genuinely ducks behind cover!
+		if hum.Health > 0 then
+			local targetHip = if IsSliding or IsCrouching then math.min(DefaultHipHeight, 1.05) else DefaultHipHeight
+			hum.HipHeight += (targetHip - hum.HipHeight) * math.min(1, dt * 16)
+		else
+			hum.HipHeight = DefaultHipHeight
+		end
 
 		-- CollectionService JumpPad & UpPortal bounce detection
 		if under ~= nil then
@@ -572,22 +661,18 @@ function MovementController.Start()
 			end
 		end
 
-		local desiredDip = if IsSliding then -1.75 elseif IsCrouching then -1.45 else 0
+		-- Yield camera offset & FOV cleanly during Killcam Replay or Spectate!
+		local shakeVec = ShakeSpring:Update(dt)
+		if ReplayController.IsReplaying() or SpectateController.IsSpectating() then
+			return
+		end
+
+		local desiredDip = if IsSliding then -1.25 elseif IsCrouching then -0.85 else 0
 		CameraDipOffset += (desiredDip - CameraDipOffset) * math.min(1, dt * 14)
 
-		local shakeX = 0
-		local shakeY = 0
-		if ShakeIntensity > 0.005 then
-			ShakePhase += dt * 42
-			shakeX = math.sin(ShakePhase * 1.3) * ShakeIntensity * 0.25
-			shakeY = math.cos(ShakePhase * 1.7) * ShakeIntensity * 0.22
-			ShakeIntensity = math.max(0, ShakeIntensity - dt * 4.5)
-		else
-			ShakeIntensity = 0
-		end
 		local tpOffsetX = if ViewmodelController.IsThirdPerson() then 2.15 else 0
 		local tpOffsetY = if ViewmodelController.IsThirdPerson() then 0.72 else 0
-		hum.CameraOffset = Vector3.new(shakeX + tpOffsetX, CameraDipOffset + shakeY + tpOffsetY, 0)
+		hum.CameraOffset = Vector3.new(shakeVec.X * 0.25 + tpOffsetX, CameraDipOffset + shakeVec.Y * 0.25 + tpOffsetY, 0)
 
 		TargetFovOffset += (0 - TargetFovOffset) * math.min(1, dt * 6)
 		local goalFov = if IsAds then AdsFov else (BaseFov + TargetFovOffset)

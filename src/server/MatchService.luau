@@ -423,6 +423,7 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			local function applyRoundLoadoutFor(p: Player, sp: CFrame)
 				CombatService.ResetDamageLog(p)
 				teleportPlayerAsync(p, sp, matchHp)
+				MonetizationService.SyncVipAura(p)
 				if isBigHeadLtm and p.Character ~= nil then
 					PrivateServerService.ApplyHeadScale(p.Character, true)
 				end
@@ -437,6 +438,9 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 				CombatService.SetMatchModifiers(p, forced, evDef.abilityCooldownMult, perPlayerOverride, match.bannedWeapons, dmgMult)
 				Remotes.Get("SpectateUpdate"):FireClient(p, { active = false })
 			end
+
+			-- Clear lingering Solar-Pool zones, Tripmines, ActiveProjectiles & Holo constructs before every new round!
+			CombatService.ClearArenaHazards()
 
 			for idx, p in match.teamA do
 				if p.Parent ~= nil then
@@ -760,12 +764,14 @@ local function startMatch(mode: string, eventId: string, teamA: { Player }, team
 			return
 		end
 
+		CombatService.ClearArenaHazards()
 		for _, p in allParticipants(match) do
 			PlayerMatch[p] = nil
 			CombatService.SetMatchModifiers(p, nil, 1.0, nil, {}, 1.0)
 			CombatService.ResetDamageLog(p)
 			if p.Parent ~= nil then
 				teleportPlayerAsync(p, wd.lobbySpawn, PrivateServerService.GetRules().maxHp)
+				MonetizationService.SyncVipAura(p)
 				Remotes.Get("MatchStateUpdate"):FireClient(p, {
 					phase = "Lobby",
 					scoreA = 0,

@@ -65,6 +65,9 @@ ArcadeService.Start()
 BotAIService.Start()
 CombatService.Start()
 MatchService.Start(worldData)
+MonetizationService.SetMatchCheckCallback(function(player: Player): boolean
+	return MatchService.IsPlayerInMatch(player) or TournamentService.IsPlayerInTournament(player)
+end)
 TowerService.Start(worldData, function(player: Player): boolean
 	return MatchService.IsPlayerInMatch(player) or TournamentService.IsPlayerInTournament(player)
 end)

@@ -25,6 +25,8 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
+local ReplayController = require(script.Parent.ReplayController)
+local SpectateController = require(script.Parent.SpectateController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 local WeaponController = require(script.Parent.WeaponController)
 
@@ -218,16 +220,47 @@ function HUDController.Start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-	-- Flashbang dazzle overlay (bloodless bright prism flash)
-	local flashOverlay = Instance.new("Frame")
-	flashOverlay.Name = "FlashOverlay"
-	flashOverlay.Size = UDim2.fromScale(1, 1)
-	flashOverlay.BackgroundColor3 = Color3.fromRGB(240, 248, 255)
-	flashOverlay.BackgroundTransparency = 1
-	flashOverlay.BorderSizePixel = 0
-	flashOverlay.ZIndex = 20
-	flashOverlay.Visible = false
-	flashOverlay.Parent = gui
+	-- Procedural 4-edge Red DamageVignette (spikes on DamageTaken & pulses when HP < 45; Flashbang owned solely by VFXController!)
+	local function createEdgeVignette(parent: Instance, name: string, color: Color3): (Frame, { Frame })
+		local container = Instance.new("Frame")
+		container.Name = name
+		container.Size = UDim2.fromScale(1, 1)
+		container.BackgroundTransparency = 1
+		container.Visible = false
+		container.ZIndex = 40
+		container.Parent = parent
+
+		local edges: { Frame } = {}
+		local defs = {
+			{ name = "Top", size = UDim2.fromScale(1, 0.22), pos = UDim2.fromScale(0, 0), rot = 90 },
+			{ name = "Bottom", size = UDim2.fromScale(1, 0.22), pos = UDim2.fromScale(0, 0.78), rot = -90 },
+			{ name = "Left", size = UDim2.fromScale(0.16, 1), pos = UDim2.fromScale(0, 0), rot = 0 },
+			{ name = "Right", size = UDim2.fromScale(0.16, 1), pos = UDim2.fromScale(0.84, 0), rot = 180 },
+		}
+		for _, d in defs do
+			local f = Instance.new("Frame")
+			f.Name = d.name
+			f.Size = d.size
+			f.Position = d.pos
+			f.BackgroundColor3 = color
+			f.BorderSizePixel = 0
+			f.BackgroundTransparency = 1
+			local grad = Instance.new("UIGradient")
+			grad.Rotation = d.rot
+			grad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.15),
+				NumberSequenceKeypoint.new(0.55, 0.75),
+				NumberSequenceKeypoint.new(1, 1.0),
+			})
+			grad.Parent = f
+			f.Parent = container
+			table.insert(edges, f)
+		end
+		return container, edges
+	end
+
+	local damageVignetteContainer, damageVignetteEdges = createEdgeVignette(gui, "DamageVignette", Color3.fromRGB(255, 59, 48))
+	local DamageVignetteSpike = 0
 
 	-- 1. Top Center Scoreboard
 	local topBar = Instance.new("Frame")
@@ -2140,6 +2173,43 @@ function HUDController.Start()
 		end)
 	end
 
+	local function formatAmmoReadout(eqDef: WeaponConfig.WeaponDef?, mag: number, res: number, reloading: boolean): string
+		if eqDef == nil then
+			return ""
+		end
+		if eqDef.id == "ion_beam" or eqDef.id == "prism_rifle" then
+			local heat, overheated = WeaponController.GetEnergyHeat()
+			if overheated then
+				return Localization.T(Lang, "overheated")
+			elseif heat > 1 then
+				return `HEAT {math.floor(heat + 0.5)}%`
+			end
+			return Localization.T(Lang, "infinite_ammo")
+		end
+		if WeaponController.IsInfiniteAmmoMode() then
+			return Localization.T(Lang, "infinite_ammo")
+		end
+		if eqDef.magSize > 0 then
+			local baseTxt = if reloading then "..." else `{mag} / {res}`
+			if eqDef.fireMode == "Gunblade" then
+				local modeTag = Localization.T(Lang, if WeaponController.IsHybridBladeMode() then "blade_mode" else "gun_mode")
+				return `[{modeTag}] {mag}`
+			end
+			return baseTxt
+		end
+		local cd = WeaponController.GetAbilityCooldownLeft()
+		return if cd > 0 then string.format("%.1fs", cd) else Localization.T(Lang, "ready_label")
+	end
+
+	local function updateQuickHintLine()
+		local qmKey = KeybindController.GetKeyName("QuickMelee")
+		local quKey = KeybindController.GetKeyName("QuickUtility")
+		local meleeCd, utilCd = WeaponController.GetQuickCooldowns()
+		local mBadge = if meleeCd > 0.05 then string.format("%.1fs", meleeCd) else Localization.T(Lang, "ready_label")
+		local uBadge = if utilCd > 0.05 then string.format("%.1fs", utilCd) else Localization.T(Lang, "ready_label")
+		hintLbl.Text = `[{qmKey}] Melee ({mBadge}) · [{quKey}] Utility ({uBadge}) · {Localization.T(Lang, "hint_controls")}`
+	end
+
 	local function refreshHud()
 		local active = WeaponController.GetActiveSlot()
 		local loadout = WeaponController.GetEffectiveLoadout()
@@ -2153,24 +2223,20 @@ function HUDController.Start()
 			local wdef = WeaponConfig.Get(wid)
 			local btn = slotButtons[slot]
 			local title = if wdef ~= nil then Localization.T(Lang, wdef.nameKey) else slot
-			btn.Text = `{i} · {title}`
+			local slotKeyName = KeybindController.GetKeyName(`Slot{i}`)
+			btn.Text = `[{slotKeyName}] {title}`
 			btn.BackgroundColor3 = if slot == active then THEME.accent else THEME.bg
 			btn.TextColor3 = if slot == active then THEME.bg else THEME.fg
 		end
 
 		local mag, res, reloading = WeaponController.GetAmmoInfo()
 		local eqDef = WeaponController.GetEquippedDef()
-		if WeaponController.IsInfiniteAmmoMode() or (eqDef ~= nil and (eqDef.fireMode == "Beam" or eqDef.fireMode == "Stream")) then
-			ammoLbl.Text = Localization.T(Lang, "infinite_ammo")
-		elseif eqDef ~= nil and eqDef.magSize > 0 then
-			ammoLbl.Text = if reloading then "..." else `{mag} / {res}`
-		else
-			local cd = WeaponController.GetAbilityCooldownLeft()
-			ammoLbl.Text = if cd > 0 then string.format("%.1fs", cd) else Localization.T(Lang, "ready_label")
-		end
+		ammoLbl.Text = formatAmmoReadout(eqDef, mag, res, reloading)
+		updateQuickHintLine()
 
-		scopeOverlay.Visible = WeaponController.IsScopedSniper()
-		crosshair.Visible = not scopeOverlay.Visible
+		local cameraBusy = ReplayController.IsReplaying() or SpectateController.IsSpectating()
+		scopeOverlay.Visible = (not cameraBusy) and WeaponController.IsScopedSniper()
+		crosshair.Visible = (not cameraBusy) and (not scopeOverlay.Visible)
 		applyCrosshairLayout()
 
 		if Profile ~= nil then
@@ -2189,9 +2255,7 @@ function HUDController.Start()
 			tabTitle.Text = Localization.T(Lang, "scoreboard_title")
 			voteHeader.Text = Localization.T(Lang, "phase_map_vote")
 			banTitle.Text = Localization.T(Lang, "ranked_ban_title")
-			local qmKey = KeybindController.GetKeyName("QuickMelee")
-			local quKey = KeybindController.GetKeyName("QuickUtility")
-			hintLbl.Text = `[{qmKey}] Melee · [{quKey}] Utility · {Localization.T(Lang, "hint_controls")}`
+			updateQuickHintLine()
 			importBtn.Text = Localization.T(Lang, "btn_import_code")
 			aimHeaderLbl.Text = Localization.T(Lang, "training_zone_banner")
 			gridBtn.Text = Localization.T(Lang, "aim_gridshot")
@@ -2299,15 +2363,7 @@ function HUDController.Start()
 		end
 		local ev = raw :: { [string]: unknown }
 		local dur = if typeof(ev.duration) == "number" then ev.duration else 1.5
-		if ev.kind == "Flash" then
-			flashOverlay.Visible = true
-			flashOverlay.BackgroundTransparency = 0.08
-			AudioFX.Play("Flashbang")
-			task.delay(dur, function()
-				flashOverlay.Visible = false
-				flashOverlay.BackgroundTransparency = 1
-			end)
-		elseif ev.kind == "Freeze" then
+		if ev.kind == "Freeze" then
 			hitLbl.Text = Localization.T(Lang, "frozen")
 			hitLbl.TextColor3 = THEME.accent
 			task.delay(dur, function()
@@ -2442,6 +2498,7 @@ function HUDController.Start()
 			return
 		end
 		local info = raw :: { [string]: unknown }
+		DamageVignetteSpike = 1.0
 		if typeof(info.attackerPos) == "Vector3" then
 			LastAttackerPos = info.attackerPos
 			DamageIndicatorEndsAt = os.clock() + 0.65
@@ -2605,24 +2662,50 @@ function HUDController.Start()
 		end)
 	end)
 
-	local accum = 0
-	local scopeSwayClock = 0
-	RunService.Heartbeat:Connect(function(dt: number)
-		scopeSwayClock += dt
-		local scopedNow = WeaponController.IsScopedSniper()
+	-- BindToRenderStep Scope & Vignette Poll (yields cleanly during Killcam Replay / Spectate; scopeCenterDot locked dead-center!)
+	pcall(function()
+		RunService:UnbindFromRenderStep("RisevalsHudScope")
+	end)
+	local vignetteClock = 0
+	RunService:BindToRenderStep("RisevalsHudScope", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+		vignetteClock += dt
+		local cameraBusy = ReplayController.IsReplaying() or SpectateController.IsSpectating()
+		local scopedNow = (not cameraBusy) and WeaponController.IsScopedSniper()
 		if scopeOverlay.Visible ~= scopedNow then
 			scopeOverlay.Visible = scopedNow
-			crosshair.Visible = not scopedNow
 		end
+		local wantCrosshair = (not cameraBusy) and (not scopedNow)
+		if crosshair.Visible ~= wantCrosshair then
+			crosshair.Visible = wantCrosshair
+		end
+		-- Keep scopeLens & scopeCenterDot locked dead-center (0.5, 0.5) so reticle NEVER desyncs from the shot ray!
 		if scopedNow then
-			local moveRatio = math.clamp(MovementController.GetHorizontalSpeed() / 22, 0, 1.2)
-			local swayAmp = 0.002 + moveRatio * 0.006
-			scopeLens.Position = UDim2.fromScale(
-				0.5 + math.sin(scopeSwayClock * 3.2) * swayAmp,
-				0.5 + math.cos(scopeSwayClock * 2.4) * swayAmp
-			)
+			scopeLens.Position = UDim2.fromScale(0.5, 0.5)
 		end
 
+		-- Procedural Red DamageVignette edge flash on DamageTaken + pulsing warning on low HP (< 45)
+		DamageVignetteSpike = math.max(0, DamageVignetteSpike - dt * 2.1)
+		local char = LocalPlayer.Character
+		local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+		local lowHpAlpha = 0
+		if not cameraBusy and hum ~= nil and hum.Health > 0 and hum.Health < 45 then
+			local severity = math.clamp((45 - hum.Health) / 45, 0, 1)
+			lowHpAlpha = (0.28 + 0.22 * math.sin(vignetteClock * 7.0)) * severity
+		end
+		local vigAlpha = math.clamp(math.max(DamageVignetteSpike * 0.82, lowHpAlpha), 0, 0.90)
+		if vigAlpha > 0.015 and not cameraBusy then
+			damageVignetteContainer.Visible = true
+			local edgeTrans = 1 - vigAlpha
+			for _, edge in damageVignetteEdges do
+				edge.BackgroundTransparency = edgeTrans
+			end
+		elseif damageVignetteContainer.Visible then
+			damageVignetteContainer.Visible = false
+		end
+	end)
+
+	local accum = 0
+	RunService.Heartbeat:Connect(function(dt: number)
 		accum += dt
 		if accum < 0.066 then
 			return
@@ -2640,11 +2723,10 @@ function HUDController.Start()
 			hpText.Text = `{math.ceil(hum.Health)} / {math.floor(maxHp)}`
 		end
 
+		local mag, res, reloading = WeaponController.GetAmmoInfo()
 		local eqDef = WeaponController.GetEquippedDef()
-		if eqDef ~= nil and eqDef.magSize == 0 and eqDef.fireMode ~= "Beam" and eqDef.fireMode ~= "Stream" then
-			local cd = WeaponController.GetAbilityCooldownLeft()
-			ammoLbl.Text = if cd > 0 then string.format("%.1fs", cd) else Localization.T(Lang, "ready_label")
-		end
+		ammoLbl.Text = formatAmmoReadout(eqDef, mag, res, reloading)
+		updateQuickHintLine()
 
 		if PhaseTimerEnd > 0 and MatchState.phase ~= "Lobby" then
 			local rem = math.max(0, math.ceil(PhaseTimerEnd - os.clock()))

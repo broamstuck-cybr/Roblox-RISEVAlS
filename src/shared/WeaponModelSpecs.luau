@@ -815,12 +815,32 @@ WeaponModelSpecs.SightAndEject = {
 local ARM_UPPER_LEN = 1.28
 local ARM_FORE_LEN = 1.26
 
-local function solveArmChain(shoulder: Vector3, wrist: Vector3, side: number): (Vector3, CFrame, CFrame, number, number)
+local function safeArmLookAt(fromPos: Vector3, toPos: Vector3, rollRad: number?): CFrame
+	local diff = toPos - fromPos
+	if diff.Magnitude < 1e-4 then
+		return CFrame.new(fromPos)
+	end
+	local u = diff.Unit
+	local upAxis = if math.abs(u.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	local baseCf = CFrame.lookAt(fromPos, toPos, upAxis)
+	if rollRad ~= nil and math.abs(rollRad) > 1e-5 then
+		return baseCf * CFrame.Angles(0, 0, rollRad)
+	end
+	return baseCf
+end
+
+local function solveArmChain(
+	shoulder: Vector3,
+	wrist: Vector3,
+	side: number,
+	elbowRollRad: number?
+): (Vector3, CFrame, CFrame, number, number)
 	local toWrist = wrist - shoulder
 	local rawDist = toWrist.Magnitude
 	local dir = if rawDist > 1e-4 then toWrist / rawDist else Vector3.new(0, 0, -1)
+	local minReach = math.abs(ARM_UPPER_LEN - ARM_FORE_LEN) + 0.08
 	local maxReach = ARM_UPPER_LEN + ARM_FORE_LEN - 0.04
-	local clampedDist = math.clamp(rawDist, 0.25, maxReach)
+	local clampedDist = math.clamp(rawDist, minReach, maxReach)
 	local effectiveWrist = shoulder + dir * clampedDist
 
 	local cosA = math.clamp(
@@ -830,8 +850,11 @@ local function solveArmChain(shoulder: Vector3, wrist: Vector3, side: number): (
 		1
 	)
 	local sinA = math.sqrt(math.max(0, 1 - cosA * cosA))
-	local pole = Vector3.new(side * 0.82, -0.58, 0.14).Unit
-	local perp = pole - dir * pole:Dot(dir)
+	local roll = elbowRollRad or (side * math.rad(-14))
+	-- Outward & downward elbow pole rolled cleanly so elbows dip below sightline without clipping
+	local basePole = Vector3.new(side * 0.78, -0.68, 0.14).Unit
+	local rolledPole = (CFrame.Angles(0, 0, roll):VectorToWorldSpace(basePole)).Unit
+	local perp = rolledPole - dir * rolledPole:Dot(dir)
 	if perp.Magnitude < 1e-4 then
 		perp = Vector3.new(side, -1, 0).Unit
 	else
@@ -841,8 +864,8 @@ local function solveArmChain(shoulder: Vector3, wrist: Vector3, side: number): (
 	local elbow = shoulder + dir * (ARM_UPPER_LEN * cosA) + perp * (ARM_UPPER_LEN * sinA)
 	local upperMid = (shoulder + elbow) * 0.5
 	local foreMid = (elbow + effectiveWrist) * 0.5
-	local upperCf = CFrame.lookAt(upperMid, elbow)
-	local foreCf = CFrame.lookAt(foreMid, effectiveWrist)
+	local upperCf = safeArmLookAt(upperMid, elbow, roll * 0.35)
+	local foreCf = safeArmLookAt(foreMid, effectiveWrist, roll * 0.25)
 	return effectiveWrist, upperCf, foreCf, (elbow - shoulder).Magnitude, (effectiveWrist - elbow).Magnitude
 end
 
@@ -861,20 +884,24 @@ function WeaponModelSpecs.PoseFirstPersonArms(
 	arms: Folder,
 	rootCf: CFrame,
 	leftGripLocal: Vector3,
-	rightGripLocal: Vector3
+	rightGripLocal: Vector3,
+	pitchRad: number?
 ): ()
+	-- Camera-pitch shoulder pullback prevents shoulders clipping into the near-plane when looking straight up/down
+	local pitchPull = -math.abs(math.sin(pitchRad or 0)) * 0.22
+	local pullVec = Vector3.new(0, pitchPull * 0.45, pitchPull)
 	local sides = {
-		{ prefix = "Left", side = -1, shoulder = Vector3.new(-0.88, -0.78, 1.44), grip = leftGripLocal },
-		{ prefix = "Right", side = 1, shoulder = Vector3.new(0.86, -0.78, 1.52), grip = rightGripLocal },
+		{ prefix = "Left", side = -1, shoulder = Vector3.new(-0.88, -0.78, 1.44) + pullVec, grip = leftGripLocal },
+		{ prefix = "Right", side = 1, shoulder = Vector3.new(0.86, -0.78, 1.52) + pullVec, grip = rightGripLocal },
 	}
 	for _, cfg in sides do
 		local wristTarget = cfg.grip + Vector3.new(cfg.side * 0.04, -0.02, 0.15)
-		local wrist, upperCf, foreCf, upperLen, foreLen = solveArmChain(cfg.shoulder, wristTarget, cfg.side)
+		local wrist, upperCf, foreCf, upperLen, foreLen = solveArmChain(cfg.shoulder, wristTarget, cfg.side, cfg.side * math.rad(-14))
 		local handLook = cfg.grip
 		if (handLook - wrist).Magnitude < 0.02 then
 			handLook = wrist + Vector3.new(0, 0, -0.15)
 		end
-		local handCf = CFrame.lookAt(cfg.grip, cfg.grip + (handLook - wrist).Unit)
+		local handCf = safeArmLookAt(cfg.grip, cfg.grip + (handLook - wrist).Unit, 0)
 		local cuffCf = foreCf * CFrame.new(0, 0, -(foreLen * 0.5 - 0.14))
 		local guardCf = foreCf * CFrame.new(cfg.side * 0.06, 0.08, -0.04)
 

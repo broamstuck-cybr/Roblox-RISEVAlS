@@ -9,7 +9,17 @@ export type RecoilPattern = {
 	yawPattern: { number },
 }
 
-export type ProjectileVisualKind = "Arrow" | "Bolt" | "Rocket" | "PaintOrb" | "Ricochet" | "AccelOrb" | "BounceGrenade"
+export type ProjectileVisualKind =
+	"Arrow"
+	| "Bolt"
+	| "Rocket"
+	| "PaintOrb"
+	| "Ricochet"
+	| "AccelOrb"
+	| "BounceGrenade"
+	| "Dart"
+	| "CryoBolt"
+	| "Spear"
 
 export type ProjectileVisualSpec = {
 	kind: ProjectileVisualKind,
@@ -169,6 +179,9 @@ local PROJECTILE_SPECS: { [string]: ProjectileVisualSpec } = {
 	arc_launcher = { kind = "BounceGrenade", speed = 128, accel = 0, gravity = 64, size = { 0.52, 0.52, 0.52 }, bounces = 2, lifeSec = 1.8 },
 	ember_flare = { kind = "PaintOrb", speed = 175, accel = 0, gravity = 28, size = { 0.38, 0.38, 0.9 }, bounces = 0, lifeSec = 1.6 },
 	exo_blaster = { kind = "PaintOrb", speed = 205, accel = 0, gravity = 8, size = { 0.42, 0.42, 0.42 }, bounces = 0, lifeSec = 1.5 },
+	twin_darts = { kind = "Dart", speed = 250, accel = 0, gravity = 14, size = { 0.10, 0.10, 1.35 }, bounces = 0, lifeSec = 1.4 },
+	cryo_ray = { kind = "CryoBolt", speed = 285, accel = 0, gravity = 4, size = { 0.24, 0.24, 2.2 }, bounces = 0, lifeSec = 1.2 },
+	lance_spear = { kind = "Spear", speed = 230, accel = 0, gravity = 28, size = { 0.16, 0.16, 3.6 }, bounces = 0, lifeSec = 1.6 },
 }
 
 local KillSounds: { KillSoundDef } = {

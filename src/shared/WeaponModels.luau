@@ -804,7 +804,7 @@ local function rebuildOffsetCache(model: Model): ()
 	local pivots: { [string]: CFrame? } = {}
 	local parts: { { part: BasePart, rel: CFrame } } = {}
 	for _, desc in model:GetDescendants() do
-		if desc:IsA("BasePart") and desc ~= root then
+		if desc:IsA("BasePart") and desc ~= root and desc:FindFirstAncestor("FirstPersonArms") == nil then
 			local rel = root.CFrame:ToObjectSpace(desc.CFrame)
 			desc:SetAttribute("LocalOffset", rel)
 			if ANIM_CANONICAL_NAMES[desc.Name] then
@@ -1035,7 +1035,12 @@ function WeaponModels.AttachFirstPersonArms(model: Model, accentColor: Color3?):
 	return arms
 end
 
-function WeaponModels.UpdateFirstPersonArms(model: Model, leftGripDelta: CFrame?, rightGripDelta: CFrame?): ()
+function WeaponModels.UpdateFirstPersonArms(
+	model: Model,
+	leftGripDelta: CFrame?,
+	rightGripDelta: CFrame?,
+	pitchRad: number?
+): ()
 	local arms = model:FindFirstChild("FirstPersonArms")
 	local root = model.PrimaryPart
 	if arms == nil or not arms:IsA("Folder") or root == nil then
@@ -1052,7 +1057,7 @@ function WeaponModels.UpdateFirstPersonArms(model: Model, leftGripDelta: CFrame?
 
 	local leftPos = if leftGripDelta ~= nil then (leftBase * leftGripDelta).Position else leftBase.Position
 	local rightPos = if rightGripDelta ~= nil then (rightBase * rightGripDelta).Position else rightBase.Position
-	WeaponModelSpecs.PoseFirstPersonArms(arms, root.CFrame, leftPos, rightPos)
+	WeaponModelSpecs.PoseFirstPersonArms(arms, root.CFrame, leftPos, rightPos, pitchRad)
 end
 
 function WeaponModels.BuildWorldModel(weaponId: string, skinId: string?, wrapId: string?, charmId: string?): Model
@@ -1156,7 +1161,7 @@ function WeaponModels.SetCFrame(model: Model, targetCf: CFrame, animOffsets: { [
 	end
 
 	for _, desc in model:GetDescendants() do
-		if desc:IsA("BasePart") and desc ~= root then
+		if desc:IsA("BasePart") and desc ~= root and desc:FindFirstAncestor("FirstPersonArms") == nil then
 			local offset = desc:GetAttribute("LocalOffset")
 			if typeof(offset) == "CFrame" then
 				desc.CFrame = targetCf * offset

@@ -145,7 +145,7 @@ export type WeaponDef = {
 	meshAssetId: string,
 }
 
--- Full 52-weapon RISEVALS Holo-Sport arsenal (100% free Keys unlock, zero Pay-to-Win).
+-- Full 55-weapon RISEVALS Holo-Sport arsenal (100% free Keys unlock, zero Pay-to-Win).
 local Weapons: { [string]: WeaponDef } = {
 	akv_pulse = {
 		id = "akv_pulse",
@@ -1575,7 +1575,7 @@ local Weapons: { [string]: WeaponDef } = {
 		longHeal = 0,
 		slamDamage = 0,
 		slamRadius = 0,
-		selfLaunchVelocity = 0,
+		selfLaunchVelocity = 88,
 		vortexPullForce = 0,
 		vortexRadius = 0,
 		spinDamage = 0,

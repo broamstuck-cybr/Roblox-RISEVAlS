@@ -12,9 +12,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Spring = require(Shared:WaitForChild("Spring"))
 local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 local WeaponModels = require(Shared:WaitForChild("WeaponModels"))
 
+local ReplayController = require(script.Parent.ReplayController)
+local SpectateController = require(script.Parent.SpectateController)
 local VFXController = require(script.Parent.VFXController)
 local ViewmodelAnimator = require(script.Parent.ViewmodelAnimator)
 
@@ -37,16 +40,15 @@ local CurrentSkinId = "default_sport"
 local CurrentWrapId = "none"
 local CurrentCharmId = "none"
 local CamRecoilEnabled = true
-local CamRecoilPitchTarget = 0
-local CamRecoilPitchCurrent = 0
-local CamRecoilYawTarget = 0
-local CamRecoilYawCurrent = 0
-local CamRecoilRecoveryRate = 12.0
+-- Sub-stepped 3D Spring camera recoil (ZERO artificial 0.14 rad recoil ceiling!)
+local CamRecoilSpring = Spring.new(4.2, 84, 6.2, 4.4)
+local PrevCamRecoilPos = Vector3.zero
 local CamRollCurrent = 0
 local PendingCameraRollRad = 0
 local HitStopUntil = 0
 local IsAds = false
 local IsSlidingNow = false
+local IsCrouchingNow = false
 local BowChargeRatio = 0
 local IsSpinningUp = false
 local ThirdPersonActive = false
@@ -176,6 +178,22 @@ function ViewmodelController.SetSliding(sliding: boolean)
 	IsSlidingNow = sliding
 end
 
+function ViewmodelController.SetCrouching(crouching: boolean)
+	IsCrouchingNow = crouching
+end
+
+function ViewmodelController.SetShieldRaised(raised: boolean)
+	ViewmodelAnimator.SetShieldRaised(raised)
+end
+
+function ViewmodelController.SetBladeMode(active: boolean)
+	ViewmodelAnimator.SetBladeMode(active)
+end
+
+function ViewmodelController.CancelReload()
+	ViewmodelAnimator.CancelReload()
+end
+
 function ViewmodelController.SetBowCharge(ratio: number)
 	BowChargeRatio = math.clamp(ratio, 0, 1)
 end
@@ -210,7 +228,7 @@ function ViewmodelController.TriggerHitStop(durationSec: number, punchScale: num
 	HitStopUntil = math.max(HitStopUntil, os.clock() + dur)
 	if CamRecoilEnabled then
 		local punch = math.clamp(punchScale or 1.0, 0.4, 2.0)
-		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + math.rad(1.4 * punch), -0.02, 0.16)
+		CamRecoilSpring:Shove(Vector3.new(math.rad(1.4 * punch) * 6.5, 0, 0))
 	end
 end
 
@@ -219,9 +237,17 @@ function ViewmodelController.KickRecoil(amount: number, pitchDeg: number?, yawDe
 	if CamRecoilEnabled then
 		local pRad = if pitchDeg ~= nil then math.rad(pitchDeg) else (amount * 0.0085)
 		local yRad = if yawDeg ~= nil then math.rad(yawDeg) else 0
-		CamRecoilPitchTarget = math.clamp(CamRecoilPitchTarget + pRad, -0.02, 0.14)
-		CamRecoilYawTarget = math.clamp(CamRecoilYawTarget + yRad, -0.07, 0.07)
-		CamRecoilRecoveryRate = recoveryRate or 12.0
+		local adsCameraMult = if IsAds then 0.55 else 1.0
+		local crouchCameraMult = if IsCrouchingNow or IsSlidingNow then 0.65 else 1.0
+		local mult = adsCameraMult * crouchCameraMult
+		local recSpeed = math.clamp((recoveryRate or 12.0) / 3.0, 2.5, 6.0)
+		CamRecoilSpring.Speed = recSpeed
+		local impulse = Vector3.new(pRad * 7.2 * mult, yRad * 7.2 * mult, 0)
+		CamRecoilSpring:Shove(impulse)
+		-- Crisp counter-kick return spring pulse ~0.18s later for authentic RIVALS muzzle snap
+		task.delay(0.18, function()
+			CamRecoilSpring:Shove(-impulse * 0.35)
+		end)
 	end
 end
 
@@ -516,6 +542,13 @@ function ViewmodelController.Start()
 			return
 		end
 
+		-- Yield cleanly when Killcam Replay or Spectate owns the camera!
+		if ReplayController.IsReplaying() or SpectateController.IsSpectating() then
+			PrevCamRecoilPos = CamRecoilSpring:Update(dt)
+			CamRollCurrent = 0
+			return
+		end
+
 		local delta = UserInputService:GetMouseDelta()
 		-- Pro Setting: Invert Y-Axis pitch compensation
 		if InvertYEnabled and math.abs(delta.Y) > 0.01 then
@@ -523,21 +556,11 @@ function ViewmodelController.Start()
 			cam.CFrame = cam.CFrame * CFrame.Angles(invertRad, 0, 0)
 		end
 
-		-- Smooth 2-Axis Camera Recoil Pattern + Recovery Spring
-		local prevCamPitch = CamRecoilPitchCurrent
-		local prevCamYaw = CamRecoilYawCurrent
-		local nextPitchTarget, nextYawTarget = BallisticsConfig.StepRecoilRecovery(
-			CamRecoilPitchTarget,
-			CamRecoilYawTarget,
-			CamRecoilRecoveryRate,
-			dt
-		)
-		CamRecoilPitchTarget = nextPitchTarget
-		CamRecoilYawTarget = nextYawTarget
-		CamRecoilPitchCurrent += (CamRecoilPitchTarget - CamRecoilPitchCurrent) * math.min(1, dt * 24)
-		CamRecoilYawCurrent += (CamRecoilYawTarget - CamRecoilYawCurrent) * math.min(1, dt * 24)
-		local deltaPitch = CamRecoilPitchCurrent - prevCamPitch
-		local deltaYaw = CamRecoilYawCurrent - prevCamYaw
+		-- Sub-stepped 3D Spring Camera Recoil (unclamped snappy kick + smooth natural recovery)
+		local curSpringPos = CamRecoilSpring:Update(dt)
+		local deltaPitch = curSpringPos.X - PrevCamRecoilPos.X
+		local deltaYaw = curSpringPos.Y - PrevCamRecoilPos.Y
+		PrevCamRecoilPos = curSpringPos
 
 		local prevRoll = CamRollCurrent
 		local targetRoll = if ViewmodelController.IsThirdPerson() then 0 else PendingCameraRollRad
@@ -551,8 +574,20 @@ function ViewmodelController.Start()
 
 	RunService:BindToRenderStep("RisevalsViewmodel", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 		local cam = Workspace.CurrentCamera
-		if cam == nil or CurrentModel == nil or ViewmodelController.IsThirdPerson() then
+		if cam == nil or CurrentModel == nil then
 			return
+		end
+
+		local hideViewmodel = ViewmodelController.IsThirdPerson()
+			or ReplayController.IsReplaying()
+			or SpectateController.IsSpectating()
+		if hideViewmodel then
+			if CurrentModel.Parent ~= nil then
+				CurrentModel.Parent = nil
+			end
+			return
+		elseif CurrentModel.Parent ~= cam then
+			CurrentModel.Parent = cam
 		end
 
 		local char = LocalPlayer.Character
@@ -571,6 +606,7 @@ function ViewmodelController.Start()
 			moveSpeed = speed,
 			isGrounded = grounded,
 			isSliding = IsSlidingNow,
+			isCrouching = IsCrouchingNow,
 			isAds = IsAds,
 			mouseDeltaX = delta.X,
 			mouseDeltaY = delta.Y,
@@ -582,13 +618,14 @@ function ViewmodelController.Start()
 		PendingCameraRollRad = anim.cameraRollRad
 
 		local targetCf = cam.CFrame * anim.rootOffset
-		-- Analytical 2-bone elbow IK follows moving AnimMag / AnimPump / AnimString / AnimBolt!
+		-- Set weapon CFrame FIRST so root.CFrame is current-frame, THEN solve 2-bone First-Person Arm IK!
+		-- Exclude AnimBolt from support hand so rifle slide blowback never jerks the left hand backward.
+		WeaponModels.SetCFrame(CurrentModel, targetCf, anim.subPartDeltas)
 		local leftHandDelta: CFrame? = anim.subPartDeltas.AnimMag
 			or anim.subPartDeltas.AnimPump
 			or anim.subPartDeltas.AnimString
-			or anim.subPartDeltas.AnimBolt
-		WeaponModels.UpdateFirstPersonArms(CurrentModel, leftHandDelta, nil)
-		WeaponModels.SetCFrame(CurrentModel, targetCf, anim.subPartDeltas)
+		local camPitchRad = math.asin(math.clamp(cam.CFrame.LookVector.Y, -1, 1))
+		WeaponModels.UpdateFirstPersonArms(CurrentModel, leftHandDelta, nil, camPitchRad)
 	end)
 end
 

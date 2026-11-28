@@ -525,6 +525,8 @@ function ShopService.Start()
 			profile.settings.reducedMotion = value
 		elseif key == "killcamEnabled" and typeof(value) == "boolean" then
 			profile.settings.killcamEnabled = value
+		elseif key == "darkFlash" and typeof(value) == "boolean" then
+			profile.settings.darkFlash = value
 		elseif key == "keybind" and typeof(value) == "table" then
 			local req = value :: { [string]: unknown }
 			if typeof(req.action) == "string" and typeof(req.key) == "string" then

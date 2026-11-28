@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioFX = require(Shared:WaitForChild("AudioFX"))
 local BallisticsConfig = require(Shared:WaitForChild("BallisticsConfig"))
+local ParabolaMath = require(Shared:WaitForChild("ParabolaMath"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 type ActiveProjectile = {
@@ -40,6 +41,8 @@ local MAX_LIVE_SHELLS = 24
 
 local LocalPlayer = Players.LocalPlayer
 local LowGfxEnabled = false
+local DarkFlashEnabled = false
+local FlashFrameRef: Frame? = nil
 local SpeedLineIntensity = 0
 local SpeedLineEndsAt = 0
 local FlashAlpha = 0
@@ -53,6 +56,12 @@ local ActiveProjectiles: { ActiveProjectile } = {}
 local ActiveShells: { ActiveShell } = {}
 local ImpactDecalRing: { BasePart } = {}
 local LastBulletWhizAt = 0
+local ThrowArcPart0: Part? = nil
+local ThrowArcPart1: Part? = nil
+local ThrowArcBeam: Beam? = nil
+local ThrowArcRing: Part? = nil
+local SharedQueryParams = RaycastParams.new()
+SharedQueryParams.FilterType = Enum.RaycastFilterType.Exclude
 local Started = false
 
 local PAINT_PALETTE = {
@@ -68,6 +77,128 @@ function VFXController.SetLowGfx(enabled: boolean)
 	if MoodEmitter ~= nil then
 		MoodEmitter.Enabled = (not enabled) and (ActiveMoodName ~= "None")
 	end
+end
+
+function VFXController.SetDarkFlash(enabled: boolean)
+	DarkFlashEnabled = enabled
+	if FlashFrameRef ~= nil then
+		FlashFrameRef.BackgroundColor3 = if enabled then Color3.fromRGB(11, 15, 25) else Color3.fromRGB(242, 249, 255)
+	end
+end
+
+local function ensureThrowArcVisuals()
+	if ThrowArcBeam ~= nil and ThrowArcBeam.Parent ~= nil and ThrowArcPart0 ~= nil and ThrowArcPart1 ~= nil and ThrowArcRing ~= nil then
+		return
+	end
+	local function makeAnchor(name: string): (Part, Attachment)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = Vector3.new(0.1, 0.1, 0.1)
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Parent = Workspace
+		local a = Instance.new("Attachment")
+		a.Parent = p
+		return p, a
+	end
+	local p0, a0 = makeAnchor("ThrowArcAnchor0")
+	local p1, a1 = makeAnchor("ThrowArcAnchor1")
+
+	local beam = Instance.new("Beam")
+	beam.Name = "ThrowArcPreviewBeam"
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Segments = 18
+	beam.Width0 = 0.18
+	beam.Width1 = 0.08
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(0.85, 0.15),
+		NumberSequenceKeypoint.new(1, 0.55),
+	})
+	beam.Enabled = false
+	beam.Parent = p0
+
+	local ring = Instance.new("Part")
+	ring.Name = "ThrowArcLandingRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.12, 3.2, 3.2)
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 1
+	ring.Parent = Workspace
+
+	ThrowArcPart0 = p0
+	ThrowArcPart1 = p1
+	ThrowArcBeam = beam
+	ThrowArcRing = ring
+end
+
+-- Live ParabolaMath Cubic-Bezier Throw-Arc Preview Beam for cooking/aiming throwables
+function VFXController.UpdateThrowArc(
+	active: boolean,
+	origin: Vector3?,
+	velocity: Vector3?,
+	gravity: number?,
+	accentRgb: { number }?
+)
+	if not active or origin == nil or velocity == nil then
+		if ThrowArcBeam ~= nil then
+			ThrowArcBeam.Enabled = false
+		end
+		if ThrowArcRing ~= nil then
+			ThrowArcRing.Transparency = 1
+		end
+		return
+	end
+	ensureThrowArcVisuals()
+	local beam = ThrowArcBeam
+	local ring = ThrowArcRing
+	if beam == nil or ring == nil then
+		return
+	end
+
+	local g = gravity or -Workspace.Gravity
+	local parabola = ParabolaMath.FromLaunch(origin, velocity, g, 18)
+	local exclude: { Instance } = {}
+	if LocalPlayer.Character ~= nil then
+		table.insert(exclude, LocalPlayer.Character)
+	end
+	if ThrowArcPart0 ~= nil then
+		table.insert(exclude, ThrowArcPart0)
+	end
+	if ThrowArcPart1 ~= nil then
+		table.insert(exclude, ThrowArcPart1)
+	end
+	table.insert(exclude, ring)
+	SharedQueryParams.FilterDescendantsInstances = exclude
+
+	local hit, frac = ParabolaMath.RaycastDomain(parabola, 0, 120, SharedQueryParams)
+	if hit ~= nil then
+		parabola.X1 = parabola.X0 + (parabola.X1 - parabola.X0) * math.max(0.02, frac)
+	end
+
+	local col = if accentRgb ~= nil
+		then Color3.fromRGB(accentRgb[1] or 0, accentRgb[2] or 229, accentRgb[3] or 255)
+		else Color3.fromRGB(0, 229, 255)
+	beam.Color = ColorSequence.new(col)
+	ParabolaMath.RenderToBeam(parabola, beam)
+	beam.Enabled = true
+
+	local endPos = if hit ~= nil then hit.Position else ParabolaMath.SamplePoint(parabola, 1)
+	ring.Color = col
+	ring.CFrame = CFrame.new(endPos + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Transparency = 0.35
 end
 
 function VFXController.PulseSpeedLines(intensity: number, durationSec: number)
@@ -310,15 +441,16 @@ function VFXController.Start()
 	gui.DisplayOrder = 5
 	gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-	-- 1. Smooth Holo-Dazzle Flashbang fade overlay
+	-- 1. Smooth Holo-Dazzle Flashbang fade overlay (supports Dark Flashbang accessibility toggle!)
 	local flashFrame = Instance.new("Frame")
 	flashFrame.Name = "HoloFlashFade"
 	flashFrame.Size = UDim2.fromScale(1, 1)
-	flashFrame.BackgroundColor3 = Color3.fromRGB(242, 249, 255)
+	flashFrame.BackgroundColor3 = if DarkFlashEnabled then Color3.fromRGB(11, 15, 25) else Color3.fromRGB(242, 249, 255)
 	flashFrame.BackgroundTransparency = 1
 	flashFrame.BorderSizePixel = 0
 	flashFrame.Visible = false
 	flashFrame.Parent = gui
+	FlashFrameRef = flashFrame
 
 	-- 2. Cryo Freeze Frost Border
 	local frostGroup = Instance.new("Frame")
@@ -409,11 +541,9 @@ function VFXController.Start()
 		pulseClock += dt
 		local safeDt = math.min(dt, 0.05)
 
-		-- Step visible client ballistic projectiles
+		-- Step visible client ballistic projectiles (reusing SharedQueryParams + unified 0.90 bounce restitution!)
 		if #ActiveProjectiles > 0 then
-			local rp = RaycastParams.new()
-			rp.FilterType = Enum.RaycastFilterType.Exclude
-			rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			SharedQueryParams.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 			for i = #ActiveProjectiles, 1, -1 do
 				local proj = ActiveProjectiles[i]
 				if now >= proj.expiresAt or proj.part.Parent == nil then
@@ -430,12 +560,12 @@ function VFXController.Start()
 					proj.vel = proj.vel - Vector3.new(0, proj.gravity * safeDt, 0)
 				end
 				local step = proj.vel * safeDt
-				local hit = Workspace:Raycast(proj.pos, step, rp)
+				local hit = Workspace:Raycast(proj.pos, step, SharedQueryParams)
 				if hit ~= nil then
 					if proj.bouncesLeft > 0 then
 						proj.bouncesLeft -= 1
 						local n = hit.Normal
-						proj.vel = (proj.vel - 2 * proj.vel:Dot(n) * n) * (if proj.kind == "BounceGrenade" then 0.65 else 0.92)
+						proj.vel = (proj.vel - 2 * proj.vel:Dot(n) * n) * (if proj.kind == "BounceGrenade" then 0.65 else 0.90)
 						proj.pos = hit.Position + n * 0.22
 					else
 						VFXController.SpawnImpactDecal(hit.Position, hit.Normal, proj.kind == "PaintOrb", nil)
@@ -447,16 +577,16 @@ function VFXController.Start()
 					proj.pos = proj.pos + step
 				end
 				if proj.vel.Magnitude > 0.2 then
-					proj.part.CFrame = CFrame.lookAt(proj.pos, proj.pos + proj.vel)
+					local u = proj.vel.Unit
+					local upAxis = if math.abs(u.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+					proj.part.CFrame = CFrame.lookAt(proj.pos, proj.pos + proj.vel, upAxis)
 				end
 			end
 		end
 
 		-- Step 3D Energy Shell Casings (physics arc + single floor bounce)
 		if #ActiveShells > 0 then
-			local srp = RaycastParams.new()
-			srp.FilterType = Enum.RaycastFilterType.Exclude
-			srp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+			SharedQueryParams.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 			for i = #ActiveShells, 1, -1 do
 				local sh = ActiveShells[i]
 				if now >= sh.expiresAt or sh.part.Parent == nil then
@@ -468,7 +598,7 @@ function VFXController.Start()
 				end
 				sh.vel = sh.vel - Vector3.new(0, 42 * safeDt, 0)
 				local step = sh.vel * safeDt
-				local hit = Workspace:Raycast(sh.pos, step, srp)
+				local hit = Workspace:Raycast(sh.pos, step, SharedQueryParams)
 				if hit ~= nil then
 					local n = hit.Normal
 					sh.pos = hit.Position + n * 0.08

@@ -26,6 +26,7 @@ export type PlayerSettings = {
 	colorblindMode: string,
 	reducedMotion: boolean,
 	killcamEnabled: boolean,
+	darkFlash: boolean,
 	keybinds: { [string]: string },
 }
 
@@ -143,6 +144,7 @@ local GameConfig = {
 		colorblindMode = "Default",
 		reducedMotion = false,
 		killcamEnabled = true,
+		darkFlash = false,
 		keybinds = {
 			Slide = "C",
 			Reload = "R",

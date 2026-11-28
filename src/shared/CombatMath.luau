@@ -298,21 +298,55 @@ end
 
 function CombatMath.ComputeSpreadDeg(
 	weapon: { spreadDeg: number, adsSpreadDeg: number },
-	isAds: boolean,
+	adsAlpha: number | boolean,
 	isCrouching: boolean,
 	isAirborne: boolean
 ): number
-	local base = if isAds then weapon.adsSpreadDeg else weapon.spreadDeg
-	if not isFinite(base) or base < 0 then
-		base = 0
-	end
+	local alpha = if type(adsAlpha) == "boolean"
+		then (if adsAlpha then 1 else 0)
+		elseif isFinite(adsAlpha) then math.clamp(adsAlpha, 0, 1)
+		else 0
+	-- Smooth continuous quickscope tightening: hip spread at alpha=0, reaches exact adsSpreadDeg by alpha>=0.72
+	local effectiveAds = math.clamp(alpha / 0.72, 0, 1)
+	local hip = if isFinite(weapon.spreadDeg) and weapon.spreadDeg >= 0 then weapon.spreadDeg else 0
+	local ads = if isFinite(weapon.adsSpreadDeg) and weapon.adsSpreadDeg >= 0 then weapon.adsSpreadDeg else 0
+	local base = hip + (ads - hip) * effectiveAds
 	if isCrouching then
 		base *= 0.55
 	end
-	if isAirborne and not isAds then
-		base *= 1.65
+	if isAirborne then
+		base *= (1 + 0.65 * (1 - effectiveAds))
 	end
 	return math.max(0, base)
+end
+
+function CombatMath.IsProjectileInDeflectCone(
+	projPos: Vec3Like,
+	defenderPos: Vec3Like,
+	defenderLook: Vec3Like,
+	maxRange: number,
+	minDot: number
+): boolean
+	if not isFinite(maxRange) or maxRange <= 0 or not isFinite(minDot) then
+		return false
+	end
+	local dx = projPos.X - defenderPos.X
+	local dy = projPos.Y - defenderPos.Y
+	local dz = projPos.Z - defenderPos.Z
+	local distSq = dx * dx + dy * dy + dz * dz
+	if distSq > maxRange * maxRange then
+		return false
+	end
+	local dist = math.sqrt(distSq)
+	if dist < 1e-3 then
+		return true
+	end
+	local lMag = math.sqrt(defenderLook.X * defenderLook.X + defenderLook.Y * defenderLook.Y + defenderLook.Z * defenderLook.Z)
+	if lMag < 1e-4 then
+		return false
+	end
+	local dot = (dx * defenderLook.X + dy * defenderLook.Y + dz * defenderLook.Z) / (dist * lMag)
+	return dot >= minDot
 end
 
 function CombatMath.StepProjectilePhysics(

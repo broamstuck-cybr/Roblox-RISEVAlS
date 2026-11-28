@@ -1,5 +1,6 @@
 --!strict
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,9 @@ local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
 
 local KeybindController = require(script.Parent.KeybindController)
 local MovementController = require(script.Parent.MovementController)
+local ReplayController = require(script.Parent.ReplayController)
+local ReplicationController = require(script.Parent.ReplicationController)
+local SpectateController = require(script.Parent.SpectateController)
 local VFXController = require(script.Parent.VFXController)
 local ViewmodelController = require(script.Parent.ViewmodelController)
 
@@ -42,10 +46,11 @@ local PrivateInstantCooldowns = false
 local LocalAmmo: { [string]: { mag: number, reserve: number } } = {}
 local FiringHeld = false
 local IsAds = false
-local AdsTriggeredAt = -10
 local LastFireAt = 0
+local LastQuickMeleeAt = 0
 local EquipReadyAt = 0
 local ReloadingUntil = 0
+local ReloadToken = 0
 local ShotBloom = 0
 local ConsecutiveShots = 0
 local LastShotRecoilAt = 0
@@ -53,11 +58,62 @@ local BurstBusy = false
 local CookStartedAt: number? = nil
 local BowChargeStart: number? = nil
 local SpinupStart: number? = nil
+local RmbSpinupHeld = false
+local ShieldRaised = false
+local HybridBladeMode = false
+local HybridRechargeAccum = 0
+local MedkitHoldStart: number? = nil
+local SatchelActive = false
+local EnergyHeat = 0
+local OverheatedUntil = 0
+local CurrentMatchPhase = "Lobby"
+local InTrainingZone = false
+local InTowerRun = false
 local AbilityReadyAt: { [string]: number } = {}
+local AimQueryParams = RaycastParams.new()
+AimQueryParams.FilterType = Enum.RaycastFilterType.Exclude
 local OnStateChanged: (() -> ())? = nil
 local OnRankedLockNotice: (() -> ())? = nil
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local Started = false
+
+local THROW_ARC_WEAPONS: { [string]: boolean } = {
+	pulse_orb = true,
+	solar_pool = true,
+	prism_flash = true,
+	prism_smoke = true,
+	pulse_satchel = true,
+}
+
+local function isLocalAlive(): boolean
+	if ReplayController.IsReplaying() or SpectateController.IsSpectating() then
+		return false
+	end
+	local char = LocalPlayer.Character
+	local hum = if char ~= nil then char:FindFirstChildOfClass("Humanoid") else nil
+	return hum ~= nil and hum.Health > 0
+end
+
+local function isCombatContextAllowed(): boolean
+	return CurrentMatchPhase == "Combat"
+		or CurrentMatchPhase == "Countdown"
+		or InTrainingZone
+		or InTowerRun
+end
+
+local function lowerAegisShield()
+	if not ShieldRaised then
+		return
+	end
+	ShieldRaised = false
+	ViewmodelController.SetShieldRaised(false)
+	MovementController.SetActionSpeedScale(1.0)
+	local cam = Workspace.CurrentCamera
+	Remotes.Get("MeleeAction"):FireServer({
+		mode = "ShieldLower",
+		direction = if cam ~= nil then cam.CFrame.LookVector else Vector3.new(0, 0, -1),
+	})
+end
 
 local function notifyChanged()
 	if OnStateChanged ~= nil then
@@ -133,6 +189,22 @@ function WeaponController.GetAbilityCooldownLeft(): number
 	return math.max(0, (AbilityReadyAt[def.id] or 0) - os.clock())
 end
 
+function WeaponController.GetEnergyHeat(): (number, boolean)
+	return EnergyHeat, os.clock() < OverheatedUntil
+end
+
+function WeaponController.IsHybridBladeMode(): boolean
+	return HybridBladeMode
+end
+
+function WeaponController.GetQuickCooldowns(): (number, number)
+	local now = os.clock()
+	local loadout = WeaponController.GetEffectiveLoadout()
+	local meleeCd = math.max(0, (AbilityReadyAt[loadout.Melee] or 0) - now)
+	local utilCd = math.max(0, (AbilityReadyAt[loadout.Utility] or 0) - now)
+	return meleeCd, utilCd
+end
+
 function WeaponController.IsScopedSniper(): boolean
 	local def = WeaponController.GetEquippedDef()
 	return IsAds and def ~= nil and def.adsFov <= 40 and ViewmodelController.GetAdsAlpha() >= 0.65
@@ -186,8 +258,27 @@ function WeaponController.SetMatchOverride(
 	ViewmodelController.SetRankedMode(IsRankedMatch)
 	CooldownMult = cooldownMultiplier or 1.0
 	if changed then
+		lowerAegisShield()
 		IsAds = false
 		ReloadingUntil = 0
+		ReloadToken += 1
+		BurstBusy = false
+		BowChargeStart = nil
+		CookStartedAt = nil
+		SpinupStart = nil
+		RmbSpinupHeld = false
+		MedkitHoldStart = nil
+		HybridBladeMode = false
+		SatchelActive = false
+		EnergyHeat = 0
+		OverheatedUntil = 0
+		ViewmodelController.CancelReload()
+		ViewmodelController.SetBladeMode(false)
+		ViewmodelController.SetBowCharge(0)
+		ViewmodelController.SetSpinup(false)
+		ViewmodelController.SetThrowWindup(0)
+		VFXController.UpdateThrowArc(false)
+		MovementController.SetActionSpeedScale(1.0)
 		MovementController.SetAds(false)
 		ViewmodelController.SetAds(false)
 		if forcedWeaponId ~= nil then
@@ -208,7 +299,20 @@ function WeaponController.ResetAmmo()
 		LocalAmmo[w.id] = { mag = w.magSize, reserve = w.reserveAmmo }
 	end
 	ReloadingUntil = 0
+	ReloadToken += 1
 	BurstBusy = false
+	BowChargeStart = nil
+	CookStartedAt = nil
+	SpinupStart = nil
+	RmbSpinupHeld = false
+	MedkitHoldStart = nil
+	SatchelActive = false
+	EnergyHeat = 0
+	OverheatedUntil = 0
+	lowerAegisShield()
+	ViewmodelController.CancelReload()
+	VFXController.UpdateThrowArc(false)
+	MovementController.SetActionSpeedScale(1.0)
 	notifyChanged()
 end
 
@@ -225,7 +329,10 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 	MovementController.SetBaseFov(newProfile.settings.fov)
 	MovementController.ApplyLowGfx(newProfile.settings.lowGfx)
 	MovementController.SetAutoSprint(newProfile.settings.autoSprint)
+	MovementController.SetEasySlide(newProfile.settings.easySlide ~= false)
 	MovementController.SetCameraShakeEnabled(newProfile.settings.cameraShake)
+	VFXController.SetDarkFlash(newProfile.settings.darkFlash == true)
+	ReplicationController.SetColorblindMode(newProfile.settings.colorblindMode or "Default")
 	ViewmodelController.SetCameraRecoilEnabled(newProfile.settings.cameraShake)
 	ViewmodelController.SetInvertY(newProfile.settings.invertY == true)
 	ViewmodelController.SetDamageNumberStyle(newProfile.settings.damageNumberStyle or "Pop")
@@ -247,19 +354,28 @@ function WeaponController.SyncProfile(newProfile: ProfileLike)
 end
 
 function WeaponController.EquipSlot(slot: WeaponConfig.WeaponSlot)
-	if ForcedWeaponId ~= nil then
+	if ForcedWeaponId ~= nil or slot == ActiveSlot then
 		return
 	end
+	lowerAegisShield()
 	ActiveSlot = slot
 	IsAds = false
 	ReloadingUntil = 0
+	ReloadToken += 1
 	BurstBusy = false
 	CookStartedAt = nil
 	BowChargeStart = nil
 	SpinupStart = nil
+	RmbSpinupHeld = false
+	MedkitHoldStart = nil
+	HybridBladeMode = false
+	ViewmodelController.CancelReload()
+	ViewmodelController.SetBladeMode(false)
 	ViewmodelController.SetBowCharge(0)
 	ViewmodelController.SetSpinup(false)
 	ViewmodelController.SetThrowWindup(0)
+	VFXController.UpdateThrowArc(false)
+	MovementController.SetActionSpeedScale(1.0)
 	MovementController.SetAds(false)
 	ViewmodelController.SetAds(false)
 	applyAimSensitivity()
@@ -289,11 +405,16 @@ function WeaponController.Reload()
 	end
 	local dur = if box.mag == 0 then def.emptyReloadTime else def.reloadTime
 	ReloadingUntil = now + dur
+	ReloadToken += 1
+	local myToken = ReloadToken
 	Remotes.Get("ReloadWeapon"):FireServer()
 	ViewmodelController.PlayReloadAnim(dur)
 	local wid = def.id
 	local magSize = def.magSize
 	task.delay(dur, function()
+		if ReloadToken ~= myToken then
+			return
+		end
 		local b = LocalAmmo[wid]
 		if b ~= nil then
 			local need = magSize - b.mag
@@ -308,24 +429,48 @@ end
 
 local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, chargeRatio: number?)
 	local cam = Workspace.CurrentCamera
-	if cam == nil then
+	if cam == nil or not isLocalAlive() then
 		return
 	end
-	local isInfinite = def.magSize <= 0 or PrivateInfiniteAmmo
+	local nowShot = os.clock()
+
+	-- Energy Heat Overheat Gate on ion_beam / prism_rifle (0-100%, 1.4s overheat lockout)
+	local isHeatWeapon = def.id == "ion_beam" or def.id == "prism_rifle"
+	if isHeatWeapon then
+		if nowShot < OverheatedUntil then
+			return
+		end
+		local heatStep = if def.id == "ion_beam" then 5.5 else 18.0
+		EnergyHeat = math.min(100, EnergyHeat + heatStep)
+		if EnergyHeat >= 100 then
+			OverheatedUntil = nowShot + 1.4
+			AudioFX.PlayWithPitch("LowAmmoClick", 0.72, nil, 0.9)
+		end
+	end
+
+	-- Hybrid-Edge Blade Mode (RMB/Q toggle) or empty-mag blade slash (recharges +2 rounds per slash!)
 	local box = LocalAmmo[def.id]
+	if def.fireMode == "Gunblade" and (HybridBladeMode or (not PrivateInfiniteAmmo and (box == nil or box.mag <= 0))) then
+		ViewmodelController.PlayMeleeSwing()
+		ViewmodelController.PlayWeaponSound("MeleeSlash")
+		if box ~= nil then
+			box.mag = math.min(def.magSize, box.mag + 2)
+		end
+		Remotes.Get("FireWeapon"):FireServer({
+			origin = cam.CFrame.Position,
+			direction = cam.CFrame.LookVector,
+			isAds = false,
+			adsAlpha = 0,
+			bladeSlash = true,
+			timestamp = Workspace:GetServerTimeNow(),
+		})
+		notifyChanged()
+		return
+	end
+
+	local isInfinite = def.magSize <= 0 or PrivateInfiniteAmmo
 	if not isInfinite then
 		if box == nil or box.mag <= 0 then
-			if def.fireMode == "Gunblade" then
-				ViewmodelController.PlayMeleeSwing()
-				ViewmodelController.PlayWeaponSound("MeleeSlash")
-				Remotes.Get("FireWeapon"):FireServer({
-					origin = cam.CFrame.Position,
-					direction = cam.CFrame.LookVector,
-					isAds = false,
-					timestamp = Workspace:GetServerTimeNow(),
-				})
-				return
-			end
 			WeaponController.Reload()
 			return
 		end
@@ -334,14 +479,15 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 
 	local origin = cam.CFrame.Position
 	local dir = cam.CFrame.LookVector
-	-- 0-Frame Quickscope Window: tapping RMB -> LMB grants full scoped accuracy on Sniper; unscoped stays 15 deg hipfire!
-	local adsEffective = IsAds or ((os.clock() - AdsTriggeredAt) <= 0.14)
+	-- Smooth continuous quickscope tightening driven by live ViewmodelController.GetAdsAlpha()
+	local adsAlpha = if IsAds then math.clamp(ViewmodelController.GetAdsAlpha(), 0, 1) else 0
 	local isCrouching = MovementController.IsCrouchingNow()
 	local isAirborne = MovementController.IsAirborneNow()
 	Remotes.Get("FireWeapon"):FireServer({
 		origin = origin,
 		direction = dir,
-		isAds = adsEffective,
+		isAds = IsAds,
+		adsAlpha = adsAlpha,
 		isCrouching = isCrouching,
 		isAirborne = isAirborne,
 		fanShot = isFanShot,
@@ -349,7 +495,6 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 		timestamp = Workspace:GetServerTimeNow(),
 	})
 
-	local nowShot = os.clock()
 	if (nowShot - LastShotRecoilAt) > 0.38 then
 		ConsecutiveShots = 0
 	end
@@ -387,11 +532,9 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 	if spawnedProj then
 		ViewmodelController.PulseMuzzleLight(def.accentColor)
 	else
-		local rp = RaycastParams.new()
-		rp.FilterType = Enum.RaycastFilterType.Exclude
-		rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+		AimQueryParams.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 		local visualRays = if def.fireMode == "Shotgun" then 4 else 1
-		local spreadRad = math.rad(CombatMath.ComputeSpreadDeg(def, adsEffective, isCrouching, isAirborne))
+		local spreadRad = math.rad(CombatMath.ComputeSpreadDeg(def, adsAlpha, isCrouching, isAirborne))
 		for i = 1, visualRays do
 			local rayDir = dir
 			if i > 1 and spreadRad > 0 then
@@ -400,7 +543,7 @@ local function emitSingleShot(def: WeaponConfig.WeaponDef, isFanShot: boolean, c
 				local upAxis = if math.abs(dir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
 				rayDir = (CFrame.lookAt(Vector3.zero, dir, upAxis) * CFrame.Angles(rx, ry, 0)).LookVector
 			end
-			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, rp)
+			local hit = Workspace:Raycast(origin, rayDir * def.rangeStuds, AimQueryParams)
 			local endPos = if hit ~= nil then hit.Position else (origin + rayDir * math.min(def.rangeStuds, 220))
 			local thick = if def.fireMode == "Beam" or def.fireMode == "Stream" then 0.12 else 0.08
 			ViewmodelController.SpawnTracer(endPos, def.accentColor, thick)
@@ -423,10 +566,33 @@ end
 function WeaponController.UseAbility()
 	local def = WeaponController.GetEquippedDef()
 	local cam = Workspace.CurrentCamera
-	if def == nil or def.ability == "None" or cam == nil then
+	if def == nil or def.ability == "None" or cam == nil or not isLocalAlive() then
 		return
 	end
 	local now = os.clock()
+
+	-- Hybrid-Edge BladeSwitch toggle (Gun <-> Blade stance)
+	if def.ability == "BladeSwitch" then
+		HybridBladeMode = not HybridBladeMode
+		ViewmodelController.SetBladeMode(HybridBladeMode)
+		AudioFX.Play("Equip", nil, 0.8)
+		notifyChanged()
+		return
+	end
+
+	-- Aegis-Shield hold-to-raise (release calls lowerAegisShield)
+	if def.ability == "FrontShield" then
+		if not ShieldRaised then
+			ShieldRaised = true
+			ViewmodelController.SetShieldRaised(true)
+			MovementController.SetActionSpeedScale(0.78)
+			Remotes.Get("MeleeAction"):FireServer({ mode = "Ability", direction = cam.CFrame.LookVector })
+			AudioFX.Play("Equip", nil, 0.7)
+		end
+		notifyChanged()
+		return
+	end
+
 	if now < (AbilityReadyAt[def.id] or 0) then
 		return
 	end
@@ -466,6 +632,10 @@ function WeaponController.UseAbility()
 	end
 
 	if def.ability == "RemoteSatchel" then
+		if not SatchelActive then
+			return
+		end
+		SatchelActive = false
 		Remotes.Get("ThrowUtility"):FireServer({ direction = cam.CFrame.LookVector, detonate = true })
 		ViewmodelController.PlayWeaponSound("Explosion")
 		notifyChanged()
@@ -473,6 +643,14 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Melee" then
+		-- Lance-Spear ThrowSpear consumes 1 of its 3 spear charges!
+		if def.ability == "ThrowSpear" and def.magSize > 0 and not PrivateInfiniteAmmo then
+			local box = LocalAmmo[def.id]
+			if box == nil or box.mag <= 0 then
+				return
+			end
+			box.mag -= 1
+		end
 		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
 		Remotes.Get("MeleeAction"):FireServer({ mode = "Ability", direction = cam.CFrame.LookVector })
 		if def.ability == "Dash" then
@@ -490,6 +668,11 @@ function WeaponController.UseAbility()
 		elseif def.ability == "BuildWall" then
 			ViewmodelController.PlayWeaponSound("TrowelWall")
 			ViewmodelController.PlayMeleeSwing("Slash")
+		elseif def.ability == "ThrowSpear" then
+			local muzzlePos = ViewmodelController.GetMuzzleWorldPosition() or cam.CFrame.Position
+			VFXController.SpawnBallisticProjectile(def.id, muzzlePos, cam.CFrame.LookVector, def.accentColor, 1.0)
+			ViewmodelController.PlayWeaponSound(def.soundCategory)
+			ViewmodelController.PlayMeleeSwing("Backstab")
 		else
 			ViewmodelController.PlayWeaponSound(def.soundCategory)
 			ViewmodelController.PlayMeleeSwing("Slash")
@@ -499,7 +682,21 @@ function WeaponController.UseAbility()
 	end
 
 	if def.slot == "Utility" then
+		local usesCooldownOnly = def.ability == "WarpRecall"
+			or def.ability == "HoloFreeze"
+			or def.ability == "GrappleHook"
+		if not usesCooldownOnly and def.magSize > 0 and not PrivateInfiniteAmmo then
+			local box = LocalAmmo[def.id]
+			if box == nil or box.mag <= 0 then
+				return
+			end
+			box.mag -= 1
+		end
 		AbilityReadyAt[def.id] = now + math.max(0.5, def.abilityCooldown) * getEffectiveCooldownMult()
+		if def.ability == "HoloFreeze" then
+			local muzzlePos = ViewmodelController.GetMuzzleWorldPosition() or cam.CFrame.Position
+			VFXController.SpawnBallisticProjectile(def.id, muzzlePos, cam.CFrame.LookVector, def.accentColor, 1.0)
+		end
 		Remotes.Get("ThrowUtility"):FireServer({
 			direction = cam.CFrame.LookVector,
 			selfUse = def.ability == "ElixirSurge",
@@ -509,10 +706,10 @@ function WeaponController.UseAbility()
 	end
 end
 
-function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
+function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?, holdHeal: boolean?)
 	local def = WeaponController.GetEquippedDef()
 	local cam = Workspace.CurrentCamera
-	if def == nil or cam == nil then
+	if def == nil or cam == nil or not isLocalAlive() then
 		return
 	end
 	local now = os.clock()
@@ -541,11 +738,15 @@ function WeaponController.FireOnce(cookSec: number?, chargeRatio: number?)
 			box.mag -= 1
 		end
 		LastFireAt = now
+		if def.ability == "RemoteSatchel" then
+			SatchelActive = true
+		end
 		ViewmodelController.PlayMeleeSwing()
 		ViewmodelController.PlayWeaponSound(def.soundCategory)
 		Remotes.Get("ThrowUtility"):FireServer({
 			direction = cam.CFrame.LookVector,
 			cookSec = cookSec or 0,
+			holdHeal = holdHeal == true,
 		})
 		notifyChanged()
 		return
@@ -585,12 +786,24 @@ end
 function WeaponController.SetFireHeld(held: boolean)
 	local def = WeaponController.GetEquippedDef()
 	FiringHeld = held
-	if def ~= nil and def.ability == "ImpulseFrag" then
+	if def ~= nil and def.ability == "NanoHeal" then
+		if held then
+			MedkitHoldStart = os.clock()
+		elseif MedkitHoldStart ~= nil then
+			local heldSec = os.clock() - MedkitHoldStart
+			MedkitHoldStart = nil
+			-- Nano-Medkit: hold >= 1.6s grants +70 HP long heal; tap grants instant +25 HP quick heal!
+			WeaponController.FireOnce(0, 1.0, heldSec >= 1.6)
+		end
+		return
+	end
+	if def ~= nil and (def.ability == "ImpulseFrag" or THROW_ARC_WEAPONS[def.id]) then
 		if held then
 			CookStartedAt = os.clock()
 		elseif CookStartedAt ~= nil then
 			local cooked = math.clamp(os.clock() - CookStartedAt, 0, 1.6)
 			CookStartedAt = nil
+			VFXController.UpdateThrowArc(false)
 			WeaponController.FireOnce(cooked, 1.0)
 		end
 		return
@@ -607,7 +820,14 @@ function WeaponController.SetFireHeld(held: boolean)
 		return
 	end
 	if def ~= nil and def.fireMode == "SpinupAuto" then
-		SpinupStart = if held then os.clock() else nil
+		if held then
+			if SpinupStart == nil then
+				SpinupStart = os.clock()
+			end
+		elseif not RmbSpinupHeld then
+			SpinupStart = nil
+			MovementController.SetActionSpeedScale(1.0)
+		end
 		return
 	end
 	if held then
@@ -616,6 +836,9 @@ function WeaponController.SetFireHeld(held: boolean)
 end
 
 function WeaponController.QuickUseUtility()
+	if ForcedWeaponId ~= nil or not isLocalAlive() or os.clock() < ReloadingUntil or not isCombatContextAllowed() then
+		return
+	end
 	local cam = Workspace.CurrentCamera
 	if cam == nil then
 		return
@@ -626,6 +849,19 @@ function WeaponController.QuickUseUtility()
 		return
 	end
 	local now = os.clock()
+
+	-- Pulse-Satchel active: E detonates planted satchel immediately without spending a new charge!
+	if utilDef.ability == "RemoteSatchel" and SatchelActive then
+		SatchelActive = false
+		ViewmodelController.PlayWeaponSound("Explosion")
+		Remotes.Get("ThrowUtility"):FireServer({
+			direction = cam.CFrame.LookVector,
+			detonate = true,
+		})
+		notifyChanged()
+		return
+	end
+
 	if now < (AbilityReadyAt[utilDef.id] or 0) then
 		return
 	end
@@ -644,11 +880,18 @@ function WeaponController.QuickUseUtility()
 	else
 		AbilityReadyAt[utilDef.id] = now + 0.55
 	end
+	if utilDef.ability == "RemoteSatchel" then
+		SatchelActive = true
+	elseif utilDef.ability == "HoloFreeze" then
+		local muzzlePos = ViewmodelController.GetMuzzleWorldPosition() or cam.CFrame.Position
+		VFXController.SpawnBallisticProjectile(utilDef.id, muzzlePos, cam.CFrame.LookVector, utilDef.accentColor, 1.0)
+	end
 	ViewmodelController.PlayMeleeSwing()
 	ViewmodelController.PlayWeaponSound(utilDef.soundCategory)
 	Remotes.Get("ThrowUtility"):FireServer({
 		direction = cam.CFrame.LookVector,
 		selfUse = utilDef.ability == "ElixirSurge",
+		holdHeal = false,
 		cookSec = 0,
 	})
 	notifyChanged()
@@ -659,16 +902,44 @@ function WeaponController.ToggleAds(state: boolean?)
 	if def == nil then
 		return
 	end
-	if def.slot == "Melee" or def.ability == "FanShot" or def.ability == "Airblast" or def.ability == "RemoteSatchel" or def.ability == "ElixirSurge" then
+	-- Titan-Gatling RMB pre-spinup (holds spinup without firing + -35% speed cap!)
+	if def.fireMode == "SpinupAuto" then
+		local wantSpin = if state ~= nil then state else not RmbSpinupHeld
+		RmbSpinupHeld = wantSpin
+		if wantSpin then
+			if SpinupStart == nil then
+				SpinupStart = os.clock()
+			end
+			MovementController.SetActionSpeedScale(0.65)
+		elseif not FiringHeld then
+			SpinupStart = nil
+			MovementController.SetActionSpeedScale(1.0)
+		end
+		notifyChanged()
+		return
+	end
+	if def.ability == "FrontShield" then
+		if state == false then
+			lowerAegisShield()
+		else
+			WeaponController.UseAbility()
+		end
+		return
+	end
+	if
+		def.slot == "Melee"
+		or def.ability == "FanShot"
+		or def.ability == "Airblast"
+		or def.ability == "RemoteSatchel"
+		or def.ability == "ElixirSurge"
+		or def.ability == "BladeSwitch"
+	then
 		if state ~= false then
 			WeaponController.UseAbility()
 		end
 		return
 	end
 	local nextAds = if state ~= nil then state else not IsAds
-	if nextAds and not IsAds then
-		AdsTriggeredAt = os.clock()
-	end
 	IsAds = nextAds
 	MovementController.SetAds(IsAds, def.adsFov, def.adsFov <= 40)
 	ViewmodelController.SetAds(IsAds)
@@ -689,11 +960,57 @@ function WeaponController.Start()
 	WeaponController.ResetAmmo()
 	Remotes.Get("DeviceReport"):FireServer(if IsMobile then "Mobile" else "PC")
 
+	LocalPlayer.CharacterAdded:Connect(function()
+		ReloadToken += 1
+		ReloadingUntil = 0
+		FiringHeld = false
+		IsAds = false
+		BurstBusy = false
+		CookStartedAt = nil
+		BowChargeStart = nil
+		SpinupStart = nil
+		RmbSpinupHeld = false
+		SatchelActive = false
+		MedkitHoldStart = nil
+		EnergyHeat = 0
+		OverheatedUntil = 0
+		lowerAegisShield()
+		ViewmodelController.CancelReload()
+		ViewmodelController.SetBowCharge(0)
+		ViewmodelController.SetSpinup(false)
+		ViewmodelController.SetThrowWindup(0)
+		ViewmodelController.SetAds(false)
+		MovementController.SetAds(false)
+		MovementController.SetActionSpeedScale(1.0)
+		VFXController.UpdateThrowArc(false)
+		applyAimSensitivity()
+		notifyChanged()
+	end)
+
+	Remotes.Get("MatchStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		if typeof(st.phase) == "string" then
+			CurrentMatchPhase = st.phase
+		end
+	end)
+
+	Remotes.Get("TowerStateUpdate").OnClientEvent:Connect(function(raw: unknown)
+		if typeof(raw) ~= "table" then
+			return
+		end
+		local st = raw :: { [string]: unknown }
+		InTowerRun = st.active == true
+	end)
+
 	Remotes.Get("TrainingUpdate").OnClientEvent:Connect(function(raw: unknown)
 		if typeof(raw) ~= "table" then
 			return
 		end
 		local payload = raw :: { [string]: unknown }
+		InTrainingZone = payload.inZone == true
 		local tl = payload.trialLoadout
 		local nextTrial: WeaponConfig.Loadout? = nil
 		if typeof(tl) == "table" then
@@ -757,11 +1074,16 @@ function WeaponController.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(true)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
-			if adsMode == "Toggle" then
-				WeaponController.ToggleAds(nil)
-			else
+			local def = WeaponController.GetEquippedDef()
+			if def ~= nil and (def.fireMode == "SpinupAuto" or def.ability == "FrontShield") then
 				WeaponController.ToggleAds(true)
+			else
+				local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
+				if adsMode == "Toggle" then
+					WeaponController.ToggleAds(nil)
+				else
+					WeaponController.ToggleAds(true)
+				end
 			end
 		elseif KeybindController.Matches("Slot1", input.KeyCode) then
 			WeaponController.EquipSlot("Primary")
@@ -774,6 +1096,17 @@ function WeaponController.Start()
 		elseif KeybindController.Matches("Reload", input.KeyCode) then
 			WeaponController.Reload()
 		elseif KeybindController.Matches("QuickMelee", input.KeyCode) then
+			local nowMelee = os.clock()
+			if ForcedWeaponId ~= nil or not isLocalAlive() or nowMelee < ReloadingUntil or not isCombatContextAllowed() then
+				return
+			end
+			local loadout = WeaponController.GetEffectiveLoadout()
+			local meleeDef = WeaponConfig.Get(loadout.Melee)
+			local meleeInterval = if meleeDef ~= nil and meleeDef.fireInterval > 0 then meleeDef.fireInterval else 0.55
+			if (nowMelee - LastQuickMeleeAt) < meleeInterval then
+				return
+			end
+			LastQuickMeleeAt = nowMelee
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				Remotes.Get("MeleeAction"):FireServer({ mode = "Slash", direction = cam.CFrame.LookVector })
@@ -796,13 +1129,13 @@ function WeaponController.Start()
 		end
 	end)
 
-	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly)
+	-- Mouse Wheel Weapon Switching (cycles 1 -> 2 -> 3 -> 4 cleanly, guarded on alive/forced/reload)
 	local wheelSlots: { WeaponConfig.WeaponSlot } = { "Primary", "Secondary", "Melee", "Utility" }
 	UserInputService.InputChanged:Connect(function(input: InputObject, gp: boolean)
 		if gp or KeybindController.IsCapturing() or input.UserInputType ~= Enum.UserInputType.MouseWheel then
 			return
 		end
-		if ForcedWeaponId ~= nil then
+		if ForcedWeaponId ~= nil or not isLocalAlive() then
 			return
 		end
 		local dirStep = if input.Position.Z > 0 then -1 else 1
@@ -821,39 +1154,114 @@ function WeaponController.Start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			WeaponController.SetFireHeld(false)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+			local def = WeaponController.GetEquippedDef()
+			if def ~= nil and def.ability == "FrontShield" then
+				lowerAegisShield()
+				return
+			end
+			if def ~= nil and def.fireMode == "SpinupAuto" then
+				WeaponController.ToggleAds(false)
+				return
+			end
 			local adsMode = if Profile ~= nil then Profile.settings.adsMode else "Hold"
 			if adsMode == "Hold" then
-				local def = WeaponController.GetEquippedDef()
-				if def ~= nil and def.slot ~= "Melee" and def.ability ~= "FanShot" and def.ability ~= "Airblast" and def.ability ~= "RemoteSatchel" and def.ability ~= "ElixirSurge" then
+				if
+					def ~= nil
+					and def.slot ~= "Melee"
+					and def.ability ~= "FanShot"
+					and def.ability ~= "Airblast"
+					and def.ability ~= "RemoteSatchel"
+					and def.ability ~= "ElixirSurge"
+					and def.ability ~= "BladeSwitch"
+				then
 					WeaponController.ToggleAds(false)
 				end
+			end
+		elseif KeybindController.Matches("Ability", input.KeyCode) then
+			if ShieldRaised then
+				lowerAegisShield()
 			end
 		end
 	end)
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		ShotBloom = math.max(0, ShotBloom - dt * 18)
+		local now = os.clock()
+
+		-- Passive Energy Heat cooling for ion_beam / prism_rifle
+		if EnergyHeat > 0 then
+			local coolRate = if now < OverheatedUntil then 72 else 36
+			EnergyHeat = math.max(0, EnergyHeat - coolRate * dt)
+		end
+
 		local def = WeaponController.GetEquippedDef()
 		if def == nil then
 			return
 		end
+
+		-- Hybrid-Edge rechargeable reserve (+1 round every 1.1s while below magSize)
+		if def.fireMode == "Gunblade" then
+			local hBox = LocalAmmo[def.id]
+			if hBox ~= nil and hBox.mag < def.magSize then
+				HybridRechargeAccum += dt
+				if HybridRechargeAccum >= 1.1 then
+					HybridRechargeAccum = 0
+					hBox.mag = math.min(def.magSize, hBox.mag + 1)
+					notifyChanged()
+				end
+			else
+				HybridRechargeAccum = 0
+			end
+		end
+
+		-- Nano-Medkit automatic completion if held full 1.6s!
+		if MedkitHoldStart ~= nil and def.ability == "NanoHeal" then
+			if (now - MedkitHoldStart) >= 1.6 then
+				MedkitHoldStart = nil
+				WeaponController.FireOnce(0, 1.0, true)
+			end
+		end
+
 		if BowChargeStart ~= nil and def.fireMode == "ChargeBow" then
 			local fullTime = math.max(0.25, def.fullChargeTime)
-			ViewmodelController.SetBowCharge((os.clock() - BowChargeStart) / fullTime)
+			ViewmodelController.SetBowCharge((now - BowChargeStart) / fullTime)
 		else
 			ViewmodelController.SetBowCharge(0)
 		end
-		if CookStartedAt ~= nil and def.ability == "ImpulseFrag" then
-			ViewmodelController.SetThrowWindup(math.clamp((os.clock() - CookStartedAt) / 1.2, 0, 1))
+		if CookStartedAt ~= nil and (def.ability == "ImpulseFrag" or THROW_ARC_WEAPONS[def.id]) then
+			ViewmodelController.SetThrowWindup(math.clamp((now - CookStartedAt) / 1.2, 0, 1))
 		else
 			ViewmodelController.SetThrowWindup(0)
 		end
-		ViewmodelController.SetSpinup(SpinupStart ~= nil and def.fireMode == "SpinupAuto")
 
-		-- Mobile / Controller Aim Assist (0-100%, automatically halved in Ranked!)
+		-- Live ParabolaMath Throw-Arc Preview Beam when cooking/aiming Throwables!
+		local showThrowArc = isLocalAlive()
+			and THROW_ARC_WEAPONS[def.id] == true
+			and (CookStartedAt ~= nil or IsAds)
+		if showThrowArc then
+			local cam = Workspace.CurrentCamera
+			if cam ~= nil then
+				local launchOrigin = cam.CFrame.Position + cam.CFrame.LookVector * 1.6 - cam.CFrame.UpVector * 0.25
+				local launchVel = cam.CFrame.LookVector * 92 + Vector3.new(0, 18, 0)
+				VFXController.UpdateThrowArc(true, launchOrigin, launchVel, -Workspace.Gravity, def.accentColor)
+			else
+				VFXController.UpdateThrowArc(false)
+			end
+		else
+			VFXController.UpdateThrowArc(false)
+		end
+
+		-- Titan-Gatling spinup & -35% movement speed cap
+		local spinningNow = (SpinupStart ~= nil or RmbSpinupHeld) and def.fireMode == "SpinupAuto"
+		ViewmodelController.SetSpinup(spinningNow)
+		if def.fireMode == "SpinupAuto" then
+			MovementController.SetActionSpeedScale(if spinningNow then 0.65 else 1.0)
+		end
+
+		-- Mobile / Controller Aim Assist (0-100%, halved in Ranked, strict Wall LoS Occlusion + Enemy Team Check!)
 		local assistPct = if Profile ~= nil then (Profile.settings.aimAssistStrength or 50) else 50
 		local effAssist = BallisticsConfig.ComputeEffectiveAimAssist(assistPct, IsRankedMatch)
-		if (IsMobile or UserInputService.GamepadEnabled) and effAssist > 0.01 then
+		if (IsMobile or UserInputService.GamepadEnabled) and effAssist > 0.01 and isLocalAlive() then
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
 				local camPos = cam.CFrame.Position
@@ -861,27 +1269,56 @@ function WeaponController.Start()
 				local minDot = math.cos(math.rad(8.5))
 				local bestDir: Vector3? = nil
 				local bestDot = minDot
+				AimQueryParams.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+
+				local function considerTargetModel(mdl: Model)
+					if not ReplicationController.IsEnemyModel(mdl) then
+						return
+					end
+					local tHum = mdl:FindFirstChildOfClass("Humanoid")
+					local tHrp = mdl:FindFirstChild("HumanoidRootPart")
+					if tHum == nil or tHum.Health <= 0 or tHrp == nil or not tHrp:IsA("BasePart") then
+						return
+					end
+					local toTarget = tHrp.Position - camPos
+					local dist = toTarget.Magnitude
+					if dist <= 2 or dist > 115 then
+						return
+					end
+					local u = toTarget / dist
+					local d = camLook:Dot(u)
+					if d <= bestDot then
+						return
+					end
+					-- Strict Wall LoS occlusion check: never pull aim through solid cover!
+					local los = Workspace:Raycast(camPos, toTarget, AimQueryParams)
+					if los ~= nil and not los.Instance:IsDescendantOf(mdl) then
+						return
+					end
+					bestDot = d
+					bestDir = u
+				end
+
 				for _, pl in Players:GetPlayers() do
 					if pl ~= LocalPlayer and pl.Character ~= nil then
-						local tHum = pl.Character:FindFirstChildOfClass("Humanoid")
-						local tHrp = pl.Character:FindFirstChild("HumanoidRootPart")
-						if tHum ~= nil and tHum.Health > 0 and tHrp ~= nil and tHrp:IsA("BasePart") then
-							local toTarget = tHrp.Position - camPos
-							local dist = toTarget.Magnitude
-							if dist > 2 and dist <= 115 then
-								local u = toTarget / dist
-								local d = camLook:Dot(u)
-								if d > bestDot then
-									bestDot = d
-									bestDir = u
-								end
-							end
-						end
+						considerTargetModel(pl.Character)
 					end
 				end
+				for _, bInst in CollectionService:GetTagged("PracticeBot") do
+					if bInst:IsA("Model") then
+						considerTargetModel(bInst)
+					end
+				end
+				for _, tInst in CollectionService:GetTagged("TowerBot") do
+					if tInst:IsA("Model") then
+						considerTargetModel(tInst)
+					end
+				end
+
 				if bestDir ~= nil then
 					local pullAlpha = math.clamp(effAssist * dt * 6.5, 0, 0.25)
-					local targetCf = CFrame.lookAt(camPos, camPos + bestDir)
+					local upAxis = if math.abs(bestDir.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+					local targetCf = CFrame.lookAt(camPos, camPos + bestDir, upAxis)
 					cam.CFrame = cam.CFrame:Lerp(targetCf, pullAlpha)
 				end
 			end
@@ -892,22 +1329,20 @@ function WeaponController.Start()
 			if def.fireMode == "Auto" or def.fireMode == "Beam" or def.fireMode == "Stream" or def.fireMode == "Projectile" then
 				WeaponController.FireOnce(0, 1.0)
 			elseif def.fireMode == "SpinupAuto" and SpinupStart ~= nil then
-				if (os.clock() - SpinupStart) >= def.windupTime then
+				if (now - SpinupStart) >= def.windupTime then
 					WeaponController.FireOnce(0, 1.0)
 				end
 			end
-		elseif BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(def), autoShootToggle, IsMobile) then
-			-- Strict Ranked ruleset uses tighter auto-shoot range; Sniper/Bow/Crossbow/Melee/Utility strictly OFF!
+		elseif isLocalAlive() and BallisticsConfig.ShouldMobileAutoShoot(CombatMath.IsMobileAutoShootAllowed(def), autoShootToggle, IsMobile) then
+			-- Strict Ranked ruleset uses tighter auto-shoot range + enemy team check; Sniper/Bow/Crossbow/Melee/Utility strictly OFF!
 			local cam = Workspace.CurrentCamera
 			if cam ~= nil then
-				local rp = RaycastParams.new()
-				rp.FilterType = Enum.RaycastFilterType.Exclude
-				rp.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
+				AimQueryParams.FilterDescendantsInstances = if LocalPlayer.Character ~= nil then { LocalPlayer.Character } else {}
 				local rangeCap = if IsRankedMatch then 95 else 140
-				local res = Workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * rangeCap, rp)
+				local res = Workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * rangeCap, AimQueryParams)
 				if res ~= nil then
 					local mdl = res.Instance:FindFirstAncestorOfClass("Model")
-					if mdl ~= nil and mdl:FindFirstChildOfClass("Humanoid") ~= nil then
+					if mdl ~= nil and mdl:FindFirstChildOfClass("Humanoid") ~= nil and ReplicationController.IsEnemyModel(mdl) then
 						WeaponController.FireOnce(0, 1.0)
 					end
 				end
